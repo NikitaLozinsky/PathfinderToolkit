@@ -3,18 +3,22 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $cards = [ordered]@{}
 $stages = Get-ChildItem "$root/stages/*.md" | Sort-Object Name
-$index = @('[Главная](../README.md) · [Карта](../ROADMAP.md) · [Как добавить карточку](../docs/CARDS.md)', '',
-    '# Задачи Pathfinder Toolkit', '',
-    'В последнем столбце указаны только прямые зависимости. Полный список доступных задач выводит ./checks/Progress.ps1. Статус меняется в чекбоксе соответствующего этапа.')
+$labels = [ordered]@{
+    'Выполнена' = '✅'
+    'Выполняется' = '🔵'
+    'На проверке' = '🟣'
+    'Есть проблемы' = '🔴'
+    'Можно начинать' = '🟢'
+    'Ждёт зависимостей' = '⏳'
+}
+$statusPattern = '(?m)^\*\*Статус\*\* — ([^\r\n]*)'
 foreach ($stage in $stages) {
-    $heading = (Select-String '^# ' -LiteralPath $stage.FullName).Line.Substring(2)
-    $index += '', "## [$heading](../stages/$($stage.Name))", '', '| ID | Карточка | Требуется |', '|---|---|---|'
     $items = @(Select-String -LiteralPath $stage.FullName -Pattern '^- \[')
     if (!$items.Count) { throw "Empty stage $stage" }
     $count = 0
     foreach ($item in $items) {
         if ($item.Line -cnotmatch '^- \[([ x])\] (\d{2}\.\d+\.\d+) \[(.+?)\]\(\.\./tasks/\2\.md\)') { throw "Invalid row $item" }
-        $done, $id, $name = ($Matches[1] -eq 'x'), $Matches[2], $Matches[3]
+        $id, $name = $Matches[2], $Matches[3]
         if ($cards.Contains($id) -or !$id.StartsWith($stage.Name.Substring(0,2)+'.')) { throw "Invalid ID $id" }
         $path = "$root/tasks/$id.md"
         $body = Get-Content -LiteralPath $path -Raw
@@ -23,8 +27,11 @@ foreach ($stage in $stages) {
         $refs = @([regex]::Matches($line,'\[(\d{2}\.\d+\.\d+)\]\(\1\.md\)') | ForEach-Object { $_.Groups[1].Value })
         $expected = if ($refs.Count) { ($refs | Sort-Object -Unique | ForEach-Object { "[$_]($_.md)" }) -join ', ' } else { 'Нет' }
         if ($line -ne $expected) { throw "Invalid or unsorted dependencies $id" }
-        $cards[$id] = [pscustomobject]@{ Done=$done; Needs=$refs; Name=$name; Path=$path; Body=$body }
-        $index += "| [$id]($id.md) | [$name]($id.md) | $line |"
+        $fields = [regex]::Matches($body,$statusPattern)
+        $status = $fields[0].Groups[1].Value
+        if ($fields.Count -ne 1 -or $status -cnotin $labels.Keys) { throw "Missing, duplicate or invalid status $id" }
+        $done = $status -eq 'Выполнена'
+        $cards[$id] = [pscustomobject]@{ Status=$status; Dependencies=$line; Done=$done; Needs=$refs; Name=$name; Path=$path; Body=$body }
         if ($done) { $count++ }
     }
     "{0,-25} {1}/{2}" -f $stage.BaseName,$count,$items.Count
@@ -50,12 +57,42 @@ function Sync-CardText($Path, $Text) {
     Set-Content -LiteralPath $Path -Value $Text.TrimEnd() -Encoding utf8
 }
 foreach ($id in $cards.Keys) {
+    $card = $cards[$id]
+    $waiting = @($card.Needs | Where-Object { !$cards[$_].Done })
+    if ($card.Status -in 'Можно начинать','Ждёт зависимостей') {
+        $card.Status = if ($waiting.Count) { 'Ждёт зависимостей' } else { 'Можно начинать' }
+    }
     $outgoing = @($cards.Keys | Where-Object { $id -in $cards[$_].Needs } | ForEach-Object { "[$_]($_.md)" })
     $next = if ($outgoing.Count) { $outgoing -join ', ' } else { 'Нет' }
     $card = $cards[$id]
     $pattern = '(?m)^\*\*Следующие карточки\*\* — [^\r\n]*'
     if ($card.Body -notmatch $pattern) { throw "Missing reverse links field $id" }
-    Sync-CardText $card.Path ($card.Body -replace $pattern,"**Следующие карточки** — $next")
+    $body = $card.Body -replace $statusPattern,"**Статус** — $($card.Status)"
+    Sync-CardText $card.Path ($body -replace $pattern,"**Следующие карточки** — $next")
+}
+$index = @('[Главная](../README.md) · [Дорожная карта](../ROADMAP.md) · [Правила и статусы](../docs/CARDS.md)', '',
+    '# Статусы задач Pathfinder Toolkit', '',
+    "**Всего задач — $($cards.Count)** · [Журнал проверок](../docs/LOG.md)", '',
+    '| Статус | Задач |', '|---|---:|')
+foreach ($label in $labels.Keys) {
+    $n = @($cards.Values | Where-Object Status -eq $label).Count
+    $index += "| $($labels[$label]) $label | $n |"
+}
+$index += '', 'Откройте задачу по названию. В последнем столбце перечислены прямые зависимости. Статус меняется в самой карточке.'
+foreach ($stage in $stages) {
+    $heading = (Select-String '^# ' -LiteralPath $stage.FullName).Line.Substring(2)
+    $ids = @($cards.Keys | Where-Object { $_.StartsWith($stage.Name.Substring(0,2)+'.') })
+    $closed = @($ids | Where-Object { $cards[$_].Done }).Count
+    $index += '', "## [$heading](../stages/$($stage.Name)) · $closed из $($ids.Count)", '',
+        '| ID | Задача | Статус | Зависит от |', '|---|---|---|---|'
+    $stageText = Get-Content $stage.FullName -Raw
+    foreach ($id in $ids) {
+        $card = $cards[$id]
+        $index += "| $id | [$($card.Name)]($id.md) | $($labels[$card.Status]) $($card.Status) | $($card.Dependencies) |"
+        $mark = if ($card.Done) { 'x' } else { ' ' }
+        $stageText = $stageText -replace ('(?m)^- \[[ x]\] ' + [regex]::Escape($id) + ' '),"- [$mark] $id "
+    }
+    Sync-CardText $stage.FullName $stageText
 }
 Sync-CardText "$root/tasks/README.md" ($index -join "`n")
 foreach ($file in Get-ChildItem "$root/*.md","$root/docs/*.md","$root/stages/*.md","$root/tasks/*.md") {
@@ -65,7 +102,7 @@ foreach ($file in Get-ChildItem "$root/*.md","$root/docs/*.md","$root/stages/*.m
     }
 }
 "Выполнено шагов — $(@($cards.Values | Where-Object Done).Count) из $($cards.Count). Ссылки и зависимости проверены."
-"Открытые задачи с выполненными зависимостями"
+"Можно начинать"
 foreach ($id in $cards.Keys) {
-    if (!$cards[$id].Done -and !($cards[$id].Needs | Where-Object { !$cards[$_].Done })) { "$id $($cards[$id].Name)" }
+    if ($cards[$id].Status -eq 'Можно начинать') { "$id $($cards[$id].Name)" }
 }
