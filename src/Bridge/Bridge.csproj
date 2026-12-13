@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Managed>$(WOTR_PATH)\Wrath_Data\Managed</Managed>
+    <AssemblyName>PathfinderBridge</AssemblyName>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Wire.cs" />
+    <Reference Include="$(Managed)\UnityModManager\UnityModManager.dll;$(Managed)\Assembly-CSharp.dll;$(Managed)\Owlcat.Runtime.UI.dll;$(Managed)\UnityEngine.CoreModule.dll;$(Managed)\UnityEngine.dll;$(Managed)\Newtonsoft.Json.dll" Private="false" />
+    <None Update="Info.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
