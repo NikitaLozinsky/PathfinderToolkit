@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Pathfinder Toolkit · Graphify</title>
+<style>
+*{box-sizing:border-box} body{background:#101822;color:#e8ecf5;font:16px/1.5 system-ui,sans-serif;margin:0;padding:3vw}
+main{max-width:1300px;margin:auto} h1{font-size:clamp(25px,4vw,40px);margin:0} h2{font-size:18px}
+a{color:#78dbc3} small,p{color:#afbbce} small{display:block}
+nav,section{display:grid;gap:16px;margin:24px 0;grid-template-columns:1fr 1fr 1fr}
+input,select,button,article{font:inherit;color:inherit;background:#182637;border:1px solid #35475f;border-radius:9px;min-width:0;padding:12px}
+button{width:100%;display:block;cursor:pointer;text-align:left;margin:8px 0}
+button:hover,button:focus{border-color:#78dbc3;background:#23394b}
+article{align-self:start;border-color:#78dbc3;background:#123534;padding:18px;position:sticky;top:15px}
+div,article{overflow-wrap:anywhere;min-width:0}
+strong{color:#ffc97a} #items{max-height:37vh;overflow:auto}
+@media(max-width:740px){nav,section{grid-template-columns:1fr}article{grid-row:1;position:static}}
+</style>
+<main>
+<small>GRAPHIFY · ЛОКАЛЬНАЯ КАРТА</small>
+<h1>Pathfinder Toolkit</h1>
+<p id="stats"></p>
+<nav>
+<input type="search" id="search" placeholder="Номер, название или путь" aria-label="Поиск">
+<select id="mode" aria-label="Фильтр"><option value="all">Все связи</option><option value="tasks">Только зависимости задач</option></select>
+<select id="picker" aria-label="Выбрать узел"></select>
+</nav>
+<div id="items"></div>
+<section>
+<div><h2 id="back"></h2><div id="incoming"></div></div>
+<article id="focus"></article>
+<div><h2 id="next"></h2><div id="outgoing"></div></div>
+</section>
+<p>Нажмите на соседний узел для перехода. Стрелка ведёт от задачи к необходимому условию. Звёздочка обозначает предполагаемую связь. Для возврата используйте кнопку «Назад» браузера.</p>
+</main>
+<script>
+const data=__GRAPH__;
+const nodes=new Map(data.nodes.map(n=>[n.id,n]));
+const el=id=>document.getElementById(id);
+const taskMode=()=>el('mode').value==='tasks';
+const nodeLabel=n=>n.label+(n.status?' · '+n.status:'');
+function append(parent,tag,text){
+  const e=document.createElement(tag);e.textContent=text;parent.append(e);return e
+}
+function button(parent,n,hint){
+  const b=append(parent,'button',nodeLabel(n));append(b,'small',hint);
+  b.onclick=()=>{el('search').value='';location.hash=encodeURIComponent(n.id);render()}
+}
+function render(){
+  const options=data.nodes.filter(n=>!taskMode()||n.status).sort((a,b)=>a.label.localeCompare(b.label,'ru'));
+  const active=nodes.get(decodeURIComponent(location.hash.slice(1)));
+  const n=(active&&(!taskMode()||active.status)?active:null)||options.find(o=>o.source_file==='tasks/02.2.1.md')||options[0];
+  const links=data.links.filter(e=>!taskMode()||e.relation==='depends_on');
+  el('stats').textContent=options.length+' узлов · '+links.length+' связей';
+  el('picker').replaceChildren(...options.map(o=>new Option(nodeLabel(o),o.id,false,n.id===o.id)));
+  const focus=el('focus');focus.replaceChildren();
+  append(focus,'small',n.community_name);append(focus,'h2',n.label);
+  if(n.status)append(focus,'strong',n.status);
+  if(n.source_file){
+    const a=append(focus,'a',n.source_file);a.style.display='block';a.href='../'+n.source_file.split('/').map(encodeURIComponent).join('/');
+    if(n.source_location)append(focus,'small',n.source_location)
+  }
+  el('back').textContent=taskMode()?'Зависят от неё →':'Входящие связи →';
+  el('next').textContent=taskMode()?'→ Зависит от':'→ Исходящие связи';
+  for(const [id,key,other] of [['incoming','target','source'],['outgoing','source','target']]){
+    const box=el(id);box.replaceChildren();
+    for(const edge of links.filter(e=>e[key]===n.id)){
+      const target=nodes.get(edge[other]);
+      button(box,target,edge.relation+(edge.confidence==='INFERRED'?' *':'')+' · '+(target.source_file||'внешний тип'))
+    }
+    if(!box.children.length)append(box,'small','Нет связей')
+  }
+  const q=el('search').value.trim().toLowerCase();el('items').replaceChildren();
+  if(q){
+    for(const o of options.filter(o=>(nodeLabel(o)+' '+o.source_file).toLowerCase().includes(q)))button(el('items'),o,o.source_file);
+    if(!el('items').children.length)append(el('items'),'small','Совпадений нет')
+  }
+}
+el('picker').onchange=e=>{el('search').value='';location.hash=encodeURIComponent(e.target.value)};
+el('mode').onchange=el('search').oninput=window.onhashchange=render;render()
+</script></html>

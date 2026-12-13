@@ -1,8 +1,10 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('start','status','dismiss','cancel','stop','restore','ordinary')] [string]$Action,
-    [int]$TimeoutMs=6000
+    [Parameter(Mandatory)][ValidateSet('start','status','dismiss','cancel','stop','restore','ordinary','load','save')] [string]$Action,
+    [int]$TimeoutMs=6000,
+    [string]$SaveId
 )
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/Saves.ps1"
 $repo=Split-Path $PSScriptRoot
 $work=Join-Path $repo 'artifacts/bridge'
 $state=Join-Path $work 'run.json'
@@ -27,21 +29,27 @@ if ($Action -in 'start','ordinary') {
     foreach ($path in $game,$client,"$bin/Info.json","$bin/PathfinderBridge.dll") {
         if (!(Test-Path -LiteralPath $path -PathType Leaf)) {throw "Missing $path"}
     }
+    $steam=Get-Process steam -ErrorAction Stop | Select-Object -First 1
     $key=[guid]::NewGuid().ToString('N')
     $folder=Join-Path $work $key
     New-Item -ItemType Directory $folder | Out-Null
     Get-ModManifest | Export-Csv "$folder/before.csv"
     if (Test-Path $paramsPath) {Copy-Item $paramsPath "$folder/Params.before.xml"}
-    $run=[ordered]@{key=$key; process=0; start=''; ordinary=($Action -eq 'ordinary'); hashes=@{}}
+    if ($SaveId) {
+        if ($Action -ne 'start') {throw 'Only explicit test sessions can load saves'}
+        New-IsolatedProfile $key $SaveId $folder
+    }
+    $run=[ordered]@{saveId=$SaveId;key=$key; process=0; start=''; ordinary=($Action -eq 'ordinary'); hashes=@{}}
     foreach ($file in $files) {$run.hashes[$file]=(Get-FileHash "$bin/$file").Hash}
     if (Get-Process Wrath -ErrorAction SilentlyContinue) {throw 'Wrath already running'}
     New-Item -ItemType File $state | Out-Null
     Save-Session
     New-Item -ItemType Directory $dest | Out-Null
     foreach ($file in $files) {Copy-Item "$bin/$file" $dest}
-    $steam=Get-Process steam -ErrorAction Stop | Select-Object -First 1
+
     $launchArgs='-applaunch 1184370'
     if (!$run.ordinary) {$launchArgs+=" -pfkit=$key"}
+    if ($SaveId) {$launchArgs+=" -pfprofile=$SaveId"}
     Start-Process -FilePath $steam.Path -ArgumentList $launchArgs -WindowStyle Hidden
     $deadline=[datetime]::UtcNow.AddSeconds(55)
     do {
@@ -61,6 +69,7 @@ if ($Action -in 'start','ordinary') {
     return
 }
 if (!(Test-Path $state)) {
+    if ($Action -eq 'restore') { 'No pending installation'; return }
     if ($Action -eq 'status') { '{"state":"offline","reason":"no_session"}'; return }
     throw 'Missing run.json'
 }
@@ -103,6 +112,7 @@ if ($Action -eq 'restore') {
     $delta=Compare-Object (Import-Csv "$folder/before.csv") (Import-Csv "$folder/after.csv") -Property Path,Hash
     $delta | Export-Csv "$folder/delta.csv"
     Move-Item -LiteralPath $state -Destination "$folder/run.json"
+    if ($run.saveId) {Test-IsolatedProfile $folder}
     "Restored. Differences: $(@($delta).Count)"
     $delta | Select-Object -First 10 Path,SideIndicator
     return
@@ -110,6 +120,10 @@ if ($Action -eq 'restore') {
 if (!$proc) { '{"state":"offline","reason":"exit"}' | Tee-Object -FilePath "$folder/events.jsonl" -Append; return }
 if ($proc.Path -ne $game -or $proc.StartTime.ToUniversalTime().Ticks.ToString() -ne $run.start) {throw 'Unexpected process'}
 if ($Action -eq 'stop') {
+    if ($run.saveId -and (Test-Path "$folder/events.jsonl")) {
+        $last=Get-Content "$folder/events.jsonl" -Tail 1 | ConvertFrom-Json
+        if ($last.state -eq 'saving') {throw 'Write pending. Wait for saved status before closing.'}
+    }
     if (!$proc.CloseMainWindow()) {throw 'Unable to request window close'}
     if (!$proc.WaitForExit(60000)) {throw 'Game still running'}
     return

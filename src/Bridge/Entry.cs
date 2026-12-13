@@ -37,6 +37,7 @@ public static class Entry
             mod.Logger.Log("Inactive: no test session");
             return true;
         }
+        SaveProfile.Initialize(session);
         var dll = typeof(Entry).Assembly;
         string hash;
         using (var sha = SHA256.Create())
@@ -79,7 +80,7 @@ public static class Entry
                 var request = JsonConvert.DeserializeObject<Wire>(line);
                 if (request == null || request.version != Wire.Protocol ||
                     !Guid.TryParseExact(request.id,"N",out _) ||
-                    (request.command!="status" && request.command!="dismiss")) continue;
+                    (request.command!="status" && request.command!="dismiss" && request.command!="load" && request.command!="save")) continue;
                 var reply = new Wire { version=Wire.Protocol, pid=pid, build=build, hash=hash,
                     id=request.id, command=request.command };
                 var job = new Request { Reply=reply };
@@ -111,7 +112,10 @@ public static class Entry
             r.game = Application.version;
             r.frame = Time.frameCount;
             r.thread = Thread.CurrentThread.ManagedThreadId;
-            Observe(r);
+            if (!SaveProfile.Observe(r)) {
+                Observe(r);
+                if (r.state=="menu_ready") SaveProfile.AtMenu(r);
+            }
         }
         catch (Exception e) { r.state="unknown"; r.reason=e.Message; mod.Logger.Error(e.ToString()); }
         finally { job.Done.TrySetResult(true); }

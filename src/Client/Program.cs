@@ -22,10 +22,10 @@ if (args is ["test"])
     Console.WriteLine("PASS protocol session build");
     return 0;
 }
-if (args.Length < 4 || args[0] is not ("status" or "dismiss" or "cancel")
+if (args.Length < 4 || args[0] is not ("status" or "dismiss" or "cancel" or "load" or "save")
     || !int.TryParse(args[1], out var pid) || !Guid.TryParseExact(args[2],"N",out _))
 {
-    Console.Error.WriteLine("status|dismiss|cancel PID SESSION SHA256 [timeoutMs]");
+    Console.Error.WriteLine("status|dismiss|cancel|load|save PID SESSION SHA256 [timeoutMs]");
     return 2;
 }
 int Fail(string state, string reason)
@@ -56,7 +56,7 @@ try
     if (!GetNamedPipeClientProcessId(pipe.SafePipeHandle,out var peer) || peer != pid)
         return Fail("unknown","wrong_peer");
     string id = Guid.NewGuid().ToString("N");
-    var request = new Wire { version=Wire.Protocol, id=id, command=args[0]=="dismiss" ? "dismiss" : "status" };
+    var request = new Wire { version=Wire.Protocol, id=id, command=args[0]=="cancel" ? "status" : args[0] };
     await pipe.WriteAsync(JsonSerializer.SerializeToUtf8Bytes(request).Concat(new byte[]{10}).ToArray(),stop.Token);
     if (args[0]=="cancel") return Fail("cancelled","client");
     using var reader = new StreamReader(pipe);

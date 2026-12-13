@@ -1,0 +1,9 @@
+artifacts/
+**/obj/
+**/bin/
+graphify-out/
+*.zks
+*.log
+*.local.json
+__pycache__/
+.git/

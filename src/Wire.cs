@@ -13,6 +13,15 @@ public sealed class Wire
     public string game { get; set; }
     public string state { get; set; }
     public string reason { get; set; }
+    public bool isolated { get; set; }
+    public int slots { get; set; }
+    public string area { get; set; }
+    public string heroId { get; set; }
+    public string hero { get; set; }
+    public string gameId { get; set; }
+    public string[] party { get; set; }
+    public long money { get; set; }
+    public string output { get; set; }
     public int frame { get; set; }
     public int thread { get; set; }
 
