@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $test = Join-Path $root ('artifacts/token-tests/' + [guid]::NewGuid().ToString('N'))
-function Expect-Failure([scriptblock]$Run, [string]$Pattern) {
-    try { & $Run | Out-Null }
+function Expect-Failure([scriptblock]$ScriptUnderTest, [string]$Pattern) {
+    try { & $ScriptUnderTest | Out-Null }
     catch {
         if ($_.Exception.Message -notmatch $Pattern) { throw }
         return
@@ -49,6 +49,26 @@ try {
     Add-Content "$src/Entry.cs" 'public class DifferentBuild {}'
     $second = & $script build
     if ($second.version -ne $first.version -or $second.mvid -eq $first.mvid) { throw 'Expected distinct builds' }
+    # Exercise the external controller without touching Steam or the live Mods folder.
+    Copy-Item "$PSScriptRoot/TokenGate.ps1" "$test/checks"
+    . "$test/checks/TokenGate.ps1"
+    $run = @{key='fixture'; process=42; expected=$second; token=$second}
+    New-Item -ItemType Directory "$test/artifacts/bridge/fixture" | Out-Null
+    $reply = @{isolated=$true; pid=42; tokenActive=$true; state='menu_ready'
+        tokenVersion=$second.version; tokenMvid=$second.mvid}
+    Assert-TokenBuild $run $reply
+    foreach ($bad in @{pid=43},@{isolated=$false},@{tokenActive=$false},@{tokenVersion='9.9.9'},
+        @{tokenMvid=$first.mvid},@{state='timeout'}) {
+        $invalid=$reply.Clone()
+        foreach ($key in $bad.Keys) {$invalid[$key]=$bad[$key]}
+        Expect-Failure { Assert-TokenBuild $run $invalid } 'Runtime build verification failed'
+    }
+    $run.token=$first
+    Expect-Failure { Assert-TokenBuild $run $reply } 'inconclusive'
+    $reply.state='blocked'
+    $reply.reason='token_mvid'
+    $reply.tokenMvid=$first.mvid
+    Assert-TokenBuild $run $reply
     $two = "$runs/$($second.attempt)"
     Add-Content "$two/package/PathfinderToken.dll" "trailing bytes"
     Expect-Failure { & $script verify $second.attempt } "dllSha256"

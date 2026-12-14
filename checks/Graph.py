@@ -101,6 +101,8 @@ def build():
             link(path, "src/Wire.cs", "uses")
         if p.suffix == ".cs" and "SaveProfile." in content:
             link(path, "src/Bridge/SaveProfile.cs", "uses")
+        if p.suffix == ".cs" and "TokenProbe." in content:
+            link(path, "src/Bridge/TokenProbe.cs", "uses")
     # Semantic links chosen from the card descriptions, not detected call sites.
     for group, related in {
         "00": ["docs/TOOLS.md", "checks/Model.ps1", "checks/Unity.ps1"],
@@ -108,7 +110,7 @@ def build():
                "src/Bridge/Entry.cs", "src/Client/Program.cs"],
         "02": ["docs/SAVES.md", "checks/Saves.ps1", "checks/SaveCycle.ps1", "checks/SaveReport.ps1", "checks/SaveTests.ps1",
                "src/Bridge/SaveProfile.cs"],
-        "03": ["docs/TOKEN.md", "checks/Token.ps1", "checks/TokenTests.ps1", "src/Token/Entry.cs"],
+        "03": ["docs/TOKEN.md", "checks/TokenGate.ps1", "src/Bridge/TokenProbe.cs", "checks/Token.ps1", "checks/TokenTests.ps1", "src/Token/Entry.cs"],
         "06": ["checks/Model.ps1", "checks/Unity.ps1", "docs/TOOLS.md"],
     }.items():
         stage = next((p for p in contents if p.startswith(f"stages/{group}-")), None)
@@ -122,6 +124,7 @@ def build():
         "02.2.2": ["src/Bridge/SaveProfile.cs", "checks/SaveCycle.ps1", "checks/SaveReport.ps1"],
         "02.2.3": ["checks/SaveTests.ps1", "checks/Bridge.ps1"],
         "03.1.1": ["docs/TOKEN.md"],
+        "03.1.3": ["checks/Bridge.ps1", "checks/SaveCycle.ps1", "checks/TokenGate.ps1", "src/Bridge/TokenProbe.cs"],
         "03.1.2": ["checks/Token.ps1", "checks/TokenTests.ps1", "src/Token/Entry.cs"],
     }.items():
         for target in targets:

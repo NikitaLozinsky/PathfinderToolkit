@@ -1,6 +1,11 @@
-param([Parameter(Mandatory)][string]$SaveId, [switch]$ReadOnly)
+param([Parameter(Mandatory)][string]$SaveId, [switch]$ReadOnly,
+    [string]$TokenAttempt, [string]$StaleAttempt, [switch]$BuildOnly)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Saves.ps1"
+. "$PSScriptRoot/TokenGate.ps1"
+if (($StaleAttempt -or $BuildOnly) -and !$TokenAttempt) {throw 'TokenAttempt required'}
+if ($StaleAttempt -and !$BuildOnly) {throw 'StaleAttempt requires BuildOnly'}
+if ($TokenAttempt -and !$ReadOnly -and !$BuildOnly) {throw 'Token requires ReadOnly or BuildOnly'}
 $bridge=Join-Path $PSScriptRoot 'Bridge.ps1'
 $journal=Join-Path (Split-Path $PSScriptRoot) 'artifacts/bridge/run.json'
 function Send-Command([string]$Command) {
@@ -14,6 +19,10 @@ function Wait-State([string]$State) {
     $dismissed=$false
     while ([datetime]::UtcNow -lt $until) {
         $r=Send-Command status
+        if ($State -eq 'menu_ready' -and $TokenAttempt -and $r.state -eq 'blocked') {
+            if ($BuildOnly) {return $r}
+            if ($r.reason -ne 'umm') {Assert-TokenBuild $run $r}
+        }
         if ($r.state -eq $State -and $r.isolated) {return $r}
         if ($r.state -eq 'blocked' -and $r.reason -eq 'umm' -and !$dismissed -and $State -eq 'menu_ready') {
             $null=Send-Command dismiss
@@ -36,12 +45,20 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
     if ($Id -cnotmatch '^[A-F0-9]{64}$') {throw 'Expected a SHA256 from Import-TestCopy'}
     $base=Get-SlotInfo (Join-Path $library "$Id.zks") -WithPlayer
     if ($base.status -ne 'indexed' -or $base.id -ne $Id -or $base.Type -ne 'Manual') {throw 'Invalid source'}
-    & $bridge start -SaveId $Id | Out-Host
+    & $bridge start -SaveId $Id -TokenAttempt $TokenAttempt -StaleAttempt $StaleAttempt | Out-Host
     $run=Get-Content $journal -Raw|ConvertFrom-Json
     $profile=Join-Path $profileRoot $run.key
     $startedWrite=$false
     try {
         $menu=Wait-State menu_ready
+        if ($TokenAttempt) {
+            Assert-TokenBuild $run $menu
+            if ($StaleAttempt) {
+                $refused=Send-Command load
+                if ($refused.state -ne 'blocked' -or $refused.reason -ne 'token_mvid') {throw 'Stale load gate failed'}
+            }
+            if ($BuildOnly) {return}
+        }
         if ($menu.slots -ne 1) {throw 'Expected exactly one slot'}
         $response=Send-Command load
         if ($response.state -ne 'loading') {throw 'Load refused'}
@@ -76,9 +93,10 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
         & $bridge restore | Where-Object {$_ -is [string]} | Out-Host
     }
 }
+if ($BuildOnly) {$ReadOnly=$true}
 $result=Invoke-SaveSession $SaveId (!$ReadOnly)
 if (!$ReadOnly) {
     Write-Host "Cold reload $result"
     Invoke-SaveSession $result $false
 }
-'PASS save cycle'
+if ($BuildOnly) {'PASS build gate'} else {'PASS save cycle'}

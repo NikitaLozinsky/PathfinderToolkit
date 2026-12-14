@@ -171,6 +171,8 @@ internal static class SaveProfile
             return true;
         }
         r.state="area_ready";
+        TokenProbe.Observe(r);
+        if (r.state=="blocked") return true;
         if (r.command!="save") return true;
         if (!manager.IsSaveAllowed(SaveInfo.SaveType.Manual) || game.IsFullScreenUI ||
             Directory.GetFiles(root).Length!=1 || !File.Exists(InputPath))

@@ -21,7 +21,8 @@ public static class Entry
     {
         const string prefix = "-pfkit=";
         var arg = Array.Find(Environment.GetCommandLineArgs(), s => s.StartsWith(prefix, StringComparison.Ordinal));
-        if (!Guid.TryParseExact(arg?.Substring(prefix.Length), "N", out _))
+        if (!Array.Exists(Environment.GetCommandLineArgs(), a => a.StartsWith("-pfprofile=", StringComparison.Ordinal)) ||
+            !Guid.TryParseExact(arg?.Substring(prefix.Length), "N", out _))
         {
             entry.Logger.Log("Inactive: no test session");
             return true;

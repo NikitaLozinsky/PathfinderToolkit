@@ -135,6 +135,7 @@ public static class Entry
         if (!menu || !menu.isActiveAndEnabled || !menu.IsBinded ||
             !bar || !bar.isActiveAndEnabled || !bar.IsBinded)
         { Set("loading",$"binding menu={menu?.IsBinded} sidebar={bar?.IsBinded}"); return; }
+        if (r.isolated && !TokenProbe.CheckBuild(r)) return;
         if (UnityModManager.UI.Instance?.Opened == true)
         {
             if (r.command=="dismiss" && !dismissed)

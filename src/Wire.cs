@@ -22,6 +22,15 @@ public sealed class Wire
     public string[] party { get; set; }
     public long money { get; set; }
     public string output { get; set; }
+    public string tokenVersion { get; set; }
+    public string tokenMvid { get; set; }
+    public bool tokenActive { get; set; }
+    public string tokenLocale { get; set; }
+    public string tokenName { get; set; }
+    public string tokenDescription { get; set; }
+    public bool tokenIcon { get; set; }
+    public int tokenCount { get; set; }
+    public int[] tokenStacks { get; set; }
     public int frame { get; set; }
     public int thread { get; set; }
 
