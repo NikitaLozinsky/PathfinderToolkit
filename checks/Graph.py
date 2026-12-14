@@ -10,7 +10,7 @@ from graphify.build import build_from_json
 from graphify.cluster import cluster, score_all
 from graphify.detect import detect, save_manifest
 from graphify.diagnostics import diagnose_extraction
-from graphify.export import to_json
+from graphify.export import to_html, to_json
 from graphify.extract import extract
 from graphify.report import generate
 
@@ -143,15 +143,8 @@ def build():
     return corpus, dict(nodes=list(nodes.values()), edges=list(edges.values()))
 
 
-def write_view():
-    # Graphify's stock viewer loads vis-network from a CDN. Embed data locally instead.
-    view = (ROOT / 'checks/Graph.html').read_text(encoding='utf8')
-    raw = (OUT / 'graph.json').read_text(encoding='utf8').replace('<', r'\u003c')
-    (OUT / 'graph.html').write_text(view.replace('__GRAPH__', raw), encoding='utf8')
-
-
 def write_dependencies():
-    """Per-stage diagrams use the same direct edges as the offline explorer."""
+    """Per-stage diagrams use the same direct edges as the interactive graph."""
     data = json.loads((OUT / "graph.json").read_text(encoding="utf8"))
     cards = {n["id"]: n for n in data["nodes"] if n.get("status") and n["source_file"].startswith("tasks/")}
     links = [(e["source"], e["target"]) for e in data["links"] if e["relation"] == "depends_on"]
@@ -197,7 +190,7 @@ def main():
     guide = """
 ## Навигация по проекту
 
-Откройте [локальную карту](graph.html) и выберите задачу по номеру. В режиме «Только зависимости задач» стрелки ведут от карточки к необходимым условиям. В JSON это рёбра `depends_on`. Обычный поиск кратчайшего пути учитывает также общие этапы и документы.
+Откройте [граф проекта](graph.html), найдите номер задачи через поиск и выберите узел для просмотра связей. В [диаграммах по этапам](DEPENDENCIES.md) стрелки ведут от карточки к необходимым условиям. В JSON это рёбра `depends_on`.
 
 [Сводка](../tasks/README.md) · [Дорожная карта](../ROADMAP.md) · [Код Bridge](../src/Bridge/Entry.cs) · [Клиент](../src/Client/Program.cs)
 
@@ -210,7 +203,8 @@ def main():
     (OUT / "GRAPH_REPORT.md").write_text(report, encoding="utf8")
     print(f"{len(graph)} nodes, {graph.number_of_edges()} edges, {len(groups)} groups, "
           f"{sum(e['relation']=='depends_on' for e in data['edges'])} direct dependencies")
-    write_view()
+    if not to_html(graph, groups, "graphify-out/graph.html", community_labels=names):
+        raise RuntimeError("Graphify HTML export failed")
     write_dependencies()
 
 
