@@ -2,5 +2,6 @@
   <Folder Name="/src/">
     <Project Path="src/Bridge/Bridge.csproj" />
     <Project Path="src/Client/Client.csproj" />
+    <Project Path="src/Token/Token.csproj" />
   </Folder>
 </Solution>
