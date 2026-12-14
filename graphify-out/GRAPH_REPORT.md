@@ -1,4 +1,4 @@
-# Graph Report - PathfinderToolkit  (2026-12-13)
+# Graph Report - PathfinderToolkit  (2026-12-14)
 
 ## Навигация по проекту
 
@@ -9,7 +9,7 @@
 Состояние карточек и зависимости читаются из Markdown. Структура кода получена из AST Graphify. Архитектурные соответствия между этапами и реализацией помечены INFERRED. Файл checks/token.sculta представлен только ссылкой из Model.ps1. Для обновления запустите `./checks/Graph.ps1` в корне проекта после проверки статусов.
 
 ## Corpus Check
-- Corpus is ~18,986 words - fits in a single context window. You may not need a graph.
+- Corpus is ~19,027 words - fits in a single context window. You may not need a graph.
 
 ## Summary
 - 226 nodes · 479 edges · 11 communities (9 shown, 2 thin omitted)
