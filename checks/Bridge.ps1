@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('start','status','dismiss','cancel','stop','restore','ordinary','load','save')] [string]$Action,
+    [Parameter(Mandatory)][ValidateSet('start','status','dismiss','cancel','stop','restore','ordinary','load','save','inspect','grant','inventory','filter','capture')] [string]$Action,
     [int]$TimeoutMs=6000,
     [string]$SaveId,
     [string]$TokenAttempt,
@@ -77,6 +77,12 @@ if ($Action -in 'start','ordinary') {
             if ((Get-FileHash "$tokenDest/Info.json").Hash -ne $package.infoSha256 -or
                 (Get-FileHash "$tokenDest/PathfinderToken.dll").Hash -ne $package.dllSha256) {throw 'Token copy mismatch'}
         }
+        $steamReady=[datetime]::UtcNow.AddSeconds(45)
+        while ([datetime]::UtcNow -lt $steamReady) {
+            $app=Get-ItemProperty 'HKCU:\Software\Valve\Steam\Apps\1184370' -ErrorAction SilentlyContinue
+            if (!$app -or (!$app.Running -and !$app.Updating)) {break}
+            Start-Sleep -Milliseconds 500
+        }
         $launchArgs='-applaunch 1184370'
         if (!$run.ordinary) {$launchArgs+=" -pfkit=$key"}
         if ($SaveId) {$launchArgs+=" -pfprofile=$SaveId"}
@@ -86,7 +92,7 @@ if ($Action -in 'start','ordinary') {
         if (!(Get-Process Wrath -ErrorAction SilentlyContinue)) {& $PSCommandPath restore | Out-Host}
         throw
     }
-    $deadline=[datetime]::UtcNow.AddSeconds(55)
+    $deadline=[datetime]::UtcNow.AddSeconds(120)
     do {
         Start-Sleep -Milliseconds 400
         $proc=Get-Process Wrath -ErrorAction SilentlyContinue

@@ -171,7 +171,7 @@ internal static class SaveProfile
             return true;
         }
         r.state="area_ready";
-        TokenProbe.Observe(r);
+        TokenProbe.Observe(r, root);
         if (r.state=="blocked") return true;
         if (r.command!="save") return true;
         if (!manager.IsSaveAllowed(SaveInfo.SaveType.Manual) || game.IsFullScreenUI ||
@@ -180,7 +180,7 @@ internal static class SaveProfile
         VerifyInput();
         permit=manager.CreateNewSave("PFKITRESULT");
         requested=true;
-        player.GainMoney(1);
+        if (!TokenProbe.Enabled) player.GainMoney(1);
         game.SaveGame(permit,()=>callback=true);
         r.state="saving";
         return true;

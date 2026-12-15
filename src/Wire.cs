@@ -31,6 +31,10 @@ public sealed class Wire
     public bool tokenIcon { get; set; }
     public int tokenCount { get; set; }
     public int[] tokenStacks { get; set; }
+    public bool tokenRegistered { get; set; }
+    public string[] tokenRu { get; set; }
+    public string[] tokenEn { get; set; }
+    public bool localeRestored { get; set; }
     public int frame { get; set; }
     public int thread { get; set; }
 

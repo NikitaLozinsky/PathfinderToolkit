@@ -1,14 +1,21 @@
 param([Parameter(Mandatory)][string]$SaveId, [switch]$ReadOnly,
-    [string]$TokenAttempt, [string]$StaleAttempt, [switch]$BuildOnly)
+    [string]$TokenAttempt, [string]$StaleAttempt, [switch]$BuildOnly,
+    [string]$Evidence, [switch]$Control, [ValidateSet(1,2)][int]$ExpectedCount=1)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Saves.ps1"
 . "$PSScriptRoot/TokenGate.ps1"
 if (($StaleAttempt -or $BuildOnly) -and !$TokenAttempt) {throw 'TokenAttempt required'}
 if ($StaleAttempt -and !$BuildOnly) {throw 'StaleAttempt requires BuildOnly'}
-if ($TokenAttempt -and !$ReadOnly -and !$BuildOnly) {throw 'Token requires ReadOnly or BuildOnly'}
+if ($Evidence) {
+    . "$PSScriptRoot/TokenAssertions.ps1"
+    if ($BuildOnly -or $StaleAttempt -or ($Control -and $TokenAttempt) -or (!$Control -and !$TokenAttempt)) {throw 'Invalid scenario'}
+    if ($Control) {$ReadOnly=$true}
+} elseif ($Control) {throw 'Missing evidence directory'}
+if (!$Evidence -and $TokenAttempt -and !$ReadOnly -and !$BuildOnly) {throw 'Token requires ReadOnly or BuildOnly'}
 $bridge=Join-Path $PSScriptRoot 'Bridge.ps1'
 $journal=Join-Path (Split-Path $PSScriptRoot) 'artifacts/bridge/run.json'
 function Send-Command([string]$Command) {
+    if ($Evidence -and !$startedWrite -and ((Test-Path "$Evidence/CANCEL") -or (Test-Path "$(Split-Path $Evidence)/CANCEL"))) {throw 'CANCELLED'}
     $r=& $bridge $Command | ConvertFrom-Json
     if (!$r.state) {throw 'Missing reply'}
     Write-Host "$Command $($r.pid) $($r.state) $($r.reason) frame=$($r.frame)"
@@ -50,6 +57,10 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
     $profile=Join-Path $profileRoot $run.key
     $startedWrite=$false
     try {
+        if ($Evidence) {
+            $phase=if ($Control) {'control'} elseif ($Write) {'grant'} else {'reload'}
+            $run.key | Set-Content "$Evidence/$phase.key"
+        }
         $menu=Wait-State menu_ready
         if ($TokenAttempt) {
             Assert-TokenBuild $run $menu
@@ -65,7 +76,8 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
         $player=Wait-State area_ready
         Assert-Player $base $player
         Write-Host "Verified party=$($player.party.Count) money=$($player.money)"
-        if (!$Write) {return}
+        if ($Evidence) {Test-TokenPhase $phase $profile}
+        if (!$Write -and !$Control) {return}
         $startedWrite=$true
         $response=Send-Command save
         if ($response.state -eq 'blocked') {$startedWrite=$false;throw "Save refused: $($response.reason)"}
@@ -73,10 +85,12 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
         $startedWrite=$false
         if ($saved.output -notmatch '^Manual_\d+_PFKITRESULT\.zks$') {throw 'Unexpected output'}
         if ((Get-FileHash "$profile/Manual_1_PFKIT.zks").Hash -ne $Id) {throw 'Source changed'}
+        if ($Control) {return}
         $new=Import-TestCopy (Join-Path $profile $saved.output)
-        $base.Money=[long]$base.Money+1
+        if (!$TokenAttempt) {$base.Money=[long]$base.Money+1}
         Assert-Player $base $saved
         if ($new.money -ne $base.Money -or $new.id -eq $Id) {throw 'Invalid persisted state'}
+        if ($Evidence) {$new.id | Set-Content "$Evidence/result.id"}
         return $new.id
     } finally {
         if ($startedWrite) {

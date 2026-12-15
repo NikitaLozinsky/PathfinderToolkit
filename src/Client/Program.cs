@@ -22,10 +22,10 @@ if (args is ["test"])
     Console.WriteLine("PASS protocol session build");
     return 0;
 }
-if (args.Length < 4 || args[0] is not ("status" or "dismiss" or "cancel" or "load" or "save")
+if (args.Length < 4 || args[0] is not ("status" or "dismiss" or "cancel" or "load" or "save" or "inspect" or "grant" or "inventory" or "filter" or "capture")
     || !int.TryParse(args[1], out var pid) || !Guid.TryParseExact(args[2],"N",out _))
 {
-    Console.Error.WriteLine("status|dismiss|cancel|load|save PID SESSION SHA256 [timeoutMs]");
+    Console.Error.WriteLine("status|dismiss|cancel|load|save|inspect|grant|inventory|filter|capture PID SESSION SHA256 [timeoutMs]");
     return 2;
 }
 int Fail(string state, string reason)

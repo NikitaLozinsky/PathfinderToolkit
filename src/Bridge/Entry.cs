@@ -80,7 +80,9 @@ public static class Entry
                 var request = JsonConvert.DeserializeObject<Wire>(line);
                 if (request == null || request.version != Wire.Protocol ||
                     !Guid.TryParseExact(request.id,"N",out _) ||
-                    (request.command!="status" && request.command!="dismiss" && request.command!="load" && request.command!="save")) continue;
+                    (request.command!="status" && request.command!="dismiss" && request.command!="load" && request.command!="save" &&
+                     request.command!="inspect" && request.command!="grant" && request.command!="inventory" &&
+                     request.command!="filter" && request.command!="capture")) continue;
                 var reply = new Wire { version=Wire.Protocol, pid=pid, build=build, hash=hash,
                     id=request.id, command=request.command };
                 var job = new Request { Reply=reply };
