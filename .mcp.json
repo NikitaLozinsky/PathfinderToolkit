@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "pathfinder-toolkit": {
+      "command": "dotnet",
+      "args": [
+        "src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll",
+        "--repo",
+        "."
+      ]
+    }
+  }
+}
