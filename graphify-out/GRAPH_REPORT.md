@@ -1,4 +1,4 @@
-# Graph Report - PathfinderToolkit  (2026-12-14)
+# Graph Report - PathfinderToolkit  (2026-12-15)
 
 ## Навигация по проекту
 
@@ -9,44 +9,72 @@
 Состояние карточек и зависимости читаются из Markdown. Структура кода получена из AST Graphify. Архитектурные соответствия между этапами и реализацией помечены INFERRED. Файл checks/token.sculta представлен только ссылкой из Model.ps1. Для обновления запустите `./checks/Graph.ps1` в корне проекта после проверки статусов.
 
 ## Corpus Check
-- Corpus is ~21,066 words - fits in a single context window. You may not need a graph.
+- Corpus is ~47,122 words - fits in a single context window. You may not need a graph.
 
 ## Summary
-- 263 nodes · 569 edges · 12 communities (9 shown, 3 thin omitted)
-- Extraction: 89% EXTRACTED · 11% INFERRED · 0% AMBIGUOUS · INFERRED: 60 edges (avg confidence: 0.58)
+- 720 nodes · 1569 edges · 43 communities (30 shown, 13 thin omitted)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 133 edges (avg confidence: 0.71)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
-- src/Client/Client.csproj
-- src/Wire.cs
 - 00. Среда разработки
-- 02. Изоляция и загрузка
-- src/Bridge/SaveProfile.cs
-- checks/Graph.py
-- 03. Автономный тест мода
-- 04. Интерфейс агента
-- src/Token/Entry.cs
-- 05. Генератор сюжетных сохранений
-- checks/BridgeSmoke.ps1
+- src/Mcp/ToolkitEngine.cs
 - checks/TokenCheck.cs
+- 03. Автономный тест мода
+- src/Wire.cs
+- 02. Изоляция и загрузка
+- checks/Graph.py
+- src/Bridge/SaveProfile.cs
+- src/Story/RecipeValidator.cs
+- src/Story/ConditionModels.cs
+- src/Story/SaveRanker.cs
+- src/Story/BlueprintIndex.cs
+- src/Story/BranchTracer.cs
+- src/Mcp/Mcp.csproj
+- src/Mcp/Models.cs
+- src/Story/ConditionModels.cs
+- src/Story/RecipeValidator.cs
+- src/Story/SaveRanker.cs
+- src/Story/ConditionModels.cs
+- src/Story/ConditionModels.cs
+- src/Story/ConditionModels.cs
+- src/Mcp/McpServer.cs
+- src/Story/ConditionModels.cs
+- src/Mcp/DetachedProcess.cs
+- src/Token/Entry.cs
+- src/Story/SaveRanker.cs
+- src/Bridge/TokenProbe.cs
+- src/Story/SaveRanker.cs
+- src/Story/RecipeValidator.cs
+- src/Mcp/ToolkitEngine.cs
+- src/Story/SaveRanker.cs
+- src/Story/SaveRanker.cs
+- src/Story/BlueprintIndex.cs
+- src/Bridge/Entry.cs
+- src/Story/RecipeValidator.cs
+- src/Story/SaveRanker.cs
+- src/Story/SaveRanker.cs
+- src/Story/BlueprintIndex.cs
+- src/Story/SaveRanker.cs
+- src/Story/SaveRanker.cs
 
 ## God Nodes (most connected - your core abstractions)
-1. `Wire` - 38 edges
-2. `Дорожная карта` - 28 edges
-3. `Статусы задач Pathfinder Toolkit` - 28 edges
-4. `Журнал проверок` - 27 edges
-5. `SaveProfile` - 18 edges
-6. `02. Изоляция и загрузка` - 18 edges
-7. `Pathfinder Toolkit` - 17 edges
-8. `01. Связь с WotR` - 16 edges
-9. `03. Автономный тест мода` - 16 edges
-10. `Pathfinder Toolkit · Память проекта` - 14 edges
+1. `Журнал проверок` - 51 edges
+2. `Wire` - 43 edges
+3. `ToolkitEngine` - 33 edges
+4. `ConditionNode` - 33 edges
+5. `Pathfinder Toolkit` - 33 edges
+6. `Pathfinder Toolkit · Память проекта` - 29 edges
+7. `SaveSnapshot` - 28 edges
+8. `Дорожная карта` - 28 edges
+9. `Статусы задач Pathfinder Toolkit` - 28 edges
+10. `BranchMap` - 27 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `Assert-RejectedRecipe()` --calls--> `dotnet`  [INFERRED]
+  checks/StoryTests.ps1 → .mcp.json
 - `02. Изоляция и загрузка` --related_to--> `WotR · изолированная загрузка`  [INFERRED]
   stages/02-saves.md → docs/SAVES.md
-- `Как вести задачи` --links--> `00.1.1 · Инвентаризация игр`  [EXTRACTED]
-  docs/CARDS.md → tasks/00.1.1.md
 - `Журнал проверок` --links--> `03.2.1 · Предмет и локализация после загрузки`  [EXTRACTED]
   docs/LOG.md → tasks/03.2.1.md
 - `WotR · изолированная загрузка` --links--> `02. Изоляция и загрузка`  [EXTRACTED]
@@ -57,61 +85,147 @@
 ## Import Cycles
 - None detected.
 
-## Communities (12 total, 3 thin omitted)
+## Communities (43 total, 13 thin omitted)
 
-### Community 0 - "src/Client/Client.csproj"
+### Community 0 - "00. Среда разработки"
+Cohesion: 0.07
+Nodes (64): Invoke-BridgeSmoke(), Read-BridgeStatus(), Wait-BridgeMenu(), Send-Rpc(), Test-McpEntry(), Invoke-McpTool(), Send-Mcp(), Assert-RejectedRecipe() (+56 more)
+
+### Community 1 - "src/Mcp/ToolkitEngine.cs"
+Cohesion: 0.12
+Nodes (10): RunStore, RunStoreDocument, runs, schema, PathGuard, ToolkitErrorException, Code, Details (+2 more)
+
+### Community 2 - "checks/TokenCheck.cs"
 Cohesion: 0.06
-Nodes (6): PathfinderToken, PathfinderToolkit, net8.0-windows, net48, Microsoft.NET.Sdk, Microsoft.NET.Sdk
+Nodes (7): TokenCheck, PathfinderToken, PathfinderToolkit, net48, Microsoft.NET.Sdk, net8.0-windows, Microsoft.NET.Sdk
 
-### Community 1 - "src/Wire.cs"
-Cohesion: 0.05
-Nodes (33): Entry, Request, TokenProbe, Wire, area, build, command, frame (+25 more)
+### Community 3 - "03. Автономный тест мода"
+Cohesion: 0.14
+Nodes (22): Assert-Player(), Invoke-SaveSession(), Send-Command(), Wait-State(), Assert-TokenCount(), Invoke-TokenAction(), Read-Token(), Test-TokenPhase() (+14 more)
 
-### Community 2 - "00. Среда разработки"
-Cohesion: 0.18
-Nodes (30): Pathfinder Toolkit, Pathfinder Toolkit · Память проекта, Pathfinder Toolkit, Дорожная карта, WotR · протокол наблюдения v1, Как вести задачи, Проектные решения, Журнал проверок (+22 more)
+### Community 4 - "src/Wire.cs"
+Cohesion: 0.06
+Nodes (34): Wire, area, build, command, frame, game, gameId, hash (+26 more)
 
-### Community 3 - "02. Изоляция и загрузка"
+### Community 5 - "02. Изоляция и загрузка"
 Cohesion: 0.16
-Nodes (22): Assert-Player(), Invoke-SaveSession(), Send-Command(), Wait-State(), Read-Cycle(), Assert-LocalFolder(), Get-CloudEvidence(), Get-OriginalHashes() (+14 more)
+Nodes (19): Call-Tool(), Open-ConfiguredMcp(), Send-Rpc(), Assert-LocalFolder(), Get-CloudEvidence(), Get-OriginalHashes(), Get-SaveIndex(), Get-SlotInfo() (+11 more)
 
-### Community 5 - "checks/Graph.py"
+### Community 6 - "checks/Graph.py"
 Cohesion: 0.11
 Nodes (3): build(), main(), write_dependencies()
 
-### Community 6 - "03. Автономный тест мода"
+### Community 8 - "src/Story/RecipeValidator.cs"
+Cohesion: 0.10
+Nodes (19): ExpectedChange, guid, kind, state, value, RecipeBaseSave, file, saveId (+11 more)
+
+### Community 9 - "src/Story/ConditionModels.cs"
+Cohesion: 0.10
+Nodes (20): ConditionNode, children, currentDialog, etudeStates, exceptSpecifiedValues, flagValues, kind, maxValue (+12 more)
+
+### Community 10 - "src/Story/SaveRanker.cs"
+Cohesion: 0.10
+Nodes (20): SaveSnapshot, Area, Campaign, Chapter, CompatibilityVersion, EtudeFacts, EtudeSavedStates, FileName (+12 more)
+
+### Community 11 - "src/Story/BlueprintIndex.cs"
+Cohesion: 0.16
+Nodes (9): BlueprintEntry, FullPath, Guid, Name, RelativePath, TypeName, BlueprintIndex, Count (+1 more)
+
+### Community 13 - "src/Mcp/Mcp.csproj"
+Cohesion: 0.20
+Nodes (3): PathfinderToolkit.Mcp, net8.0-windows, Microsoft.NET.Sdk
+
+### Community 14 - "src/Mcp/Models.cs"
+Cohesion: 0.12
+Nodes (16): RunRecord, cancelRequestedUtc, createdUtc, directory, error, maxAttempts, negative, owner (+8 more)
+
+### Community 15 - "src/Story/ConditionModels.cs"
+Cohesion: 0.12
+Nodes (17): BranchMap, alternativeGroups, ancestry, answerGuid, answerName, answerPath, availableExample, blockedExample (+9 more)
+
+### Community 16 - "src/Story/RecipeValidator.cs"
+Cohesion: 0.14
+Nodes (14): RecipeIssue, code, guid, message, stepId, RecipeValidationResult, baseCopyUnchanged, baseSaveSha256After (+6 more)
+
+### Community 17 - "src/Story/SaveRanker.cs"
+Cohesion: 0.14
+Nodes (14): RankedSaveCandidate, area, campaign, chapter, diffs, exactMatch, file, gameSaveTime (+6 more)
+
+### Community 18 - "src/Story/ConditionModels.cs"
+Cohesion: 0.15
+Nodes (13): EtudeInfo, activationConditions, conflictingGroups, cycleDetected, guid, linkedAreaPartGuid, linkedAreaPartName, linkedAreaPartPath (+5 more)
+
+### Community 19 - "src/Story/ConditionModels.cs"
+Cohesion: 0.15
+Nodes (13): ParentStep, alignmentRequirement, cycleDetected, guid, mythicRequirement, name, nodeConditions, path (+5 more)
+
+### Community 20 - "src/Story/ConditionModels.cs"
+Cohesion: 0.18
+Nodes (9): LocationTriggerInfo, linkedAreaPartGuid, linkedAreaPartName, sourceGuid, sourceName, sourcePath, sourceType, triggerKind (+1 more)
+
+### Community 22 - "src/Story/ConditionModels.cs"
+Cohesion: 0.20
+Nodes (9): ExampleState, answerAvailable, etudes, flags, label, objectives, quests, selectedAnswers (+1 more)
+
+### Community 23 - "src/Mcp/DetachedProcess.cs"
+Cohesion: 0.38
+Nodes (3): DetachedProcess, PROCESS_INFORMATION, STARTUPINFO
+
+### Community 29 - "src/Mcp/ToolkitEngine.cs"
 Cohesion: 0.22
-Nodes (9): 03. Автономный тест мода, 03.1.1 · Что должен делать демонстрационный мод, 03.1.2 · Сборка без устаревшей DLL, 03.1.3 · Подтверждение версии внутри игры, 03.2.1 · Предмет и локализация после загрузки, 03.2.2 · Доказать, что тест замечает ошибку, 03.2.3 · Мод за один запрос, net48 (+1 more)
+Nodes (9): ToolError, code, details, message, ToolResult, data, error, ok (+1 more)
 
-### Community 7 - "04. Интерфейс агента"
+### Community 30 - "src/Story/SaveRanker.cs"
+Cohesion: 0.25
+Nodes (8): BranchTargetSpec, alternativeGroups, campaign, irreversiblePoints, requiredConditions, schemaVersion, targetAnswerGuid, unknownConditions
+
+### Community 31 - "src/Story/SaveRanker.cs"
+Cohesion: 0.25
+Nodes (8): RankReport, campaign, candidates, excluded, reason, scannedCount, status, targetAnswerGuid
+
+### Community 35 - "src/Story/RecipeValidator.cs"
 Cohesion: 0.29
-Nodes (11): 04. Интерфейс агента, 07. Поддержка Kingmaker, 00.1.1 · Инвентаризация игр, 04.1.1 · Контракт MCP поверх исполнителя, 04.1.2 · Повторные и конкурирующие запросы, 04.2.1 · Подключение локального MCP, 04.2.2 · Продолжение наблюдения после обрыва, 07.1.1 · Карта различий Kingmaker (+3 more)
+Nodes (7): RecipeStep, dependsOn, description, guid, id, kind, value
 
-### Community 9 - "05. Генератор сюжетных сохранений"
-Cohesion: 0.52
-Nodes (7): 05. Генератор сюжетных сохранений, 05.1.1 · Условия одной сцены компаньона, 05.1.2 · Ближайшее сохранение до развилки, 05.1.3 · Проверяемый рецепт прохождения, 05.2.1 · Выбор ответа с последствиями, 05.2.2 · Два сейва для одной реплики, 05.2.3 · Повторяемость сюжетного рецепта
+### Community 36 - "src/Story/SaveRanker.cs"
+Cohesion: 0.29
+Nodes (7): ConditionDiff, actual, expected, kind, not, targetGuid, targetName
 
-### Community 10 - "checks/BridgeSmoke.ps1"
-Cohesion: 1.00
-Nodes (3): Invoke-BridgeSmoke(), Read-BridgeStatus(), Wait-BridgeMenu()
+### Community 38 - "src/Story/SaveRanker.cs"
+Cohesion: 0.33
+Nodes (6): ExcludedSaveInfo, file, name, reason, reasonCode, sha256
+
+### Community 39 - "src/Story/BlueprintIndex.cs"
+Cohesion: 0.40
+Nodes (5): CacheDoc, entries, fullScan, root, schema
+
+### Community 40 - "src/Story/SaveRanker.cs"
+Cohesion: 0.40
+Nodes (5): IrreversibleRule, guid, kind, minChapter, reason
+
+### Community 41 - "src/Story/SaveRanker.cs"
+Cohesion: 0.50
+Nodes (4): EvalOutcome, Mismatched, Satisfied, Unknown
 
 ## Knowledge Gaps
-- **38 isolated node(s):** `net48`, `Microsoft.NET.Sdk`, `InputPath`, `net8.0-windows`, `Microsoft.NET.Sdk` (+33 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 102 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **3 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **257 isolated node(s):** `net48`, `Microsoft.NET.Sdk`, `InputPath`, `Enabled`, `net8.0-windows` (+252 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 351 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `03.1.3 · Подтверждение версии внутри игры` connect `03. Автономный тест мода` to `src/Client/Client.csproj`, `02. Изоляция и загрузка`?**
-  _High betweenness centrality (0.039) - this node is a cross-community bridge._
+- **Why does `Журнал проверок` connect `00. Среда разработки` to `src/Mcp/Mcp.csproj`, `03. Автономный тест мода`, `02. Изоляция и загрузка`?**
+  _High betweenness centrality (0.017) - this node is a cross-community bridge._
 - **What connects `net48`, `Microsoft.NET.Sdk`, `InputPath` to the rest of the system?**
-  _38 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `src/Client/Client.csproj` be split into smaller, more focused modules?**
-  _Cohesion score 0.062040816326530614 - nodes in this community are weakly interconnected._
-- **Should `src/Wire.cs` be split into smaller, more focused modules?**
-  _Cohesion score 0.04902867715078631 - nodes in this community are weakly interconnected._
-- **Should `src/Bridge/SaveProfile.cs` be split into smaller, more focused modules?**
-  _Cohesion score 0.11594202898550725 - nodes in this community are weakly interconnected._
-- **Should `checks/Graph.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.11255411255411256 - nodes in this community are weakly interconnected._
+  _257 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `00. Среда разработки` be split into smaller, more focused modules?**
+  _Cohesion score 0.06764346764346764 - nodes in this community are weakly interconnected._
+- **Why does `04.1.1 · Контракт MCP поверх исполнителя` connect `00. Среда разработки` to `03. Автономный тест мода`?**
+  _High betweenness centrality (0.007) - this node is a cross-community bridge._
+- **Should `src/Mcp/ToolkitEngine.cs` be split into smaller, more focused modules?**
+  _Cohesion score 0.12401693889897157 - nodes in this community are weakly interconnected._
+- **Should `checks/TokenCheck.cs` be split into smaller, more focused modules?**
+  _Cohesion score 0.05957767722473605 - nodes in this community are weakly interconnected._
+- **Should `03. Автономный тест мода` be split into smaller, more focused modules?**
+  _Cohesion score 0.1411764705882353 - nodes in this community are weakly interconnected._

@@ -1,4 +1,4 @@
-param([switch]$Refresh)
+﻿param([switch]$Refresh)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $cards = [ordered]@{}
@@ -98,7 +98,7 @@ Sync-CardText "$root/tasks/README.md" ($index -join "`n")
 foreach ($file in Get-ChildItem "$root/*.md","$root/docs/*.md","$root/stages/*.md","$root/tasks/*.md") {
     foreach ($link in [regex]::Matches((Get-Content $file -Raw),'\]\(([^)]+)\)')) {
         $target = $link.Groups[1].Value
-        if ($target -notmatch '^https?://' -and !(Test-Path -LiteralPath (Join-Path $file.DirectoryName $target))) { throw "Broken link $target in $file" }
+        if ($target -notmatch '^(https?://|#)' -and !(Test-Path -LiteralPath (Join-Path $file.DirectoryName $target))) { throw "Broken link $target in $file" }
     }
 }
 "Выполнено шагов — $(@($cards.Values | Where-Object Done).Count) из $($cards.Count). Ссылки и зависимости проверены."

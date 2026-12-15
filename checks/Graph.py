@@ -124,6 +124,9 @@ def build():
         "02.2.2": ["src/Bridge/SaveProfile.cs", "checks/SaveCycle.ps1", "checks/SaveReport.ps1"],
         "02.2.3": ["checks/SaveTests.ps1", "checks/Bridge.ps1"],
         "03.1.1": ["docs/TOKEN.md"],
+        "03.2.1": ["src/Bridge/TokenProbe.cs", "checks/SaveCycle.ps1", "checks/TokenAssertions.ps1"],
+        "03.2.2": ["checks/TokenAssertions.ps1", "checks/ScenarioTests.ps1", "checks/TokenReport.ps1"],
+        "03.2.3": ["checks/RunToken.ps1", "checks/TokenReport.ps1", "docs/TOKEN.md"],
         "03.1.3": ["checks/Bridge.ps1", "checks/SaveCycle.ps1", "checks/TokenGate.ps1", "src/Bridge/TokenProbe.cs"],
         "03.1.2": ["checks/Token.ps1", "checks/TokenTests.ps1", "src/Token/Entry.cs"],
     }.items():

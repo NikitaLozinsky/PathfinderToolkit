@@ -36,3 +36,28 @@ PathfinderToken 0.1.0 собирается через checks/Token.ps1. Для �
 ## 14 декабря 2026 · 03.1.3
 
 Ветка backup/2026-12-14-ssh-runner указывает на конец 02. Результаты работы по SSH уже входят в main. Использовать SaveCycle.ps1 с явным TokenAttempt и проверенной копией. Условия и команды в [TOKEN.md](docs/TOKEN.md). Bridge проверяет MVID записи UMM до обработки окон меню и при load, затем повторно при чтении инвентаря. Совпадение версии не доказывает готовность меню. Окно modal блокирует загрузку, подтверждать автоматически нельзя.
+
+## Этап 03 завершён · 14 декабря 2026
+
+- Полный автономный цикл `RunToken.ps1` и отдельный живой красный прогон `-Negative -MaxAttempts 2` подтверждены в WotR 2.7.0x ([Журнал](docs/LOG.md)).
+- Контрольная сессия `-Control` в `checks/SaveCycle.ps1` выполняет `save` в изолированный профиль (без импорта и холодной загрузки), чтобы база фоновых исключений покрывала и `SaveManager.SaveRoutine` (на текущей партии в `SaveRoutine` есть 2 фоновых `DerivativeStatBonus.OnTurnOff`).
+- `Get-LogExceptions` в `checks/TokenReport.ps1` разворачивает обёртку `Owlcat.Runtime.Core.Logging.Logger.Log` до первого реального фрейма стека, чтобы разные исключения одного канала не маскировали друг друга.
+- `checks/Bridge.ps1` перед `-applaunch 1184370` ждёт сброса флагов `Running`/`Updating` в `HKCU:\Software\Valve\Steam\Apps\1184370` (до 45 с) и ждёт появления `Wrath.exe` до 120 с.
+- В `ItemEntity.Name` текущая сборка сторонних модов добавляет ` <b><color=#808080FF>[Trash]</color></b>`; утверждение допускает только чистое имя или этот точный суффикс. Следующий приоритетный шаг — [04.1.1](tasks/04.1.1.md).
+
+## Этап 04 · 04.1.1–04.1.2 · 15 декабря 2026
+
+- Локальный MCP-сервер находится в `src/Mcp` (`PathfinderMcp`, .NET 8, stdio JSON-RPC 2.0 + эквивалентный CLI-режим). Контракт в [MCP.md](docs/MCP.md).
+- Исполнитель `checks/RunToken.ps1` принимает опциональный `-ScenarioId` и запускается из `src/Mcp/DetachedProcess.cs` через Win32 `CreateProcessW` с `bInheritHandles = false`, чтобы не удерживать `stdout` MCP/CLI и переживать отключение клиента.
+- Реестр `artifacts/mcp/runs.json` защищён мьютексом `Local\pfkit-mcp-*`; проверки `PathGuard.ResolveInside` выполняются на каждом вызове (ловят junction и выход за `artifacts`). Следующий шаг — [04.2.1](tasks/04.2.1.md).
+
+## Этап 04 завершён · 15 декабря 2026
+
+- `pathfinder-toolkit` подключён в `~/.gemini/config/mcp_config.json` через `checks/McpConfig.ps1` (бэкап в `artifacts/mcp/config-backups/mcp_config.before.json`) и в проектный `.mcp.json`.
+- Свежая сессия `agy` автоматически обнаруживает 6 инструментов и выполняет `pfkit_status`. Живая приёмка `checks/McpLiveAccept.ps1` подтвердила полный сценарий 03 через MCP с жёстким обрывом связи во время загрузки и переподключением по `runId` без второго запуска, а также отмену второго запуска с защитой владельца и чистым откатом. Следующие открытые шаги — [05.1.1](tasks/05.1.1.md), [06.1.1](tasks/06.1.1.md), [07.1.1](tasks/07.1.1.md).
+
+## Этап 05 · 05.1.1–05.1.3 · 15 декабря 2026
+
+- Анализатор сюжетных веток, ранжировщик `.zks` и префлайт-валидатор рецептов находятся в `src/Story` (`PathfinderStory`, .NET 8). Описание в [STORY.md](docs/STORY.md), проверки в `checks/StoryTests.ps1`.
+- В `WOTR_BLUEPRINTS` диалоги, этюды, квесты и флаги лежат в `blueprints/World/`, а кампании (`MainCampaign` `fd2e11ebb8a14d6599450fc27f03486a`, DLC) — в `blueprints/DLC/`. Кеш индекса хранится локально в `artifacts/story/guid-index.json`.
+- Семантика `EtudeStatus` из декомпиля: отсутствие в `m_EtudesData` = `NotStarted`, `Completed`/`PreCompleted` = `Completed`, иначе проверяются `IsActive` (`IsPlaying`) и `CompletionInProgress` у факта в `EtudesSystem.Facts.m_Facts`. Общий предок этюдов в DAG (`WrathOfTheRighteous`) не считается циклом; проверяется цикл только по собственной цепочке `m_Parent`. Следующий шаг — [05.2.1](tasks/05.2.1.md).
