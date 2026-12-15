@@ -1,0 +1,8 @@
+{
+  "Id": "PathfinderBridge",
+  "DisplayName": "Pathfinder Toolkit Bridge",
+  "Version": "0.2.0",
+  "ManagerVersion": "0.32.4",
+  "AssemblyName": "PathfinderBridge.dll",
+  "EntryMethod": "PathfinderToolkit.Entry.Load"
+}

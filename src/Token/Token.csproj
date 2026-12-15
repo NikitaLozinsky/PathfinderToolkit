@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Managed>$(WOTR_PATH)\Wrath_Data\Managed</Managed>
+    <AssemblyName>PathfinderToken</AssemblyName>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(Managed)\UnityModManager\0Harmony.dll;$(Managed)\UnityModManager\UnityModManager.dll;$(Managed)\Assembly-CSharp.dll;$(Managed)\Owlcat.SharedTypes.dll;$(Managed)\UnityEngine.CoreModule.dll;$(Managed)\UnityEngine.dll" Private="false" />
+    <None Update="Info.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,10 @@
+artifacts/
+.idea/
+.vs/
+**/bin/
+**/obj/
+*.user
+*.zks
+*.log
+*.local.json
+__pycache__/
