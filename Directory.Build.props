@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <!-- GitHub repository uses SHA-256 object format; disable SHA-1-only SourceLink revision queries. -->
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+  </PropertyGroup>
+</Project>

@@ -22,10 +22,10 @@ if (args is ["test"])
     Console.WriteLine("PASS protocol session build");
     return 0;
 }
-if (args.Length < 4 || args[0] is not ("status" or "dismiss" or "cancel" or "load" or "save" or "inspect" or "grant" or "inventory" or "filter" or "capture")
+if (args.Length < 4 || (args[0] != "cancel" && !Wire.WotrCommands.Contains(args[0]) && !Wire.KmCommands.Contains(args[0]))
     || !int.TryParse(args[1], out var pid) || !Guid.TryParseExact(args[2],"N",out _))
 {
-    Console.Error.WriteLine("status|dismiss|cancel|load|save|inspect|grant|inventory|filter|capture PID SESSION SHA256 [timeoutMs]");
+    Console.Error.WriteLine("status|dismiss|cancel|load|save|inspect|grant|inventory|filter|capture|dialog_open|dialog_state|dialog_select|dialog_close|asset_probe|quest_complete|auto_check PID SESSION SHA256 [timeoutMs] [arg]");
     return 2;
 }
 int Fail(string state, string reason)
@@ -37,10 +37,14 @@ Process game;
 try { game = Process.GetProcessById(pid); }
 catch (ArgumentException) { return Fail("offline","missing"); }
 using var owner = game;
-if (game.ProcessName != "Wrath") return Fail("offline","wrong_process");
+var adapter = game.ProcessName switch { "Wrath" => Wire.Wotr, "Kingmaker" => Wire.Km, _ => null };
+if (adapter == null) return Fail("offline","wrong_process");
+if (args[0] != "cancel" && !(adapter == Wire.Km ? Wire.KmCommands : Wire.WotrCommands).Contains(args[0]))
+    return Fail("blocked","unsupported_command");
 int timeout = 6000;
-if (args.Length > 5 || (args.Length == 5 && (!int.TryParse(args[4],out timeout) || timeout < 1)))
+if (args.Length > 6 || (args.Length >= 5 && (!int.TryParse(args[4],out timeout) || timeout < 1)))
     return Fail("unknown","invalid_timeout");
+string cmdArg = args.Length == 6 ? args[5] : null;
 using var slot = new EventWaitHandle(false,EventResetMode.ManualReset,"Local\\pfkit-slot-"+args[2],out bool first);
 if (!first) return Fail("busy","request_in_progress");
 using var stop = new CancellationTokenSource(timeout);
@@ -56,13 +60,14 @@ try
     if (!GetNamedPipeClientProcessId(pipe.SafePipeHandle,out var peer) || peer != pid)
         return Fail("unknown","wrong_peer");
     string id = Guid.NewGuid().ToString("N");
-    var request = new Wire { version=Wire.Protocol, id=id, command=args[0]=="cancel" ? "status" : args[0] };
+    var request = new Wire { adapter=adapter, version=Wire.Protocol, id=id, command=args[0]=="cancel" ? "status" : args[0], arg=cmdArg };
     await pipe.WriteAsync(JsonSerializer.SerializeToUtf8Bytes(request).Concat(new byte[]{10}).ToArray(),stop.Token);
     if (args[0]=="cancel") return Fail("cancelled","client");
     using var reader = new StreamReader(pipe);
     string line = await reader.ReadLineAsync(stop.Token) ?? throw new IOException("disconnect");
     var response = JsonSerializer.Deserialize<Wire>(line) ?? throw new IOException("empty");
     response.Validate(id,pid,args[3]);
+    if (response.adapter != adapter) return Fail("blocked","wrong_adapter");
     if (game.HasExited) return Fail("offline","exit");
     Console.WriteLine(line);
     return 0;

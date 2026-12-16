@@ -10,6 +10,14 @@ public sealed class Wire
     public int pid { get; set; }
     public string hash { get; set; }
     public string build { get; set; }
+    public const string Wotr = "WotR", Km = "Kingmaker";
+    public static readonly string[] WotrCommands = {"status","dismiss","load","save","inspect","grant","inventory","filter","capture","dialog_open","dialog_state","dialog_select","dialog_close","asset_probe"};
+    public static readonly string[] KmCommands = {"status","dismiss","load","inspect","quest_complete","auto_check","save"};
+    public string adapter { get; set; }
+    public string[] capabilities { get; set; }
+    public string objective { get; set; }
+    public string objectiveState { get; set; }
+    public string questState { get; set; }
     public string game { get; set; }
     public string state { get; set; }
     public string reason { get; set; }
@@ -37,6 +45,25 @@ public sealed class Wire
     public bool localeRestored { get; set; }
     public int frame { get; set; }
     public int thread { get; set; }
+    public string arg { get; set; }
+    public bool dialogActive { get; set; }
+    public string dialogGuid { get; set; }
+    public string cueGuid { get; set; }
+    public string[] answerLists { get; set; }
+    public string[] answers { get; set; }
+    public string[] selectedHistory { get; set; }
+    public System.Collections.Generic.Dictionary<string, string> etudeStates { get; set; }
+    public System.Collections.Generic.Dictionary<string, string> questStates { get; set; }
+    public bool assetOk { get; set; }
+    public string assetMode { get; set; }
+    public string assetGuid { get; set; }
+    public string assetName { get; set; }
+    public int assetTriangles { get; set; }
+    public string assetShader { get; set; }
+    public bool assetShaderSupported { get; set; }
+    public string assetBounds { get; set; }
+    public string assetSnapshot { get; set; }
+    public string assetDetail { get; set; }
 
     public void Validate(string expectedId, int expectedPid, string expectedHash)
     {

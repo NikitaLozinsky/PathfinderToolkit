@@ -112,6 +112,7 @@ def build():
                "src/Bridge/SaveProfile.cs"],
         "03": ["docs/TOKEN.md", "checks/TokenGate.ps1", "src/Bridge/TokenProbe.cs", "checks/Token.ps1", "checks/TokenTests.ps1", "src/Token/Entry.cs"],
         "06": ["checks/Model.ps1", "checks/Unity.ps1", "docs/TOOLS.md"],
+        "07": ["docs/KINGMAKER.md", "checks/KingmakerCycle.ps1", "src/Kingmaker/Quest.cs"],
     }.items():
         stage = next((p for p in contents if p.startswith(f"stages/{group}-")), None)
         for dst in related:
@@ -129,6 +130,10 @@ def build():
         "03.2.3": ["checks/RunToken.ps1", "checks/TokenReport.ps1", "docs/TOKEN.md"],
         "03.1.3": ["checks/Bridge.ps1", "checks/SaveCycle.ps1", "checks/TokenGate.ps1", "src/Bridge/TokenProbe.cs"],
         "03.1.2": ["checks/Token.ps1", "checks/TokenTests.ps1", "src/Token/Entry.cs"],
+        "07.1.1": ["docs/KINGMAKER.md"],
+        "07.1.2": ["src/Wire.cs", "src/Client/Program.cs", "src/Bridge/Entry.cs", "checks/Bridge.ps1"],
+        "07.2.1": ["src/Bridge/SaveProfile.cs", "checks/KingmakerSaves.ps1", "checks/KingmakerCycle.ps1"],
+        "07.2.2": ["src/Kingmaker/Quest.cs", "checks/KingmakerCycle.ps1", "checks/SaveCycle.ps1"],
     }.items():
         for target in targets:
             link(f"tasks/{step}.md", target, "related_to", True)

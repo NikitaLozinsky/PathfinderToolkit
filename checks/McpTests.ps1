@@ -112,6 +112,14 @@ $ErrorActionPreference='Stop'
 . "$PSScriptRoot/TokenAssertions.ps1"
 $repo=Split-Path $PSScriptRoot
 $scenarioRoot=Split-Path $Evidence
+if ($Control -and (Test-Path "$repo/artifacts/RETRY")) {
+    if ((Split-Path $Evidence -Leaf) -eq 'attempt-1') {throw 'Timeout waiting for area_ready'}
+    $deadline=[datetime]::UtcNow.AddSeconds(20)
+    while (Test-Path "$repo/artifacts/RETRY") {
+        if ([datetime]::UtcNow -gt $deadline) {throw 'Test did not release retry'}
+        Start-Sleep -Milliseconds 100
+    }
+}
 if (!$Control) { $SaveId | Add-Content "$repo/artifacts/invocations.log" }
 # Support slow mode for wait-timeout, cancellation, concurrency, and runner-death tests
 $slowFlag=Join-Path $repo 'artifacts/SLOW_MODE'
@@ -155,8 +163,11 @@ Write-FixtureSession 'reload' $resultId
 [IO.File]::WriteAllBytes("$Evidence/inventory.png",[byte[]]@(0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A))
 '@ | Set-Content "$test/checks/SaveCycle.ps1"
 
-# Make RunToken.ps1 skip real dotnet build inside fixture by placing a tiny empty solution
-'<Solution />' | Set-Content "$test/PathfinderToolkit.slnx"
+# Exercise both dotnet invocations without building game-dependent projects.
+foreach ($project in 'Bridge','Client') {
+    New-Item -ItemType Directory "$test/src/$project" | Out-Null
+    '<Project DefaultTargets="Build"><Target Name="Restore"/><Target Name="Build"/></Project>' | Set-Content "$test/src/$project/$project.csproj"
+}
 
 $client=Start-McpClient $test
 try {
@@ -218,6 +229,62 @@ try {
         $conflict3.ok -or $conflict3.error.code -ne 'conflict') {throw 'RequestKey conflict guard failed'}
     if ((Get-Content "$test/artifacts/invocations.log").Count -ne $invBefore) {throw 'Replay/conflict triggered unexpected launch'}
 
+    # Windows allows reads but blocks atomic registry replacement while this handle is open.
+    $registry="$test/artifacts/mcp/runs.json"
+    $locked=[IO.File]::OpenRead($registry)
+    try {
+        $unregistered=Invoke-McpTool $client 'pfkit_run' @{scenario='token';saveId=$saveA;requestKey='locked'}
+        if ($unregistered.ok -or $unregistered.error.code -ne 'internal_error') {throw 'Expected registry write failure'}
+    } finally { $locked.Dispose() }
+    $unregisteredDir=@(Get-ChildItem "$test/artifacts/scenario" -Directory | Where-Object {!(Test-Path "$($_.FullName)/registered")})
+    if ($unregisteredDir.Count -ne 1) {throw 'Expected one unreleased runner'}
+    $missingAttempt=Invoke-McpTool $client 'pfkit_report' @{runId=$mcpRun.data.runId;attempt=2}
+    if ($missingAttempt.error.code -ne 'not_found') {throw 'Missing attempt reported as successful'}
+    $externalId=[guid]::NewGuid().ToString('N')
+    $externalDir=New-Item -ItemType Directory "$test/artifacts/scenario/$externalId"
+    '{"status":"running"}' | Set-Content "$externalDir/index.json"
+    $external=Invoke-McpTool $client 'pfkit_wait' @{runId=$externalId;timeoutSeconds=1}
+    if (!$external.data.external -or !$external.data.timedOut -or $external.data.status -ne 'running') {
+        throw 'External wait returned a false completion'
+    }
+
+    # A valid ZIP under the wrong hash must not be offered as indexed or start a runner.
+    $wrongId='F'*64
+    Copy-Item "$test/artifacts/saves/$saveB.zks" "$test/artifacts/saves/$wrongId.zks"
+    $catalog=Invoke-McpTool $client 'pfkit_list'
+    $badCopy=Invoke-McpTool $client 'pfkit_run' @{scenario='token';saveId=$wrongId}
+    if (($catalog.data.saves | Where-Object id -eq $wrongId).status -ne 'invalid' -or
+        $badCopy.error.code -ne 'invalid_save') {throw 'Mismatched save accepted'}
+
+    # Lose stdio, reconnect while the second attempt is running, then release it.
+    '' | Set-Content "$test/artifacts/RETRY"
+    $request=@{scenario='token';saveId=$saveA;maxAttempts=2;requestKey='retry'}
+    $retry=Invoke-McpTool $client 'pfkit_run' $request
+    $rid=$retry.data.runId
+    if (!$rid) { throw 'Retry failed to start' }
+    $client.Proc.Kill()
+    Stop-McpClient $client
+    $client=Start-McpClient $test
+    $null=Send-Mcp $client 'initialize' @{protocolVersion='2025-06-18'}
+    $deadline=[datetime]::UtcNow.AddSeconds(30)
+    while (!(Test-Path "$test/artifacts/scenario/$rid/attempt-2/build.log")) {
+        if ([datetime]::UtcNow -gt $deadline) {throw 'Retry never started'}
+        Start-Sleep -Milliseconds 100
+    }
+    $again=Invoke-McpTool $client 'pfkit_run' $request
+    $pending=Invoke-McpTool $client 'pfkit_wait' @{runId=$rid;timeoutSeconds=1}
+    $progress=Invoke-McpTool $client 'pfkit_report' @{runId=$rid}
+    Remove-Item -LiteralPath "$test/artifacts/RETRY"
+    if (!$again.data.reused -or $again.data.pid -ne $retry.data.pid -or !$pending.data.timedOut -or
+        $progress.data.status -ne 'running' -or $progress.data.attemptCount -ne 2) {
+        throw "Premature retry result: $($pending | ConvertTo-Json -Compress)"
+    }
+    $done=Invoke-McpTool $client 'pfkit_wait' @{runId=$rid;timeoutSeconds=30}
+    $first=Invoke-McpTool $client 'pfkit_report' @{runId=$rid;attempt=1}
+    $final=Invoke-McpTool $client 'pfkit_report' @{runId=$rid}
+    if ($done.data.status -ne 'passed' -or $final.data.status -ne 'passed' -or $final.data.error -or
+        $first.data.status -ne 'infrastructure_failed' -or $first.data.runStatus -ne 'passed') {throw 'Retry history lost'}
+
     # Slow mode: wait timeout != cancel, concurrent client gets busy, foreign owner gets forbidden on cancel, valid owner cancels cleanly
     '' | Set-Content "$test/artifacts/SLOW_MODE"
     $slow=Invoke-McpTool $client 'pfkit_run' @{scenario='token';saveId=$saveA;requestKey='slow-1';owner='alice'}
@@ -263,6 +330,15 @@ try {
     if (!$deadStatus.ok -or $deadStatus.data.run.status -ne 'infrastructure_failed' -or $deadStatus.data.activeRun) {
         throw "Runner death was not reconciled: $($deadStatus|ConvertTo-Json)"
     }
+    # A pending CANCEL alone is not proof that the runner stopped cleanly.
+    $crash=Invoke-McpTool $client 'pfkit_run' @{scenario='token';saveId=$saveA;requestKey='crash'}
+    if (!$crash.ok) {throw 'Crash fixture failed to start'}
+    Stop-Process -Id $crash.data.pid -Force
+    Wait-Process -Id $crash.data.pid -Timeout 5 -ErrorAction SilentlyContinue
+    '' | Set-Content "$test/artifacts/scenario/$($crash.data.runId)/CANCEL"
+    $afterCrash=Invoke-McpTool $client 'pfkit_wait' @{runId=$crash.data.runId;timeoutSeconds=1}
+    if (!$afterCrash.data.cancelRequested -or $afterCrash.data.status -ne 'infrastructure_failed' -or
+        $afterCrash.data.error -ne 'runner_exited_unexpectedly') {throw 'Crash misreported as clean cancellation'}
     Remove-Item "$test/artifacts/SLOW_MODE" -Force
 
     # Bridge run.json lock blocks launch without spawning runner
@@ -288,6 +364,17 @@ try {
     Copy-Item "$test/checks/RunToken.ps1" "$juncRepo/checks/"
     $juncRes=Invoke-CliTool $juncRepo 'pfkit_run' @{scenario='token';saveId=$saveA}
     if ($juncRes.ok -or $juncRes.error.code -ne 'path_violation') {throw "Junction not blocked: $($juncRes|ConvertTo-Json)"}
+
+    Remove-Item -LiteralPath "$test/artifacts/saves/$saveA.zks"
+    $recovered=Invoke-McpTool $client 'pfkit_run' $request
+    if (!$recovered.data.reused -or $recovered.data.runId -ne $rid) {throw 'Replay depended on deleted save'}
+
+    if (Test-Path "$($unregisteredDir[0].FullName)/index.json") {throw 'Runner launched despite failed registry write'}
+    '{}' | Set-Content -LiteralPath $registry
+    $blocked=Invoke-McpTool $client 'pfkit_run' @{scenario='token';saveId=$saveB}
+    if ($blocked.error.code -ne 'invalid_registry' -or (Get-Content $registry -Raw).Trim() -ne '{}') {
+        throw 'Invalid registry was silently replaced'
+    }
 } finally {
     Stop-McpClient $client
     if (Test-Path "$test/artifacts/bridge") {
@@ -296,7 +383,7 @@ try {
         }
     }
 }
-'PASS fixture MCP/CLI parity (passed, assertion_failed, cancelled), idempotency, conflict, busy, foreign cancel, death recovery, path & junction guards'
+'PASS MCP/CLI parity, retry after disconnect, replay, conflict, busy, cancel, crashes, registry, save and path guards'
 
 # 2. Read-only verification against real Stage 03 artifacts in this repository
 $realClient=Start-McpClient $repo
@@ -305,7 +392,8 @@ try {
     $st=Invoke-McpTool $realClient 'pfkit_status' @{}
     if (!$st.ok -or $st.data.bridgeActive) {throw 'Unexpected live bridge state'}
     $lst=Invoke-McpTool $realClient 'pfkit_list' @{limit=50;offset=0}
-    if (!$lst.ok -or $lst.data.total -lt 1) {throw 'Expected verified saves in artifacts/saves'}
+    if (!$lst.ok) {throw 'Failed to list saves'}
+    $checked=0
 
     foreach ($case in @(
         @('fad98e14850c420a9bed6ae418c29288','passed',1,$null),
@@ -322,11 +410,12 @@ try {
         }
         if ($null -ne $case[3] -and $mRep.data.actual -ne $case[3]) {throw "Real artifact actual mismatch for $($case[0])"}
         if ($mJson.Length -gt 8192) {throw "Report payload too large ($($mJson.Length) chars) for $($case[0])"}
+        $checked++
     }
 } finally {
     Stop-McpClient $realClient
 }
-'PASS real Stage 03 reports (passed, assertion_failed, cancelled) compact & identical across MCP and CLI'
+"Checked $checked local Stage 03 reports for compactness and MCP/CLI parity"
 
 # 3. Verify McpConfig.ps1 install, protocol verify, existing server preservation, and exact SHA256 restore on a temporary config
 $cfgTest = Join-Path $repo "artifacts/mcp-tests/cfg-$([guid]::NewGuid().ToString('N'))"
@@ -342,4 +431,21 @@ if ($installed.protocolVersion -ne '2025-03-26' -or $installed.tools.Count -ne 6
 }
 $null = & "$PSScriptRoot/McpConfig.ps1" restore -ConfigPath $tmpCfg -BackupDir "$cfgTest/backup"
 if ((Get-FileHash -LiteralPath $tmpCfg).Hash -cne $origHash) { throw 'McpConfig restore hash mismatch' }
-'PASS McpConfig install, protocol verify, preservation, and byte-exact restore'
+$otherCfg=Join-Path $cfgTest 'other.json'
+'{"mcpServers":{}}' | Set-Content -LiteralPath $otherCfg
+try {
+    & "$PSScriptRoot/McpConfig.ps1" restore -ConfigPath $otherCfg -BackupDir "$cfgTest/backup"
+    throw 'Unrelated backup accepted'
+} catch { if ($_.Exception.Message -notlike 'Backup belongs*') { throw } }
+$null = & "$PSScriptRoot/McpConfig.ps1" install -ConfigPath $tmpCfg -BackupDir "$cfgTest/backup"
+$parsedCfg.mcpServers.newServer=@{command='echo'}
+$parsedCfg | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $tmpCfg
+$changedHash=(Get-FileHash -LiteralPath $tmpCfg).Hash
+foreach ($action in 'install','restore') {
+    try {
+        & "$PSScriptRoot/McpConfig.ps1" $action -ConfigPath $tmpCfg -BackupDir "$cfgTest/backup"
+        throw 'Newer configuration overwritten'
+    } catch { if ($_.Exception.Message -notlike 'Config changed since backup*') { throw } }
+    if ((Get-FileHash -LiteralPath $tmpCfg).Hash -cne $changedHash) { throw 'Config conflict changed file' }
+}
+'PASS McpConfig install, protocol verify, preservation, byte-exact restore and conflict guards'

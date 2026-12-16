@@ -61,3 +61,40 @@ PathfinderToken 0.1.0 собирается через checks/Token.ps1. Для �
 - Анализатор сюжетных веток, ранжировщик `.zks` и префлайт-валидатор рецептов находятся в `src/Story` (`PathfinderStory`, .NET 8). Описание в [STORY.md](docs/STORY.md), проверки в `checks/StoryTests.ps1`.
 - В `WOTR_BLUEPRINTS` диалоги, этюды, квесты и флаги лежат в `blueprints/World/`, а кампании (`MainCampaign` `fd2e11ebb8a14d6599450fc27f03486a`, DLC) — в `blueprints/DLC/`. Кеш индекса хранится локально в `artifacts/story/guid-index.json`.
 - Семантика `EtudeStatus` из декомпиля: отсутствие в `m_EtudesData` = `NotStarted`, `Completed`/`PreCompleted` = `Completed`, иначе проверяются `IsActive` (`IsPlaying`) и `CompletionInProgress` у факта в `EtudesSystem.Facts.m_Facts`. Общий предок этюдов в DAG (`WrathOfTheRighteous`) не считается циклом; проверяется цикл только по собственной цепочке `m_Parent`. Следующий шаг — [05.2.1](tasks/05.2.1.md).
+
+## Этап 05 завершён · 15 декабря 2026
+
+- В `src/Bridge/StoryProbe.cs` добавлен сюжетный режим `-pfstory` (`dialog_open`, `dialog_state`, `dialog_select`, `dialog_close`, поле `answerLists` из `CurrentCue.Answers`). В сюжетном режиме `SaveProfile` не добавляет `+1` монету; выбор ответа идёт строго через однократный `DialogController.SelectAnswer` с проверкой `CanShow()` и `CanSelect()`.
+- Приветственная реплика `CurrentCue` в `Dialogue_Arueshalae_Main` зависит от состояния романа (`Cue_0075` vs `dd6b1ae57b5641ebb6b15a0647dd8b33`), но обе выводят в общий узел `AnswersList_0003` (`03ebad9587cbea0438d901a0f8df44f1`); при проверке парных сохранений сравнивать `dialogGuid`, `answerLists` и разность видимых ответов (`POS - {target} == NEG`).
+- `src/Story/SaveComparer.cs` (`PathfinderStory.dll compare`) сравнивает значимые поля `.zks`, явно перечисляя 10 исключённых полей времени/ID; `RecipeValidator` принимает `--game-version` и останавливает запуск до первой записи при `game_version_mismatch` или `base_save_hash_mismatch`.
+- `Directory.Build.props` отключает `EnableSourceControlManagerQueries`, чтобы .NET 10 SDK / SourceLink не падал на 64-символьных SHA-256 хешах Git. Следующие открытые шаги — [06.1.1](tasks/06.1.1.md) и [07.1.1](tasks/07.1.1.md).
+
+## Этап 06 · 06.1.1–06.1.3 · 15 декабря 2026
+
+- Подробности и таблица сравнения в [docs/ASSETS.md](docs/ASSETS.md). Для сборки OMM-пакетов через `WrathModificationTemplate` закреплён **Unity `2019.4.26f1`** (несмотря на `UnityPlayer 2020.3.48f1` в WotR `2.7.0x`, т.к. `2020.3.48f1` падает на штатном `ProjectSetup` и пишет пустой `{}` в `OwlcatModificationSettings.json`).
+- `DefaultBundleLayoutManager` из шаблона Owlcat индексирует в `BundlesLayout.m_Guids` только `.prefab`, `.mat` и `.asset`; поэтому UI-иконка пакуется в префаб-носитель `ExplorerToken_Icon.prefab` (`SpriteRenderer`). Постоянные GUID пакета `PathfinderTokenAssets`: префаб `c4e8a1b2f3d44a5e8b9c0d1e2f3a4b01`, материал `...02`, префаб иконки `...03` (закрепляются заменой `guid:` в полных `.meta` файлах после `pass1`).
+- В `checks/Bridge.ps1` добавлены `-Assets` (`-pfassets`), `-OmmSourceDir` и `-OmmModName`: временный OMM-мод подключается через `SourceDirectories` в `OwlcatModificationManagerSettings.json` без записи в пользовательскую папку `Modifications` с побайтовым восстановлением настроек по SHA256.
+- В `src/Token/Entry.cs` к `PathfinderToken` добавлен `TokenVisualComponent` (`PrefabLink` на `c4e8a1b2f3d44a5e8b9c0d1e2f3a4b01`) и подхват OMM-иконки с сохранением отката на `Agate.Icon` при отсутствии OMM-пакета (совместимость с этапами 03–04). У базового `BlueprintItem` нет штатного 3D-визуала на земле (`DroppedLoot` всегда спавнит `DroppedLootBag`). Следующий шаг — [06.2.1](tasks/06.2.1.md).
+
+## 16 декабря 2026 · Проверка ресурсов в области
+
+- [Порядок запуска](docs/ASSETS.md). SaveCycle.ps1 -Visuals -ReadOnly требует сохранённый жетон из result.id этапа 03 и пустой каталог доказательств. TokenFrames.ps1 сверяет два процесса, версию DLL, область и цвета на фиксированных кадрах. В сцене показаны две временные копии одного префаба при одном предмете в инвентаре. Нужна ручная сверка с превью Blender при изменении камеры или масштаба интерфейса.
+- В отрицательном тесте сохранять пустые каталоги Assemblies, Blueprints, Localization. По OwlcatModification.ApplyInternal до LoadBundles вызывается LoadAssemblies. Удаление каталога меняет причину сбоя. Проверять наличие бандла по списку Bundles, одной записи в BundlesLayout недостаточно. Не давать сбою загрузки иконки прерывать регистрацию. Диагностика в журнале Token и ответе Bridge, без загрузки партии.
+- Перед откатом OMM сверять хеш установленной версии. При посторонней правке оставить конфликт и журнал. Не откатывать кэши, логи и генерируемые файлы соседних модов.
+Этап 06 закрыт, все пять карточек приняты. Следующий шаг — [07.1.1](tasks/07.1.1.md).
+
+## 16 декабря 2026 · Аудит интерфейса агента [04.3.1](tasks/04.3.1.md)
+
+- Контракт шести инструментов и способ подключения сохранены. В MCP 0.1.1 итог сценария определяется атомарно опубликованным index.json. При повторе статус остаётся running. В pfkit_report с явным attempt поле status относится к попытке, runStatus ко всему сценарию. Маркер CANCEL означает запрос. При пропаже исполнителя до финализации возвращается infrastructure_failed.
+- Исполнитель ждёт маркер registered после сохранения PID и ключа запроса. RunToken собирает Bridge и Client, затем Token из снимка. Активный MCP держит собственную DLL открытой, поэтому обновлять сервер нужно вне прогона. Повтор с тем же requestKey возвращает прежний результат даже после удаления копии.
+- Перед установкой проверяется временная конфигурация. Откат допускается только для соответствующего пути и ожидаемого содержимого. owner — видимая метка доверенного клиента. Для повторов и отмены передавать явные requestKey и owner по [инструкции](docs/MCP.md).
+
+## 16 декабря 2026 · [Аудит генератора сюжетных копий](tasks/05.3.1.md)
+
+В StoryRun проверять цепочку база → положительная → отрицательная → повтор через checks/StoryComparison.ps1. Сопоставлять хеши входов и questAndObjectiveDiffs. Для сцены расставания Арушалай изменение любой цели считается ошибкой. Состояние квестов из StoryProbe не заменяет проверки целей в .zks. Код выхода compare равен 0 при совпадении, 1 при расхождениях и 2 при сбое. Проверки выполнены на сохранённых данных пяти сеансов без нового запуска WotR.
+
+## 16 декабря 2026 · Этап 07 завершён
+
+[Kingmaker](docs/KINGMAKER.md) — отдельная сборка net48 под KM_PATH, общий клиент и Wire. Использовать adapter для игры, game для версии, gameId для прохождения. Собирать клиент и обе DLL вместе. Kingmaker включает глобальную JSON-сериализацию OptIn, поэтому обмен использует отдельный JsonSerializer. LoadRoutine пытается переписать LoadedTimes во входном архиве. Эта запись пропускается, разрешён один новый Manual. У Upload есть непубличная перегрузка, патчить по сигнатуре SaveInfo и SaveCreateDTO.
+
+В Kingmaker ограничиваемся целью Obj_1-GoOut в основной кампании. Материализуем ссылки на участников через m_UniqueId. Сверять все локальные аккаунты Steam 640820 и обе игры. Для Bag of Tricks архивировать только XML нового слота из delta.csv после проверки хеша. Проверенные запуски и ограничения — [в журнале](docs/LOG.md). Все 43 карточки закрыты. Дальнейшая работа требует новой цели.

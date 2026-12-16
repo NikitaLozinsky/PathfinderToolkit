@@ -72,7 +72,7 @@ public static class RecipeValidator
         "select_answer", "enter_area"
     };
 
-    public static RecipeValidationResult Validate(StoryRecipe recipe, BlueprintIndex index, string? savesDir)
+    public static RecipeValidationResult Validate(StoryRecipe recipe, BlueprintIndex index, string? savesDir, string? actualGameVersion = null)
     {
         var result = new RecipeValidationResult
         {
@@ -85,6 +85,10 @@ public static class RecipeValidator
             AddIssue(result, "invalid_schema", null, null, $"Unsupported schemaVersion={recipe.schemaVersion} (expected 1).");
         if (string.IsNullOrWhiteSpace(recipe.gameVersion))
             AddIssue(result, "invalid_schema", null, null, "Missing gameVersion.");
+        else if (!string.IsNullOrWhiteSpace(actualGameVersion) &&
+                 !string.Equals(recipe.gameVersion.Trim(), actualGameVersion.Trim(), StringComparison.OrdinalIgnoreCase))
+            AddIssue(result, "game_version_mismatch", null, null,
+                $"Recipe gameVersion '{recipe.gameVersion}' does not match running game version '{actualGameVersion}'.");
 
         string campaignGuid = BlueprintIndex.NormalizeGuid(recipe.campaign);
         if (campaignGuid.Length != 32)
@@ -106,9 +110,15 @@ public static class RecipeValidator
         }
         else if (!string.IsNullOrWhiteSpace(savesDir))
         {
-            string fileName = string.IsNullOrWhiteSpace(recipe.baseSave?.file) ? saveId + ".zks" : Path.GetFileName(recipe.baseSave!.file!);
+            string fileName = string.IsNullOrWhiteSpace(recipe.baseSave?.file) ? saveId + ".zks" : recipe.baseSave!.file!;
             string savePath = Path.Combine(savesDir, fileName);
-            if (!File.Exists(savePath))
+            if (fileName != Path.GetFileName(fileName) || fileName.Contains(':') ||
+                !fileName.EndsWith(".zks", StringComparison.OrdinalIgnoreCase) ||
+                (File.Exists(savePath) && File.GetAttributes(savePath).HasFlag(FileAttributes.ReparsePoint)))
+            {
+                AddIssue(result, "invalid_base_file", null, saveId, "Expected a local .zks filename inside the save library.");
+            }
+            else if (!File.Exists(savePath))
             {
                 AddIssue(result, "base_save_missing", null, saveId, $"Base save copy not found: {fileName}");
             }
@@ -125,6 +135,8 @@ public static class RecipeValidator
                     try
                     {
                         var snap = SaveReader.Read(savePath);
+                        if (snap.Type != "Manual" || snap.CompatibilityVersion != 2)
+                            AddIssue(result, "incompatible_base_save", null, saveId, "Expected a manual WotR save with CompatibilityVersion 2.");
                         if (campaignGuid.Length == 32 && !string.Equals(snap.Campaign, campaignGuid, StringComparison.OrdinalIgnoreCase))
                         {
                             AddIssue(result, "base_save_campaign_mismatch", null, snap.Campaign,
@@ -152,6 +164,8 @@ public static class RecipeValidator
                 }
                 result.baseSaveSha256After = ComputeSha256(savePath);
                 result.baseCopyUnchanged = string.Equals(result.baseSaveSha256Before, result.baseSaveSha256After, StringComparison.Ordinal);
+                if (!result.baseCopyUnchanged)
+                    AddIssue(result, "base_save_changed", null, saveId, "Base save changed during validation.");
             }
         }
 

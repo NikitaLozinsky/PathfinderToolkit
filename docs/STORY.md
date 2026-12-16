@@ -1,8 +1,8 @@
-[Главная](../README.md) · [Этап 05](../stages/05-story.md) · [05.1.1](../tasks/05.1.1.md) · [05.1.2](../tasks/05.1.2.md) · [05.1.3](../tasks/05.1.3.md)
+[Главная](../README.md) · [Этап 05](../stages/05-story.md) · [05.1.1](../tasks/05.1.1.md) · [05.1.2](../tasks/05.1.2.md) · [05.1.3](../tasks/05.1.3.md) · [05.2.1](../tasks/05.2.1.md) · [05.2.2](../tasks/05.2.2.md) · [05.2.3](../tasks/05.2.3.md)
 
-# Генератор сюжетных сохранений · Разбор ветки, подбор базы и рецепт (05.1)
+# Генератор сюжетных сохранений · Полный контур (05.1–05.2)
 
-Модуль `src/Story` (`PathfinderStory`, .NET 8) анализирует дамп `$env:WOTR_BLUEPRINTS`, сопоставляет условия с фактическими данными `.zks` (`header.json` + `player.json`) по семантике `$env:WOTR_DECOMPILED` и проверяет сюжетные рецепты без изменения копий сохранений.
+Модуль `src/Story` (`PathfinderStory`, .NET 8) анализирует дамп `$env:WOTR_BLUEPRINTS`, сопоставляет условия с фактическими данными `.zks` (`header.json` + `player.json`) по семантике `$env:WOTR_DECOMPILED`, проверяет сюжетные рецепты и сравнивает значимые поля сохранений. Живое выполнение выборов и парная генерация копий в WotR выполняются через `StoryProbe` (`src/Bridge/StoryProbe.cs`, флаг `-pfstory`) и оркестратор `checks/StoryRun.ps1`.
 
 ## Воспроизведение проверок · PowerShell 7
 
@@ -10,9 +10,19 @@
 dotnet build PathfinderToolkit.slnx -c Release
 dotnet src/Story/bin/Release/net8.0-windows/PathfinderStory.dll test
 ./checks/StoryTests.ps1
+# Живая приёмка 05.2.1–05.2.3 в WotR (укажите SHA256 проверенной ручной копии из artifacts/saves):
+./checks/StoryRun.ps1 -SaveId $saveId
 ```
 
 ---
+
+## Проверка результата
+
+В `$saveId` передай SHA256 ручной копии с активным романом Арушалай. Для проверки перед запуском указывай `validate` одновременно с `--saves` и `--game-version`. Без этих параметров пропускается соответствующая проверка файла или версии. Подбор базы требует GUID кампании. Автосохранения и неполные архивы исключаются.
+
+`compare` возвращает код 0 при совпадении сюжетных полей, 1 при различиях и 2 при ошибке. Различия квестов и целей отдельно перечислены в `questAndObjectiveDiffs`. Не указывай входной файл в качестве `--out` или `--cache`.
+
+[StoryRun](../checks/StoryRun.ps1) проверяет три пары через [StoryComparison](../checks/StoryComparison.ps1). Сначала сверяет базу с положительной веткой, затем положительную с отрицательной, затем две независимые отрицательные копии. Для этой сцены квесты и цели должны оставаться одинаковыми во всех трёх парах. Ветки должны различаться, повтор должен совпадать по всем сравниваемым полям. Отчёты сравнения лежат в папке прогона `artifacts/story/live-<id>`. При отказе проверь последний отчёт до повторного запуска.
 
 ## 05.1.1 · Карта реальной ветки компаньона (`Arueshalae / Answer_0218`)
 
@@ -81,4 +91,40 @@ dotnet src/Story/bin/Release/net8.0-windows/PathfinderStory.dll test
   - `unresolved_guid` — любой GUID отсутствует в `$env:WOTR_BLUEPRINTS`;
   - `conflicting_etudes` — одновременный запуск этюдов с общей `m_ConflictingGroups` из `BlueprintEtude.jbp` (например, `AneviaAndIrabeth_Position` `fb85f6b621d246b08a79765efe246d3e` и `Coronation_AneviaPosition` `7076d6e6f8e984749829211b04119a80`, группа `27d10af5650a01b4d803da81799cbc86`);
   - `conflicting_objective_outcome` / `conflicting_quest_outcome` — одновременный успех и провал одной цели или квеста;
-  - `dependency_cycle` / `order_violation` / `missing_dependency` / `duplicate_step_id`.
+  - `dependency_cycle` / `order_violation` / `missing_dependency` / `duplicate_step_id`;
+  - `game_version_mismatch` (при передаче `--game-version <ver>`) — останавливает выполнение до первой записи при несовпадении версии игры.
+
+---
+
+## 05.2.1 · Выбор ответа через `DialogController` (`StoryProbe`)
+
+В [src/Bridge/StoryProbe.cs](../src/Bridge/StoryProbe.cs) добавлены 4 команды, доступные только в тестовой сессии с аргументом `-pfstory` (`Bridge.ps1 start -SaveId <id> -Story`, при этом `SaveProfile` не добавляет тестовую `+1` монету):
+
+- `dialog_open <dialogGuid>|<companionBlueprintGuid>` — открывает диалог с компаньоном из текущей группы через `DialogController.StartDialogWithUnit`.
+- `dialog_state <etude1,etude2>|<ans1,ans2>` — возвращает в главном потоке Unity `dialogActive`, `dialogGuid`, `cueGuid`, `answerLists` (GUID списков `BlueprintAnswersList` у `CurrentCue.Answers`), видимые `answers` (`CanShow()`), `selectedHistory`, `etudeStates` (`EtudesSystem`) и `questStates` (`QuestBook`).
+- `dialog_select <answerGuid>` — проверяет наличие ответа в `dc.Answers`, `CanShow()` и `CanSelect()`. Недоступный ответ отклоняется (`state="blocked"`, `reason="answer_unavailable"`). Допустимый ответ передаётся в штатный `DialogController.SelectAnswer(answer)` ровно один раз (без повторного вызова `OnSelect` и без синтетических правок).
+- `dialog_close` — закрывает диалог через `DialogController.StopDialog()`.
+
+---
+
+## 05.2.2 · Парные сохранения (`positive` / `negative`) и холодная проверка
+
+Сценарий [checks/StoryRun.ps1](../checks/StoryRun.ps1) от одной базовой копии создаёт в изолированных сессиях WotR два сохранения на нативной ветке `Dialogue_Arueshalae_Main` (`a718e45e4ea8f8a45acde516d72b6584`):
+- **Положительная копия:** `Answer_0237` → `Answer_0240` (роман сохранён).
+- **Отрицательная копия:** `Answer_0237` → `Answer_0241` (`OnSelect: CompleteEtude(ArueshalaeRomance)`).
+
+После холодных перезапусков обеих копий проверяется:
+1. Открыт тот же диалог и тот же корневой узел `AnswersList_0003` (`03ebad9587cbea0438d901a0f8df44f1` в `answerLists`) — диалог не скрыт целиком.
+2. В положительной копии `Answer_0237` виден (`9` ответов) и открывает следующее событие `Cue_0238` (`da57f021a3e1e34408f263d141cdb073`); в отрицательной копии видны ровно остальные `8` ответов без `Answer_0237`, а выбор `Answer_0237` отклонён (`blocked / answer_unavailable`).
+3. Соседние квесты (`122`) и цели квестов (`673`) не имеют неожиданных изменений; отличия `pos-vs-neg-compare.json` ограничены романтическими этюдами, флагом романа, выбранным ответом и показанной репликой.
+
+---
+
+## 05.2.3 · Повторяемость рецепта и сравнение значимых полей (`compare`)
+
+Команда `PathfinderStory.dll compare <saveA.zks> <saveB.zks> [--out <file>]` ([src/Story/SaveComparer.cs](../src/Story/SaveComparer.cs)) сравнивает все значимые поля `header.json` и `player.json` (`Campaign`, `Area`, `Chapter`, `CompatibilityVersion`, `EtudeSavedStates`, `EtudeFacts`, `UnlockedFlags`, `Quests`, `Objectives`, `SelectedAnswers`, `ShownDialogs`, `ShownCues`, `VisitedAreas`) без требования побайтового совпадения ZIP-архивов.
+
+**Явно исключённые служебные поля времени и ID (`excludedVolatileFields`):**
+`header.Name`, `header.SystemSaveTime`, `header.GameSaveTime`, `player.RealTime`, `player.GameTime`, `Etude.AttachTime`, `QuestObjective.m_ObjectiveStartTime`, `Json.$id`, `Entity.UniqueId`, `Zip.EntryTimestamps`.
+
+Повторное применение рецепта `arueshalae-break-romance` на независимой копии базового сейва подтвердило `equal: true` (`0` расхождений из `4753` этюдов, `122` квестов, `673` целей и `3592` ответов). Смена `--game-version` и подмена `baseSave.saveId` останавливают выполнение на префлайте до первой записи.

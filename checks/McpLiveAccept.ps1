@@ -80,14 +80,19 @@ $c1 = Open-ConfiguredMcp
 $mcpPid1 = $c1.Proc.Id
 $tools = @((Send-Rpc $c1 'tools/list' @{}).result.tools | ForEach-Object { $_.name })
 $st0 = Call-Tool $c1 'pfkit_status' @{}
-if (!$st0.ok -or $st0.data.gameRunning -or $st0.data.bridgeActive) {
+if (!$st0.ok -or $st0.data.gameRunning -or $st0.data.bridgeActive -or $st0.data.activeRun) {
     Close-Mcp $c1
     throw "Precondition failed: $($st0 | ConvertTo-Json -Compress)"
 }
-$lst = Call-Tool $c1 'pfkit_list' @{ limit = 50; offset = 0 }
-if (!$lst.ok -or !(@($lst.data.saves | Where-Object { $_.id -eq $SaveId }).Count)) {
+$offset = 0
+do {
+    $lst = Call-Tool $c1 'pfkit_list' @{ limit = 50; offset = $offset }
+    $copy = $lst.data.saves | Where-Object { $_.id -ceq $SaveId }
+    $offset = $lst.data.nextOffset
+} while ($lst.ok -and !$copy -and $lst.data.hasMore)
+if (!$lst.ok -or $copy.status -ne 'indexed') {
     Close-Mcp $c1
-    throw "SaveId $SaveId not found in pfkit_list"
+    throw "SaveId $SaveId not indexed in pfkit_list"
 }
 
 $reqKey1 = "live-ok-$stamp"
@@ -143,7 +148,7 @@ $c2 = Open-ConfiguredMcp
 $mcpPid2 = $c2.Proc.Id
 try {
     $stAfter = Call-Tool $c2 'pfkit_status' @{ runId = $runId1 }
-    if (!$stAfter.ok -or $stAfter.data.run.owner -ne $owner -or $stAfter.data.run.pid -ne $runnerPid1) {
+    if (!$stAfter.ok -or !$stAfter.data.run.runnerAlive -or $stAfter.data.run.owner -ne $owner -or $stAfter.data.run.pid -ne $runnerPid1) {
         throw "Reconnect identity mismatch: $($stAfter | ConvertTo-Json -Compress)"
     }
     Write-Host "[Phase 2] Resumed run1=$runId1 status=$($stAfter.data.run.status) phase=$($stAfter.data.run.currentPhase) runnerPid=$($stAfter.data.run.pid) alive=$($stAfter.data.run.runnerAlive)"
@@ -198,12 +203,16 @@ try {
 
     # Wait until control phase starts (or Wrath starts) before cancelling
     $cancelStartDeadline = [datetime]::UtcNow.AddMinutes(4)
+    $controlStarted = $false
     while ([datetime]::UtcNow -lt $cancelStartDeadline) {
         $w2 = Call-Tool $c2 'pfkit_wait' @{ runId = $runId2; timeoutSeconds = 5 }
         if ($w2.data.status -ne 'running') {
             throw "Run #2 ended unexpectedly before cancel: $($w2 | ConvertTo-Json -Compress)"
         }
-        if ($w2.data.currentPhase -eq 'control' -and (Get-Process Wrath -ErrorAction SilentlyContinue)) { break }
+        if ($w2.data.currentPhase -eq 'control' -and (Get-Process Wrath -ErrorAction SilentlyContinue)) {
+            $controlStarted = $true
+            break
+        }
     }
 
     $foreignCancel = Call-Tool $c2 'pfkit_cancel' @{ runId = $runId2; owner = 'other-client' }
@@ -234,6 +243,7 @@ try {
     if (!$rep2.ok -or $rep2.data.status -ne 'cancelled' -or !$rep2.data.cleanup) {
         throw "Run #2 cancel report invalid: $($rep2 | ConvertTo-Json -Compress)"
     }
+    if (!$controlStarted) { throw 'Cancelled run #2 but could not verify cancellation during control load' }
     $ev.phase3 = [ordered]@{
         runId2 = $runId2
         foreignCancelError = $foreignCancel.error.code

@@ -102,11 +102,12 @@ public static class SaveReader
         if ((File.GetAttributes(zksPath) & FileAttributes.ReparsePoint) != 0)
             throw new IOException($"Linked save file is not allowed: {zksPath}");
 
-        string sha;
-        using (var fs = File.OpenRead(zksPath))
-            sha = Convert.ToHexString(SHA256.HashData(fs));
-
-        using var zip = ZipFile.OpenRead(zksPath);
+        using var fs = File.OpenRead(zksPath);
+        string sha = Convert.ToHexString(SHA256.HashData(fs));
+        fs.Position = 0;
+        using var zip = new ZipArchive(fs, ZipArchiveMode.Read);
+        if (zip.GetEntry("party.json") is null)
+            throw new InvalidDataException("Missing party.json");
         var headerEntry = zip.GetEntry("header.json") ?? throw new InvalidDataException("Missing header.json");
         var playerEntry = zip.GetEntry("player.json") ?? throw new InvalidDataException("Missing player.json");
         if (headerEntry.Length <= 0 || headerEntry.Length > 2_097_152)
@@ -118,6 +119,13 @@ public static class SaveReader
         var h = hDoc.RootElement;
         using var pDoc = ReadEntryJson(playerEntry);
         var p = pDoc.RootElement;
+        if (string.IsNullOrWhiteSpace(GetStr(h, "GameId")) || string.IsNullOrWhiteSpace(GetStr(h, "Area")) ||
+            !p.TryGetProperty("EtudesSystem", out var etudes) ||
+            !etudes.TryGetProperty("m_EtudesData", out var states) || states.ValueKind != JsonValueKind.Array ||
+            !p.TryGetProperty("m_QuestBook", out var quests) || !quests.TryGetProperty("Facts", out var questFacts) ||
+            !questFacts.TryGetProperty("m_Facts", out var entries) || entries.ValueKind != JsonValueKind.Array ||
+            !p.TryGetProperty("m_Dialog", out var dialog) || dialog.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException("Missing WotR story data in header.json or player.json.");
 
         var snap = new SaveSnapshot
         {
@@ -251,6 +259,20 @@ public static class SaveRanker
             throw new DirectoryNotFoundException($"Saves directory not found: {savesDir}");
 
         string expectedCampaign = BlueprintIndex.NormalizeGuid(spec.campaign);
+        if (spec.schemaVersion != 1 || expectedCampaign.Length != 32 || !expectedCampaign.All(Uri.IsHexDigit))
+            throw new InvalidDataException("Expected schemaVersion 1 and a campaign GUID.");
+        foreach (var rule in spec.irreversiblePoints)
+        {
+            string guid = BlueprintIndex.NormalizeGuid(rule.guid);
+            bool valid = rule.kind switch
+            {
+                "min_chapter" => rule.minChapter is >= 0,
+                "answer_selected" or "etude_completed" or "etude_started" or "quest_finished" or
+                "objective_finished" or "flag_unlocked" => guid.Length == 32 && guid.All(Uri.IsHexDigit),
+                _ => false
+            };
+            if (!valid) throw new InvalidDataException($"Invalid irreversible point: {rule.kind}");
+        }
         var report = new RankReport
         {
             campaign = expectedCampaign,
@@ -280,6 +302,15 @@ public static class SaveRanker
                 continue;
             }
 
+            if (snap.Type != "Manual")
+            {
+                report.excluded.Add(new ExcludedSaveInfo
+                {
+                    file = snap.FileName, sha256 = snap.Sha256, name = snap.Name,
+                    reasonCode = "not_manual", reason = "Only manual saves can be used as a story base."
+                });
+                continue;
+            }
             if (snap.CompatibilityVersion != 2)
             {
                 report.excluded.Add(new ExcludedSaveInfo

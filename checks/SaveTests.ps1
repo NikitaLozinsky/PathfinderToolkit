@@ -23,6 +23,11 @@ function Assert-Rejected([scriptblock]$Operation,[string]$Reason) {
 }
 $a="$test/a.zks"
 New-ExampleSlot $a 10
+. "$PSScriptRoot/KingmakerSaves.ps1"
+$kmLibrary="$test/km-library"
+Assert-Rejected {Import-KmSlot $a} 'wrong_game_or_campaign'
+if (Test-Path $kmLibrary) {throw 'Foreign save reached Kingmaker library'}
+'PASS WotR archive rejected before Kingmaker import'
 New-ExampleSlot "$test/b.zks" 11
 'incomplete'|Set-Content "$test/broken.zks"
 $index=@(Get-SaveIndex $test)
@@ -89,3 +94,20 @@ if ((Get-Content $occupied) -ne 'reserved by another writer') {throw 'Conflictin
 $bad=Get-SlotInfo $occupied
 if ($bad.status -ne 'invalid') {throw 'Truncated copy accepted'}
 'PASS publication conflict and rejected truncated archive'
+
+# Preserve changed third-party data, archive only the newly created slot.
+$kmSidecars="$test/sidecars"
+$journal="$test/km-report"
+New-Item -ItemType Directory $kmSidecars,$journal | Out-Null
+$xml="$kmSidecars/Manual_2_PFKITRESULT.xml"
+'{"state":"saved","output":"Manual_2_PFKITRESULT.zks"}' | Set-Content "$journal/events.jsonl"
+'new' | Set-Content $xml
+Get-FileHash $xml | Select-Object Path,Hash,@{n='SideIndicator';e={'=>'}} | Export-Csv "$journal/delta.csv"
+'changed' | Set-Content $xml
+Assert-Rejected {Move-KmSidecar $journal} 'Preserved conflict'
+if ((Get-Content $xml) -ne 'changed') {throw 'Changed sidecar overwritten'}
+'new' | Set-Content $xml
+Move-KmSidecar $journal
+Move-KmSidecar $journal
+if ((Test-Path $xml) -or !(Test-Path "$journal/Manual_2_PFKITRESULT.xml")) {throw 'Sidecar not archived'}
+'PASS Kingmaker sidecar conflict and idempotent cleanup'

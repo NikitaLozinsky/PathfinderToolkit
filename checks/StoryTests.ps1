@@ -10,9 +10,8 @@ if (!(Test-Path -LiteralPath $storyDll -PathType Leaf)) {
 dotnet $storyDll test | Out-Host
 if ($LASTEXITCODE) { throw 'Story self-test failed' }
 
-$cachePath = Join-Path $repo 'artifacts/story/guid-index.json'
-if (Test-Path $cachePath) { Remove-Item -LiteralPath $cachePath -Force }
 $test = Join-Path $repo "artifacts/story-tests/$([guid]::NewGuid().ToString('N'))"
+$cachePath = Join-Path $test 'guid-index.json'
 New-Item -ItemType Directory "$test/saves","$test/empty-only-bad","$test/recipes" | Out-Null
 
 # 1. 05.1.1 — Trace real companion scene Arueshalae / Answer_0218 in WOTR_BLUEPRINTS
@@ -61,15 +60,20 @@ function New-StorySave(
     [string[]]$ActiveEtudes = @(),
     [hashtable]$Quests = @{},
     [hashtable]$Flags = @{},
-    [string[]]$SelectedAnswers = @()
+    [string[]]$SelectedAnswers = @(),
+    [string]$SaveType = 'Manual',
+    [string]$ObjectiveState
 ) {
     $etudeData = @($Etudes.GetEnumerator() | ForEach-Object { @{ Key = $_.Key; Value = $_.Value } })
     $etudeFacts = @($ActiveEtudes | ForEach-Object { @{ Blueprint = $_; IsActive = $true; CompletionInProgress = $false; IsCompleted = $false } })
     $questFacts = @($Quests.GetEnumerator() | ForEach-Object { @{ '$type' = 'Kingmaker.AreaLogic.QuestSystem.Quest, Assembly-CSharp'; Blueprint = $_.Key; m_State = $_.Value; PersistentObjectives = @() } })
     $flagList = @($Flags.GetEnumerator() | ForEach-Object { @{ Key = $_.Key; Value = $_.Value } })
+    if ($ObjectiveState) {
+        $questFacts[0].PersistentObjectives = @(@{ Blueprint = ('a' * 32); m_State = $ObjectiveState })
+    }
 
     $header = @{
-        Name = $Name; Type = 'Manual'; GameId = 'story-test'; Area = '8217b05e37078414981d994151f0ffb1'
+        Name = $Name; Type = $SaveType; GameId = 'story-test'; Area = '8217b05e37078414981d994151f0ffb1'
         Campaign = $Campaign; GameSaveTime = $GameTime; CompatibilityVersion = 2
     } | ConvertTo-Json -Compress
     $player = @{
@@ -276,3 +280,76 @@ $rHash.baseSave = @{ saveId = ('F' * 64); file = '02_partial.zks' }
 Assert-RejectedRecipe 'hash-mismatch' $rHash 'base_save_hash_mismatch' ''
 
 'PASS 05.1.3 recipe preflight (valid recipe, conflicting real etudes, conflicting objective outcome, unresolved GUID, action cycle, order violation, hash mismatch, copy unchanged)'
+
+# 4. 05.2.3 — Offline game-version gate & significant-field save comparison
+$verOkRaw = dotnet $storyDll validate $validPath --cache $cachePath --saves "$test/saves" --game-version '2.7.0x'
+if ($LASTEXITCODE -ne 0) { throw "Matching game version unexpectedly rejected: $verOkRaw" }
+$verBadRaw = dotnet $storyDll validate $validPath --cache $cachePath --saves "$test/saves" --game-version '2.6.0-old'
+if ($LASTEXITCODE -ne 1) { throw 'Incompatible game version was not rejected before write' }
+$verBad = $verBadRaw | ConvertFrom-Json -Depth 12
+if ($verBad.valid -or !($verBad.issues | Where-Object { $_.code -eq 'game_version_mismatch' })) {
+    throw "Missing game_version_mismatch issue: $($verBad | ConvertTo-Json -Compress)"
+}
+if ((Get-FileHash -LiteralPath $baseCopyPath).Hash -cne $baseCopySha) {
+    throw 'Game version mismatch check mutated base copy'
+}
+
+New-StorySave "$test/saves/cmp_a.zks" 'Run A' $mainCampaign '40.00:00:00' 3 `
+    -Etudes @{ $etudeAeon = 'Started' } -ActiveEtudes @($etudeAeon) `
+    -Quests @{ $questQ3 = 'Started' } -Flags @{ $flagBarks = 1 } -SelectedAnswers @($ans293)
+New-StorySave "$test/saves/cmp_b_same.zks" 'Run B Different Volatile Time' $mainCampaign '40.05:12:34' 3 `
+    -Etudes @{ $etudeAeon = 'Started' } -ActiveEtudes @($etudeAeon) `
+    -Quests @{ $questQ3 = 'Started' } -Flags @{ $flagBarks = 1 } -SelectedAnswers @($ans293)
+New-StorySave "$test/saves/cmp_c_diff.zks" 'Run C Changed Story' $mainCampaign '40.05:12:34' 3 `
+    -Etudes @{ $etudeAeon = 'Completed' } -ActiveEtudes @() `
+    -Quests @{ $questQ3 = 'Started' } -Flags @{ $flagBarks = 0 } -SelectedAnswers @($ans293, $ans100)
+
+$cmpEqOut = "$test/cmp-eq.json"
+$cmpEq = (dotnet $storyDll compare "$test/saves/cmp_a.zks" "$test/saves/cmp_b_same.zks" --out $cmpEqOut) | ConvertFrom-Json -Depth 10
+if ($LASTEXITCODE -ne 0 -or !$cmpEq.equal -or $cmpEq.diffs.Count -ne 0 -or $cmpEq.excludedVolatileFields.Count -lt 8) {
+    throw "Equivalent saves with different volatile fields failed compare: $($cmpEq | ConvertTo-Json -Compress)"
+}
+$cmpDiffRaw = dotnet $storyDll compare "$test/saves/cmp_a.zks" "$test/saves/cmp_c_diff.zks"
+if ($LASTEXITCODE -ne 1) { throw 'Differing saves unexpectedly returned exit 0' }
+$cmpDiff = $cmpDiffRaw | ConvertFrom-Json -Depth 10
+if ($cmpDiff.equal -or $cmpDiff.diffs.Count -lt 3) {
+    throw "Differing saves did not report expected diffs: $($cmpDiff | ConvertTo-Json -Compress)"
+}
+'PASS 05.2.3 offline checks (game_version_mismatch rejection, volatile-field exclusion, significant-field save comparison)'
+
+. "$PSScriptRoot/StoryComparison.ps1"
+$copies = New-Item -ItemType Directory "$test/comparisons"
+$ids = foreach ($state in 'Started','Completed') {
+    $tmp = Join-Path $copies "$state.zks"
+    New-StorySave $tmp 'Objective' $mainCampaign '1.00:00:00' 3 -Quests @{ $questQ3 = 'Started' } -ObjectiveState $state
+    $id = (Get-FileHash $tmp).Hash
+    Move-Item -LiteralPath $tmp -Destination "$copies/$id.zks"
+    $id
+}
+$comparison = @{StoryDll=$storyDll; Library=$copies.FullName; FirstId=$ids[0]; Report="$test/quest-check.json"}
+try {
+    Compare-StoryCopies @comparison -SecondId $ids[1] -Mode branches
+    throw 'Unexpected objective change accepted'
+} catch { if ($_.Exception.Message -notlike 'Unexpected quest or objective change*Objective*') {throw} }
+try {
+    Compare-StoryCopies @comparison -SecondId $ids[0] -Mode branches
+    throw 'Identical branches accepted'
+} catch { if ($_.Exception.Message -ne 'The two story branches did not differ') {throw} }
+$null = Compare-StoryCopies @comparison -SecondId $ids[0] -Mode repeat
+'not an archive' | Set-Content "$copies/broken.zks"
+$null = dotnet $storyDll compare "$copies/broken.zks" $baseCopyPath 2>$null
+if ($LASTEXITCODE -ne 2) { throw 'Unreadable save mistaken for a valid difference' }
+$null = dotnet $storyDll compare $baseCopyPath $baseCopyPath --out $baseCopyPath 2>$null
+if ($LASTEXITCODE -ne 2 -or (Get-FileHash $baseCopyPath).Hash -cne $baseCopySha) { throw 'Unsafe report destination' }
+New-StorySave "$copies/auto.zks" 'Auto' $mainCampaign '1.00:00:00' 3 -SaveType 'Auto'
+$rankChecks = dotnet $storyDll rank $specPath --saves $copies.FullName | ConvertFrom-Json
+if ('not_manual' -notin $rankChecks.excluded.reasonCode -or 'invalid_save' -notin $rankChecks.excluded.reasonCode) {
+    throw 'Invalid story base accepted'
+}
+$badBase = Get-Content $validPath -Raw | ConvertFrom-Json -AsHashtable
+$badBase.baseSave = @{file='auto.zks';saveId=(Get-FileHash "$copies/auto.zks").Hash}
+Copy-Item "$copies/auto.zks" "$test/saves/"
+Assert-RejectedRecipe 'auto' $badBase 'incompatible_base_save'
+$badBase.baseSave = @{file='../02_partial.zks';saveId=$baseCopySha}
+Assert-RejectedRecipe 'unsafe-path' $badBase 'invalid_base_file'
+'PASS 05.3.1 objective changes, identical branches, broken archives, manual bases and input protection'

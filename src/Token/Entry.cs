@@ -5,13 +5,23 @@ using Kingmaker.Blueprints.Items;
 using Kingmaker.Blueprints.JsonSystem;
 using Kingmaker.Localization;
 using Kingmaker.Localization.Shared;
+using Kingmaker.Modding;
+using Kingmaker.ResourceLinks;
+using UnityEngine;
 using UnityModManagerNet;
 
 namespace PathfinderToken;
 
+public sealed class TokenVisualComponent : BlueprintComponent
+{
+    public PrefabLink Prefab = new PrefabLink();
+}
+
 [HarmonyPatch]
 public static class Entry
 {
+    public const string PrefabAssetId = "c4e8a1b2f3d44a5e8b9c0d1e2f3a4b01";
+    public const string IconAssetId = "c4e8a1b2f3d44a5e8b9c0d1e2f3a4b03";
     private const string NameKey = "PathfinderToolkit.Token.Name";
     private const string DescriptionKey = "PathfinderToolkit.Token.Description";
     private static UnityModManager.ModEntry mod;
@@ -75,16 +85,64 @@ public static class Entry
             Set("m_NonIdentifiedNameText", new LocalizedString());
             Set("m_NonIdentifiedDescriptionText", new LocalizedString());
             Set("m_ShardItem", new BlueprintItemReference());
-            Set("m_Icon", agate.Icon);
+            var customIcon = TryLoadCustomIcon();
+            Set("m_Icon", customIcon ?? agate.Icon);
             Set("m_Cost", 0);
+            item.ComponentsArray = new BlueprintComponent[]
+            {
+                new TokenVisualComponent { Prefab = new PrefabLink { AssetId = PrefabAssetId } }
+            };
             item.OnEnable();
             ResourcesLibrary.BlueprintsCache.AddCachedBlueprint(id, item);
             token = item;
-            mod.Logger.Log($"Registered {id}, MVID {typeof(Entry).Module.ModuleVersionId}");
+            mod.Logger.Log($"Registered {id}, MVID {typeof(Entry).Module.ModuleVersionId}, customIcon={(customIcon != null ? customIcon.name : "fallback:Agate")}, prefab={PrefabAssetId}");
         }
         catch (Exception e)
         {
             mod.Logger.Error(e.ToString());
+        }
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(OwlcatModificationsManager), nameof(OwlcatModificationsManager.Start))]
+    private static void BindCustomIconAfterOmm()
+    {
+        try
+        {
+            if (token == null) return;
+            var customIcon = TryLoadCustomIcon();
+            if (customIcon != null)
+            {
+                AccessTools.Field(typeof(BlueprintItem), "m_Icon").SetValue(token, customIcon);
+                mod?.Logger.Log($"Bound custom OMM icon {customIcon.name} ({IconAssetId}) to PathfinderToken");
+            }
+        }
+        catch (Exception e)
+        {
+            mod?.Logger.Error(e.ToString());
+        }
+    }
+
+    private static Sprite TryLoadCustomIcon()
+    {
+        var manager = OwlcatModificationsManager.Instance;
+        try
+        {
+            var bundle = manager?.GetBundleNameForAsset(IconAssetId);
+            if (bundle == null) return null;
+            var owner = Array.Find(manager.AppliedModifications, m => m.GetBundleNameForAsset(IconAssetId) == bundle);
+            if (owner == null || !owner.Bundles.Contains(bundle))
+            {
+                mod.Logger.Error($"Отсутствует Bundles/{bundle}. Восстановите пакет PathfinderTokenAssets и перезапустите игру. Используется иконка агата.");
+                return null;
+            }
+            var holder = ResourcesLibrary.TryGetResource<GameObject>(IconAssetId, ignorePreloadWarning: true);
+            return holder?.GetComponent<SpriteRenderer>()?.sprite ??
+                ResourcesLibrary.TryGetResource<Sprite>(IconAssetId, ignorePreloadWarning: true);
+        }
+        catch (Exception ex)
+        {
+            mod.Logger.Error($"Не удалось загрузить иконку {IconAssetId}. Используется иконка агата. {ex}");
+            return null;
         }
     }
 }

@@ -34,6 +34,8 @@ Copy-Item "$PSScriptRoot/SaveCycle.ps1","$PSScriptRoot/TokenGate.ps1","$PSScript
 }.ToString()|Set-Content "$test/checks/Bridge.ps1"
 Assert-Failure {& "$test/checks/SaveCycle.ps1" -Control -Evidence "$test/evidence" -SaveId ('A'*64)} 'CANCELLED'
 if (((Get-Content "$test/checks/actions") -join ',') -ne 'start,stop,restore') {throw 'Cancel cleanup missing'}
+Assert-Failure {& "$test/checks/SaveCycle.ps1" -Control -Evidence "$test/evidence" -SaveId ('A'*64)} 'CANCELLED'
+if (((Get-Content "$test/checks/actions") -join ',') -ne 'start,stop,restore') {throw 'Pending cancel launched another session'}
 Assert-Failure {& "$PSScriptRoot/RunToken.ps1" -SaveId ('A'*64) -MaxAttempts 3} 'MaxAttempts'
 'PASS 2 vs 1, stack mismatch, cancel and restore, retry bound'
 

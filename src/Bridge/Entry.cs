@@ -8,19 +8,29 @@ using System.Threading;
 using Newtonsoft.Json;
 using UnityEngine;
 using UnityModManagerNet;
+#if !KINGMAKER
 using Kingmaker.UI.MVVM._PCView.MainMenu;
 using Kingmaker.UI.MVVM._PCView.Common.MessageModal;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
+#endif
 
 namespace PathfinderToolkit;
 
 public static class Entry
 {
+#if KINGMAKER
+    internal const string Adapter = Wire.Km;
+    private static readonly string[] Commands = Wire.KmCommands;
+#else
+    internal const string Adapter = Wire.Wotr;
+    private static readonly string[] Commands = Wire.WotrCommands;
+#endif
     private static volatile bool stopped;
     private sealed class Request
     {
         public Wire Reply;
+        public string Arg;
         public readonly System.Threading.Tasks.TaskCompletionSource<bool> Done = new System.Threading.Tasks.TaskCompletionSource<bool>();
     }
     private static Request pending;
@@ -77,23 +87,26 @@ public static class Entry
                 using var reader = new StreamReader(pipe,Encoding.UTF8,false,1024,true);
                 string line = reader.ReadLine();
                 if (line == null) continue;
-                var request = JsonConvert.DeserializeObject<Wire>(line);
+                // Kingmaker sets an opt-in resolver for saves. Keep the wire format independent.
+                var json = new JsonSerializer();
+                using var input = new JsonTextReader(new StringReader(line));
+                var request = json.Deserialize<Wire>(input);
                 if (request == null || request.version != Wire.Protocol ||
                     !Guid.TryParseExact(request.id,"N",out _) ||
-                    (request.command!="status" && request.command!="dismiss" && request.command!="load" && request.command!="save" &&
-                     request.command!="inspect" && request.command!="grant" && request.command!="inventory" &&
-                     request.command!="filter" && request.command!="capture")) continue;
-                var reply = new Wire { version=Wire.Protocol, pid=pid, build=build, hash=hash,
+                    request.adapter!=Adapter || Array.IndexOf(Commands,request.command)<0) continue;
+                var reply = new Wire { adapter=Adapter, capabilities=Commands, version=Wire.Protocol, pid=pid, build=build, hash=hash,
                     id=request.id, command=request.command };
-                var job = new Request { Reply=reply };
+                var job = new Request { Reply=reply, Arg=request.arg };
                 Interlocked.Exchange(ref pending,job);
                 if (!job.Done.Task.Wait(3500))
                 {
                     Interlocked.CompareExchange(ref pending,null,job);
-                    reply = new Wire { version=Wire.Protocol, pid=pid, hash=hash, id=request.id, state="timeout", reason="frame" };
+                    reply = new Wire { adapter=Adapter, capabilities=Commands, version=Wire.Protocol, pid=pid, hash=hash, id=request.id, state="timeout", reason="frame" };
                 }
                 if (stopped) return;
-                byte[] bytes = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(reply)+"\n");
+                using var output = new StringWriter();
+                json.Serialize(output,reply);
+                byte[] bytes = Encoding.UTF8.GetBytes(output.ToString()+"\n");
                 pipe.Write(bytes,0,bytes.Length);
             }
             catch (TimeoutException) { }
@@ -111,13 +124,21 @@ public static class Entry
         var r = job.Reply;
         try
         {
+#if KINGMAKER
+            r.game = Kingmaker.GameVersion.GetVersion();
+#else
             r.game = Application.version;
+#endif
             r.frame = Time.frameCount;
             r.thread = Thread.CurrentThread.ManagedThreadId;
-            if (!SaveProfile.Observe(r)) {
+            if (!SaveProfile.Observe(r, job.Arg)) {
                 Observe(r);
                 if (r.state=="menu_ready") SaveProfile.AtMenu(r);
             }
+#if !KINGMAKER
+            if (AssetProbe.IsAssetCommand(r.command) && (r.state == "menu_ready" || r.state == "area_ready"))
+                AssetProbe.Observe(r, job.Arg);
+#endif
         }
         catch (Exception e) { r.state="unknown"; r.reason=e.Message; mod.Logger.Error(e.ToString()); }
         finally { job.Done.TrySetResult(true); }
@@ -126,6 +147,11 @@ public static class Entry
     private static void Observe(Wire r)
     {
         void Set(string state,string reason) { r.state=state; r.reason=reason; }
+#if KINGMAKER
+        var menu=UnityEngine.Object.FindObjectOfType<Kingmaker.MainMenu>();
+        if (!menu || !menu.isActiveAndEnabled || Kingmaker.EntitySystem.Persistence.LoadingProcess.Instance.IsLoadingInProcess)
+        { Set("loading","menu"); return; }
+#else
         var scene = SceneManager.GetActiveScene();
         if ((scene.name!="MainMenuView" && scene.name!="UI_MainMenu_Scene") ||
             !SceneManager.GetSceneByName("MainMenuView").isLoaded ||
@@ -138,6 +164,7 @@ public static class Entry
             !bar || !bar.isActiveAndEnabled || !bar.IsBinded)
         { Set("loading",$"binding menu={menu?.IsBinded} sidebar={bar?.IsBinded}"); return; }
         if (r.isolated && !TokenProbe.CheckBuild(r)) return;
+#endif
         if (UnityModManager.UI.Instance?.Opened == true)
         {
             if (r.command=="dismiss" && !dismissed)
@@ -147,11 +174,13 @@ public static class Entry
             }
             Set("blocked","umm"); return;
         }
+#if !KINGMAKER
         if (Object.FindObjectOfType<MessageModalPCView>()?.IsBinded == true) { Set("blocked","modal"); return; }
         if (Object.FindObjectOfType<MarketingMessagePCView>()?.IsBinded == true) { Set("blocked","marketing"); return; }
         if (Object.FindObjectOfType<Kingmaker.UI.MVVM._PCView.NewGame.NewGamePCView>()?.IsBinded == true)
         { Set("blocked","new_game"); return; }
         if (menu.TermOfUse && menu.TermOfUse.gameObject.activeInHierarchy) { Set("blocked","terms"); return; }
+#endif
         Set("menu_ready","bound");
     }
 }

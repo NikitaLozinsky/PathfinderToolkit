@@ -1,5 +1,5 @@
 param([Parameter(Mandatory)][string]$SaveId, [switch]$ReadOnly,
-    [string]$TokenAttempt, [string]$StaleAttempt, [switch]$BuildOnly,
+    [string]$TokenAttempt, [string]$StaleAttempt, [switch]$BuildOnly, [switch]$Visuals,
     [string]$Evidence, [switch]$Control, [ValidateSet(1,2)][int]$ExpectedCount=1)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Saves.ps1"
@@ -13,6 +13,15 @@ if ($Evidence) {
 } elseif ($Control) {throw 'Missing evidence directory'}
 if (!$Evidence -and $TokenAttempt -and !$ReadOnly -and !$BuildOnly) {throw 'Token requires ReadOnly or BuildOnly'}
 $bridge=Join-Path $PSScriptRoot 'Bridge.ps1'
+$options=@{}
+if ($Visuals) {
+    if (!$ReadOnly -or !$Evidence -or !$TokenAttempt) {throw 'Visuals requires a read-only token scenario'}
+    $options=@{Assets=$true; OmmSourceDir="$(Split-Path $PSScriptRoot)/artifacts/token-omm/stage"; OmmModName='PathfinderTokenAssets'}
+    $bundle=Join-Path $options.OmmSourceDir 'PathfinderTokenAssets/Bundles/PathfinderTokenAssets_content'
+    if (!(Test-Path -LiteralPath $bundle -PathType Leaf)) {throw "Отсутствует бандл $bundle. Повторите BuildOmmPackage.ps1."}
+    $Evidence=(Resolve-Path -LiteralPath $Evidence).Path
+    if (Get-ChildItem -LiteralPath $Evidence -Force) {throw 'Visuals requires an empty evidence directory'}
+}
 $journal=Join-Path (Split-Path $PSScriptRoot) 'artifacts/bridge/run.json'
 function Send-Command([string]$Command) {
     if ($Evidence -and !$startedWrite -and ((Test-Path "$Evidence/CANCEL") -or (Test-Path "$(Split-Path $Evidence)/CANCEL"))) {throw 'CANCELLED'}
@@ -50,9 +59,10 @@ function Assert-Player($Expected,$Actual) {
 }
 function Invoke-SaveSession([string]$Id,[bool]$Write) {
     if ($Id -cnotmatch '^[A-F0-9]{64}$') {throw 'Expected a SHA256 from Import-TestCopy'}
+    if ($Evidence -and ((Test-Path "$Evidence/CANCEL") -or (Test-Path "$(Split-Path $Evidence)/CANCEL"))) {throw 'CANCELLED'}
     $base=Get-SlotInfo (Join-Path $library "$Id.zks") -WithPlayer
     if ($base.status -ne 'indexed' -or $base.id -ne $Id -or $base.Type -ne 'Manual') {throw 'Invalid source'}
-    & $bridge start -SaveId $Id -TokenAttempt $TokenAttempt -StaleAttempt $StaleAttempt | Out-Host
+    & $bridge start -SaveId $Id -TokenAttempt $TokenAttempt -StaleAttempt $StaleAttempt @options | Out-Host
     $run=Get-Content $journal -Raw|ConvertFrom-Json
     $profile=Join-Path $profileRoot $run.key
     $startedWrite=$false
@@ -62,6 +72,8 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
             $run.key | Set-Content "$Evidence/$phase.key"
         }
         $menu=Wait-State menu_ready
+        if ($menu.adapter -cne 'WotR' -or $menu.capabilities -notcontains 'grant' -or
+            $menu.capabilities -contains 'quest_complete') {throw 'Expected WotR adapter'}
         if ($TokenAttempt) {
             Assert-TokenBuild $run $menu
             if ($StaleAttempt) {
@@ -75,6 +87,26 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
         if ($response.state -ne 'loading') {throw 'Load refused'}
         $player=Wait-State area_ready
         Assert-Player $base $player
+        if ($ReadOnly -and !$TokenAttempt -and !$Control) {
+            $foreign=Send-Command quest_complete
+            if ($foreign.reason -ne 'unsupported_command') {throw 'Kingmaker command accepted'}
+            $report="$(Split-Path $journal)/$($run.key)/wotr.json"
+            @{adapter=$player.adapter;source=$Id;menu=$menu;loaded=$player;foreign=$foreign}|ConvertTo-Json -Depth 8|Set-Content $report
+            Write-Host "WotR report $report"
+        }
+        if ($Visuals) {
+            Start-Sleep -Seconds 4
+            $ids='||94c78aad3d124516bd300efd60b86fb2|b1cae77a29e4503438dc200b6b8a007e'
+            $bad=& $bridge asset_probe -Arg "missing_texture$ids" | ConvertFrom-Json
+            $bad | ConvertTo-Json | Set-Content "$Evidence/missing-texture.json"
+            if ($bad.assetOk -or $bad.reason -ne 'missing_base_map') {throw 'Texture control failed'}
+            $scene=& $bridge asset_probe -Arg "scene$ids|$Evidence/scene.png" -TimeoutMs 20000 | ConvertFrom-Json
+            $scene | ConvertTo-Json | Set-Content "$Evidence/scene.json"
+            if (!$scene.assetOk -or $scene.assetTriangles -ne 130 -or $scene.assetShader -cne 'Owlcat/Lit' -or
+                $scene.assetDetail -notmatch 'tokenIcon=ExplorerToken_Icon:128x128;' -or
+                $scene.assetDetail -notmatch 'baseMap=ExplorerToken_Albedo:512x512;' -or
+                $scene.assetDetail -notmatch 'magenta=0$') {throw "Scene failed: $($scene.assetDetail)"}
+        }
         Write-Host "Verified party=$($player.party.Count) money=$($player.money)"
         if ($Evidence) {Test-TokenPhase $phase $profile}
         if (!$Write -and !$Control) {return}
