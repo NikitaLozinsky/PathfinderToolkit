@@ -6,7 +6,7 @@ namespace PathfinderToolkit.Mcp;
 public sealed class McpServer
 {
     public const string ServerName = "pathfinder-toolkit-mcp";
-    public const string ServerVersion = "0.1.0";
+    public const string ServerVersion = "0.1.1";
     public const string DefaultProtocolVersion = "2025-03-26";
 
     private static readonly HashSet<string> SupportedProtocols = new(StringComparer.Ordinal)
@@ -64,10 +64,13 @@ public sealed class McpServer
                 return SerializeError(null, -32600, "Invalid Request");
 
             bool hasId = root.TryGetProperty("id", out var idEl);
+            if (!root.TryGetProperty("jsonrpc", out var version) || version.ValueKind != JsonValueKind.String || !version.ValueEquals("2.0") ||
+                (hasId && idEl.ValueKind is not (JsonValueKind.Number or JsonValueKind.String)))
+                return SerializeError(null, -32600, "Invalid Request");
             JsonElement? id = hasId ? idEl.Clone() : null;
 
             if (!root.TryGetProperty("method", out var methodEl) || methodEl.ValueKind != JsonValueKind.String)
-                return hasId ? SerializeError(id, -32600, "Missing method") : null;
+                return SerializeError(id, -32600, "Missing method");
 
             string method = methodEl.GetString()!;
             JsonElement? @params = root.TryGetProperty("params", out var pEl) ? pEl : null;
@@ -154,7 +157,7 @@ public sealed class McpServer
         new
         {
             name = "pfkit_list",
-            description = "List supported scenarios and verified manual save copies in artifacts/saves with pagination.",
+            description = "List scenarios and local test copies. Use only saves with status indexed and select by id, never by position.",
             annotations = new { readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false },
             inputSchema = new
             {
@@ -170,7 +173,7 @@ public sealed class McpServer
         new
         {
             name = "pfkit_run",
-            description = "Start a known autonomous scenario via the external runner and return its runId immediately. Supports idempotency via requestKey and enforces single active run ownership.",
+            description = "Build and temporarily deploy the test mod, launch WotR via Steam and test a local save copy. Returns runId. Supply a unique requestKey and reuse it on reconnect. Only one run at a time.",
             annotations = new { readOnlyHint = false, destructiveHint = false, idempotentHint = false, openWorldHint = false },
             inputSchema = new
             {
@@ -191,7 +194,7 @@ public sealed class McpServer
         new
         {
             name = "pfkit_wait",
-            description = "Wait up to timeoutSeconds (1..30) for a run to progress or finish. Waiting timeout never cancels the run.",
+            description = "Wait up to timeoutSeconds (1..30) for completion. On timedOut, poll the same runId again. Waiting never cancels the run.",
             annotations = new { readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false },
             inputSchema = new
             {
@@ -208,7 +211,7 @@ public sealed class McpServer
         new
         {
             name = "pfkit_cancel",
-            description = "Request graceful cancellation of an active run via its CANCEL marker. Enforces owner match.",
+            description = "Request graceful cancellation using the original owner. Wait for terminal status and check report.cleanup before assuming rollback.",
             annotations = new { readOnlyHint = false, destructiveHint = false, idempotentHint = true, openWorldHint = false },
             inputSchema = new
             {
@@ -225,7 +228,7 @@ public sealed class McpServer
         new
         {
             name = "pfkit_report",
-            description = "Return compact structured report summary and relative artifact links for a scenario run without inlining full logs or saves.",
+            description = "Read status, cleanup and relative artifact links. ok means the call succeeded. For a successful test require status passed and cleanup true. With attempt, status refers to that attempt and runStatus to the whole run.",
             annotations = new { readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false },
             inputSchema = new
             {
@@ -245,5 +248,5 @@ public sealed class McpServer
         JsonSerializer.Serialize(new { jsonrpc = "2.0", id, result }, ToolkitEngine.JsonOptions);
 
     private static string SerializeError(JsonElement? id, int code, string message) =>
-        JsonSerializer.Serialize(new { jsonrpc = "2.0", id, error = new { code, message } }, ToolkitEngine.JsonOptions);
+        JsonSerializer.Serialize(new { jsonrpc = "2.0", id, error = new { code, message } });
 }

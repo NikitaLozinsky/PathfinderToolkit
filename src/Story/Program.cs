@@ -16,6 +16,7 @@ string? bpDir = Environment.GetEnvironmentVariable("WOTR_BLUEPRINTS");
 string? cachePath = null;
 string? savesDir = null;
 string? outputPath = null;
+string? actualGameVersion = null;
 var positional = new List<string>();
 
 for (int i = 1; i < args.Length; i++)
@@ -24,11 +25,20 @@ for (int i = 1; i < args.Length; i++)
     else if (args[i] == "--cache" && i + 1 < args.Length) cachePath = Path.GetFullPath(args[++i]);
     else if (args[i] == "--saves" && i + 1 < args.Length) savesDir = Path.GetFullPath(args[++i]);
     else if (args[i] == "--out" && i + 1 < args.Length) outputPath = Path.GetFullPath(args[++i]);
+    else if (args[i] == "--game-version" && i + 1 < args.Length) actualGameVersion = args[++i];
     else positional.Add(args[i]);
 }
 
 try
 {
+    foreach (string? path in new[] { outputPath, cachePath })
+    {
+        if (path is null) continue;
+        if (path.EndsWith(".zks", StringComparison.OrdinalIgnoreCase) ||
+            positional.Any(input => string.Equals(Path.GetFullPath(input), path, StringComparison.OrdinalIgnoreCase)) ||
+            (File.Exists(path) && File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)))
+            throw new InvalidDataException("Report and cache paths cannot overwrite saves, inputs or links.");
+    }
     switch (cmd)
     {
         case "trace":
@@ -61,15 +71,26 @@ try
         {
             if (positional.Count < 1 || string.IsNullOrWhiteSpace(bpDir))
             {
-                Console.Error.WriteLine("validate requires <recipe.json> and --blueprints (or WOTR_BLUEPRINTS) [--saves <dir>]");
+                Console.Error.WriteLine("validate requires <recipe.json> and --blueprints (or WOTR_BLUEPRINTS) [--saves <dir>] [--game-version <ver>]");
                 return 2;
             }
             var recipe = JsonSerializer.Deserialize<StoryRecipe>(File.ReadAllText(positional[0]))
                 ?? throw new InvalidDataException("Invalid recipe JSON");
             var idx = new BlueprintIndex(bpDir, cachePath);
-            var res = RecipeValidator.Validate(recipe, idx, savesDir);
+            var res = RecipeValidator.Validate(recipe, idx, savesDir, actualGameVersion);
             EmitJson(res, outputPath);
             return res.valid ? 0 : 1;
+        }
+        case "compare":
+        {
+            if (positional.Count < 2)
+            {
+                Console.Error.WriteLine("compare requires <saveA.zks> <saveB.zks> [--out <file>]");
+                return 2;
+            }
+            var rep = SaveComparer.Compare(Path.GetFullPath(positional[0]), Path.GetFullPath(positional[1]));
+            EmitJson(rep, outputPath);
+            return rep.equal ? 0 : 1;
         }
         case "test":
             return SelfTest();
@@ -81,7 +102,7 @@ try
 catch (Exception ex)
 {
     Console.Error.WriteLine($"ERROR: {ex.Message}");
-    return 1;
+    return cmd == "compare" ? 2 : 1;
 }
 
 static void EmitJson(object obj, string? outPath)
@@ -100,7 +121,8 @@ static void PrintUsage()
 {
     Console.Error.WriteLine("PathfinderStory trace <answerGuid> [--blueprints <dir>] [--cache <file>] [--out <file>]");
     Console.Error.WriteLine("PathfinderStory rank <spec.json> --saves <dir> [--out <file>]");
-    Console.Error.WriteLine("PathfinderStory validate <recipe.json> [--blueprints <dir>] [--saves <dir>] [--out <file>]");
+    Console.Error.WriteLine("PathfinderStory validate <recipe.json> [--blueprints <dir>] [--saves <dir>] [--game-version <version>] [--out <file>]");
+    Console.Error.WriteLine("PathfinderStory compare <saveA.zks> <saveB.zks> [--out <file>] (0 equal, 1 different, 2 error)");
     Console.Error.WriteLine("PathfinderStory test");
 }
 

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -145,7 +146,7 @@ public sealed class ToolkitEngine
         if (runId is not null)
         {
             var rec = snapshot.runs.LastOrDefault(r => r.runId == runId);
-            targetRun = rec is not null ? BuildRunView(rec) : ReadExternalScenarioStatus(runId);
+            targetRun = rec is not null ? BuildRunView(rec) : ReadExternalScenarioStatus(runId, out _);
             if (targetRun is null)
                 throw new ToolkitErrorException("not_found", $"Run not found: {runId}");
         }
@@ -176,7 +177,7 @@ public sealed class ToolkitEngine
             }
         };
 
-        var allSaves = new List<object>();
+        var allSaves = new List<string>();
         if (Directory.Exists(_savesDir))
         {
             PathGuard.ResolveInside(_artifactsDir, "saves");
@@ -185,19 +186,22 @@ public sealed class ToolkitEngine
 
             foreach (string file in files)
             {
-                string fileName = Path.GetFileName(file);
                 string stem = Path.GetFileNameWithoutExtension(file);
                 if (stem.Length != 64 || !stem.All(c => (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F')))
                     continue;
                 if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0)
                     continue;
 
-                allSaves.Add(ReadSaveHeaderSummary(file, stem, fileName));
+                allSaves.Add(file);
             }
         }
 
         int total = allSaves.Count;
-        var page = allSaves.Skip(offset).Take(limit).ToList();
+        var page = allSaves.Skip(offset).Take(limit).Select(file =>
+        {
+            string id = Path.GetFileNameWithoutExtension(file);
+            return ReadSaveHeaderSummary(file, id) ?? new { id, file = Path.GetFileName(file), status = "invalid" };
+        }).ToList();
         bool hasMore = offset + page.Count < total;
 
         return new
@@ -228,15 +232,8 @@ public sealed class ToolkitEngine
         string owner = GetOptionalString(args, "owner") ?? "default";
         owner = PathGuard.ValidateIdentifier(owner, "owner");
 
-        string savePath = PathGuard.ResolveInside(_artifactsDir, "saves", saveId + ".zks");
-        if (!File.Exists(savePath))
-            throw new ToolkitErrorException("not_found", $"Verified save copy not found in artifacts/saves: {saveId}");
-
-        string scriptPath = PathGuard.ResolveInside(_repoRoot, "checks", "RunToken.ps1");
-        if (!File.Exists(scriptPath))
-            throw new ToolkitErrorException("not_found", "Scenario runner script checks/RunToken.ps1 is missing.");
-
-        return _store.WithLock<object>(doc =>
+        string? launchMarker = null;
+        var result = _store.WithLock<object>(doc =>
         {
             if (requestKey is not null)
             {
@@ -268,6 +265,10 @@ public sealed class ToolkitEngine
                 }
             }
 
+            string savePath = PathGuard.ResolveInside(_artifactsDir, "saves", saveId + ".zks");
+            if (!File.Exists(savePath))
+                throw new ToolkitErrorException("not_found", $"Save copy not found in artifacts/saves: {saveId}");
+
             var active = doc.runs.LastOrDefault(r => r.status == "running");
             if (active is not null)
             {
@@ -291,13 +292,20 @@ public sealed class ToolkitEngine
                     "Wrath.exe is already running. Close the game before starting an automated run.");
             }
 
+            if (ReadSaveHeaderSummary(savePath, saveId) is null)
+                throw new ToolkitErrorException("invalid_save", "Invalid manual save or SHA256 mismatch. Import a fresh test copy.");
+
+            string scriptPath = PathGuard.ResolveInside(_repoRoot, "checks", "RunToken.ps1");
+            if (!File.Exists(scriptPath))
+                throw new ToolkitErrorException("not_found", "Scenario runner script checks/RunToken.ps1 is missing.");
+
             string runId = Guid.NewGuid().ToString("N");
-            Directory.CreateDirectory(_scenariosDir);
             string scenarioDir = PathGuard.ResolveInside(_scenariosDir, runId);
             Directory.CreateDirectory(scenarioDir);
             string logPath = PathGuard.ResolveInside(scenarioDir, "runner.log");
 
-            var (pid, startTicks) = StartRunnerProcess(scriptPath, saveId, maxAttempts, negative, runId, logPath);
+            launchMarker = PathGuard.ResolveInside(scenarioDir, "registered");
+            var (pid, startTicks) = StartRunnerProcess(scriptPath, saveId, maxAttempts, negative, runId, logPath, launchMarker);
 
             string now = DateTime.UtcNow.ToString("O");
             var record = new RunRecord
@@ -333,6 +341,9 @@ public sealed class ToolkitEngine
                 directory = record.directory
             };
         });
+        // Only release the detached process once its PID and requestKey are durable.
+        if (launchMarker is not null) File.WriteAllText(launchMarker, "");
+        return result;
     }
 
     private object HandleWait(JsonElement args)
@@ -341,34 +352,24 @@ public sealed class ToolkitEngine
         string runId = PathGuard.ValidateRunId(GetRequiredString(args, "runId"));
         int timeoutSeconds = GetOptionalInt(args, "timeoutSeconds", 5, 1, 30);
 
-        var deadline = DateTime.UtcNow.AddSeconds(timeoutSeconds);
+        var elapsed = Stopwatch.StartNew();
+        var timeout = TimeSpan.FromSeconds(timeoutSeconds);
         while (true)
         {
             var snapshot = _store.ReadSnapshot();
             var rec = snapshot.runs.LastOrDefault(r => r.runId == runId);
-            if (rec is null)
+            if (rec is not null)
             {
-                object? external = ReadExternalScenarioStatus(runId);
+                if (rec.status != "running" || elapsed.Elapsed >= timeout)
+                    return BuildWaitView(rec, timedOut: rec.status == "running");
+            }
+            else
+            {
+                var external = ReadExternalScenarioStatus(runId, out string status);
                 if (external is null)
                     throw new ToolkitErrorException("not_found", $"Run not found: {runId}");
-                return new
-                {
-                    runId,
-                    timedOut = false,
-                    external = true,
-                    run = external
-                };
-            }
-
-            if (rec.status != "running")
-            {
-                return BuildWaitView(rec, timedOut: false);
-            }
-
-            if (DateTime.UtcNow >= deadline)
-            {
-                // Timeout is never cancellation.
-                return BuildWaitView(rec, timedOut: true);
+                if (status != "running" || elapsed.Elapsed >= timeout)
+                    return new { runId, status, timedOut = status == "running", external = true, run = external };
             }
 
             Thread.Sleep(200);
@@ -438,10 +439,10 @@ public sealed class ToolkitEngine
         var rec = snapshot.runs.LastOrDefault(r => r.runId == runId);
 
         string scenarioDir = PathGuard.ResolveInside(_scenariosDir, runId);
-        string indexPath = Path.Combine(scenarioDir, "index.json");
+        string indexPath = PathGuard.ResolveInside(scenarioDir, "index.json");
         if (!File.Exists(indexPath))
         {
-            if (rec is null)
+            if (rec is null || requestedAttempt is not null)
                 throw new ToolkitErrorException("not_found", $"Report not found for runId: {runId}");
 
             return new
@@ -458,7 +459,7 @@ public sealed class ToolkitEngine
             };
         }
 
-        using var indexDoc = JsonDocument.Parse(File.ReadAllText(indexPath));
+        using var indexDoc = RunStore.ReadIndex(indexPath);
         var root = indexDoc.RootElement;
         string status = GetJsonString(root, "status") ?? rec?.status ?? "unknown";
         if (rec is not null && status == "running" && rec.status != "running")
@@ -475,6 +476,9 @@ public sealed class ToolkitEngine
                 attemptsEl.ValueKind == JsonValueKind.Object ? 1 : 0;
         }
 
+        if (requestedAttempt > attemptCount)
+            throw new ToolkitErrorException("not_found", "Attempt has not started.");
+        string runStatus = status;
         int attemptNum = requestedAttempt ?? Math.Max(1, attemptCount);
         string attemptDir = PathGuard.ResolveInside(scenarioDir, $"attempt-{attemptNum}");
         string reportJsonPath = Path.Combine(attemptDir, "report.json");
@@ -484,7 +488,7 @@ public sealed class ToolkitEngine
         JsonNode? checksNode = null;
         string? resultSave = null;
         string? packageHash = null;
-        string? error = rec?.error;
+        string? error = requestedAttempt is null ? rec?.error : null;
         int? actual = null;
         int? seconds = null;
         bool? cleanup = null;
@@ -492,12 +496,15 @@ public sealed class ToolkitEngine
         int newExceptionsCount = 0;
         var files = new Dictionary<string, string>();
 
-        if (File.Exists(reportJsonPath))
+        // The index is one atomic snapshot. A report file may predate final cleanup or a retry.
+        if (attemptCount > 0)
         {
-            using var repDoc = JsonDocument.Parse(File.ReadAllText(reportJsonPath));
-            var rep = repDoc.RootElement;
-            status = GetJsonString(rep, "status") ?? status;
-            error = GetJsonString(rep, "error") ?? error;
+            var rep = attemptsEl.ValueKind == JsonValueKind.Array ? attemptsEl[attemptNum - 1] : attemptsEl;
+            if (requestedAttempt is not null && GetJsonString(rep, "status") is string attemptStatus &&
+                attemptStatus != "running")
+                status = attemptStatus;
+            if (requestedAttempt is not null || status != "running" && error is null)
+                error = GetJsonString(rep, "error") ?? error;
             actual = GetJsonInt(rep, "actual");
             seconds = GetJsonInt(rep, "seconds");
             cleanup = GetJsonBool(rep, "cleanup");
@@ -533,7 +540,7 @@ public sealed class ToolkitEngine
                     if (resolved.StartsWith(_artifactsDir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) &&
                         Directory.Exists(resolved))
                     {
-                        files[phase + "Journal"] = PathGuard.ToRelativeUnixPath(_repoRoot, resolved);
+                        files[phase + "Journal"] = PathGuard.ToRelativeUnixPath(_repoRoot, PathGuard.AssertLocalPath(resolved));
                     }
                 }
             }
@@ -548,6 +555,7 @@ public sealed class ToolkitEngine
             actual,
             limit,
             attemptCount,
+            runStatus,
             attemptNumber = attemptNum,
             error,
             seconds,
@@ -564,10 +572,13 @@ public sealed class ToolkitEngine
         };
     }
 
-    private (int Pid, long StartTicks) StartRunnerProcess(string scriptPath, string saveId, int maxAttempts, bool negative, string runId, string logPath)
+    private (int Pid, long StartTicks) StartRunnerProcess(string scriptPath, string saveId, int maxAttempts, bool negative, string runId, string logPath, string launchMarker)
     {
         static string PsQuote(string s) => "'" + s.Replace("'", "''") + "'";
         var sb = new StringBuilder();
+        sb.Append("$timer=[Diagnostics.Stopwatch]::StartNew(); while (![IO.File]::Exists(")
+          .Append(PsQuote(launchMarker))
+          .Append(")) { if ($timer.Elapsed.TotalSeconds -gt 10) { exit 1 }; Start-Sleep -Milliseconds 100 }; ");
         sb.Append("& ").Append(PsQuote(scriptPath))
           .Append(" -SaveId ").Append(PsQuote(saveId))
           .Append(" -MaxAttempts ").Append(maxAttempts)
@@ -635,7 +646,7 @@ public sealed class ToolkitEngine
                 maxAttempt = n;
         }
         if (maxAttempt == 0) return (0, null);
-        string latest = Path.Combine(dir, $"attempt-{maxAttempt}");
+        string latest = PathGuard.ResolveInside(dir, $"attempt-{maxAttempt}");
         string? phase = null;
         if (File.Exists(Path.Combine(latest, "reload.key"))) phase = "reload";
         else if (File.Exists(Path.Combine(latest, "grant.key"))) phase = "grant";
@@ -644,18 +655,20 @@ public sealed class ToolkitEngine
         return (maxAttempt, phase);
     }
 
-    private object? ReadExternalScenarioStatus(string runId)
+    private object? ReadExternalScenarioStatus(string runId, out string status)
     {
+        status = "unknown";
         string dir = PathGuard.ResolveInside(_scenariosDir, runId);
-        string indexPath = Path.Combine(dir, "index.json");
+        string indexPath = PathGuard.ResolveInside(dir, "index.json");
         if (!File.Exists(indexPath)) return null;
-        using var doc = JsonDocument.Parse(File.ReadAllText(indexPath));
+        using var doc = RunStore.ReadIndex(indexPath);
         var root = doc.RootElement;
         var (attemptCount, currentPhase) = InspectProgressOnDisk(runId);
+        status = GetJsonString(root, "status") ?? "unknown";
         return new
         {
             runId,
-            status = GetJsonString(root, "status") ?? "unknown",
+            status,
             saveId = GetJsonString(root, "source"),
             expected = GetJsonInt(root, "expected"),
             limit = GetJsonInt(root, "limit"),
@@ -668,7 +681,7 @@ public sealed class ToolkitEngine
 
     private object? ReadBridgeSession()
     {
-        if (!File.Exists(_bridgeRunJson)) return null;
+        if (!File.Exists(PathGuard.AssertLocalPath(_bridgeRunJson))) return null;
         try
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(_bridgeRunJson));
@@ -687,21 +700,28 @@ public sealed class ToolkitEngine
         }
     }
 
-    private static object ReadSaveHeaderSummary(string path, string id, string fileName)
+    private static object? ReadSaveHeaderSummary(string path, string id)
     {
         try
         {
-            using var zip = ZipFile.OpenRead(path);
+            using var file = File.OpenRead(path);
+            if (Convert.ToHexString(SHA256.HashData(file)) != id) return null;
+            file.Position = 0;
+            using var zip = new ZipArchive(file, ZipArchiveMode.Read);
             var entry = zip.GetEntry("header.json");
-            if (entry is null || entry.Length == 0 || entry.Length > 2_097_152)
-                return new { id, file = fileName, status = "invalid" };
+            if (entry is null || entry.Length == 0 || entry.Length > 2_097_152 ||
+                zip.GetEntry("player.json") is null || zip.GetEntry("party.json") is null)
+                return null;
             using var reader = new StreamReader(entry.Open());
             using var doc = JsonDocument.Parse(reader.ReadToEnd());
             var h = doc.RootElement;
+            if (h.ValueKind != JsonValueKind.Object || GetJsonString(h, "Type") != "Manual" ||
+                GetJsonInt(h, "CompatibilityVersion") != 2 || string.IsNullOrEmpty(GetJsonString(h, "GameId")) ||
+                string.IsNullOrEmpty(GetJsonString(h, "Area"))) return null;
             return new
             {
                 id,
-                file = fileName,
+                file = Path.GetFileName(path),
                 status = "indexed",
                 name = GetJsonString(h, "Name"),
                 type = GetJsonString(h, "Type"),
@@ -711,21 +731,21 @@ public sealed class ToolkitEngine
                 compatibilityVersion = GetJsonInt(h, "CompatibilityVersion")
             };
         }
-        catch
+        catch (Exception ex) when (ex is IOException or InvalidDataException or JsonException)
         {
-            return new { id, file = fileName, status = "invalid" };
+            return null;
         }
     }
 
     private void AddFileIfExists(Dictionary<string, string> files, string key, string path)
     {
         if (File.Exists(path))
-            files[key] = PathGuard.ToRelativeUnixPath(_repoRoot, path);
+            files[key] = PathGuard.ToRelativeUnixPath(_repoRoot, PathGuard.AssertLocalPath(path));
     }
 
     private static JsonElement EnsureObjectOrEmpty(JsonElement? el)
     {
-        if (el is null || el.Value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+        if (el is null || el.Value.ValueKind == JsonValueKind.Undefined)
         {
             using var empty = JsonDocument.Parse("{}");
             return empty.RootElement.Clone();
@@ -740,8 +760,8 @@ public sealed class ToolkitEngine
         var set = new HashSet<string>(allowed, StringComparer.Ordinal);
         foreach (var prop in obj.EnumerateObject())
         {
-            if (!set.Contains(prop.Name))
-                throw new ToolkitErrorException("invalid_arguments", $"Unknown argument: {prop.Name}");
+            if (!set.Remove(prop.Name) || prop.Value.ValueKind == JsonValueKind.Null)
+                throw new ToolkitErrorException("invalid_arguments", $"Unknown, duplicate or null argument: {prop.Name}");
         }
     }
 
@@ -757,7 +777,7 @@ public sealed class ToolkitEngine
 
     private static string? GetOptionalString(JsonElement obj, string name)
     {
-        if (!obj.TryGetProperty(name, out var v) || v.ValueKind == JsonValueKind.Null)
+        if (!obj.TryGetProperty(name, out var v))
             return null;
         if (v.ValueKind != JsonValueKind.String)
             throw new ToolkitErrorException("invalid_arguments", $"Argument '{name}' must be a string.");
@@ -766,7 +786,7 @@ public sealed class ToolkitEngine
 
     private static int GetOptionalInt(JsonElement obj, string name, int defaultValue, int min, int max)
     {
-        if (!obj.TryGetProperty(name, out var v) || v.ValueKind == JsonValueKind.Null)
+        if (!obj.TryGetProperty(name, out var v))
             return defaultValue;
         if (v.ValueKind != JsonValueKind.Number || !v.TryGetInt32(out int val))
             throw new ToolkitErrorException("invalid_arguments", $"Argument '{name}' must be an integer.");
@@ -777,7 +797,7 @@ public sealed class ToolkitEngine
 
     private static bool GetOptionalBool(JsonElement obj, string name, bool defaultValue)
     {
-        if (!obj.TryGetProperty(name, out var v) || v.ValueKind == JsonValueKind.Null)
+        if (!obj.TryGetProperty(name, out var v))
             return defaultValue;
         if (v.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
             throw new ToolkitErrorException("invalid_arguments", $"Argument '{name}' must be a boolean.");

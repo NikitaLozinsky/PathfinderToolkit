@@ -47,7 +47,8 @@ if ($Action -eq 'build') {
     $stage = 'snapshot'
     try {
         New-Item -ItemType Directory "$dir/src" | Out-Null
-        Copy-Item "$root/docs/TOKEN.md" $dir
+        $reference=if (Test-Path "$root/docs/TOKEN.md") {"$root/docs/TOKEN.md"} else {"$root/README.md"}
+        Copy-Item $reference "$dir/TOKEN.md"
         Copy-Item "$root/src/Token/*.cs","$root/src/Token/Token.csproj","$root/src/Token/Info.json" "$dir/src"
         $stage = 'compile'
         dotnet build "$dir/src/Token.csproj" -c Release --nologo *> "$dir/build.log"

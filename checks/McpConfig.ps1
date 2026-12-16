@@ -7,6 +7,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot
 $dll = Join-Path $repo 'src\Mcp\bin\Release\net8.0-windows\PathfinderMcp.dll'
+$ConfigPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ConfigPath)
 $backupDir = $BackupDir
 $backupFile = Join-Path $backupDir 'mcp_config.before.json'
 $backupMeta = Join-Path $backupDir 'mcp_config.before.meta.json'
@@ -69,58 +70,59 @@ function Test-McpEntry([string]$Path, [string]$Name) {
     }
 }
 
-function Restore-Config {
-    if (!(Test-Path -LiteralPath $backupFile -PathType Leaf)) { throw "Backup not found: $backupFile" }
-    $meta = Get-Content -LiteralPath $backupMeta -Raw | ConvertFrom-Json
-    if ((Get-FileHash -LiteralPath $backupFile).Hash -cne $meta.sha256) { throw 'Backup hash mismatch' }
-    $tmp = "$ConfigPath.pfkit.restore"
-    Copy-Item -LiteralPath $backupFile -Destination $tmp -Force
-    Move-Item -LiteralPath $tmp -Destination $ConfigPath -Force
-    if ((Get-FileHash -LiteralPath $ConfigPath).Hash -cne $meta.sha256) { throw 'Restored hash mismatch' }
-    "Restored $ConfigPath (SHA256=$($meta.sha256))"
-}
-
-if ($Action -eq 'restore') {
-    Restore-Config
-    return
-}
-
 if ($Action -eq 'verify') {
     Test-McpEntry $ConfigPath $ServerName
     return
 }
 
-# install
-if (!(Test-Path -LiteralPath $dll -PathType Leaf)) {
+if ($Action -eq 'install' -and !(Test-Path -LiteralPath $dll -PathType Leaf)) {
     dotnet build "$repo/PathfinderToolkit.slnx" -c Release --nologo | Out-Host
     if ($LASTEXITCODE) { throw 'Release build failed' }
 }
 if (!(Test-Path -LiteralPath $ConfigPath -PathType Leaf)) { throw "Target MCP config not found: $ConfigPath" }
-New-Item -ItemType Directory -Force $backupDir | Out-Null
+$currentHash = (Get-FileHash -LiteralPath $ConfigPath).Hash
 if (!(Test-Path -LiteralPath $backupFile -PathType Leaf)) {
-    Copy-Item -LiteralPath $ConfigPath -Destination $backupFile -Force
+    if ($Action -eq 'restore') { throw "Backup not found: $backupFile" }
+    New-Item -ItemType Directory -Force $backupDir | Out-Null
+    Copy-Item -LiteralPath $ConfigPath -Destination $backupFile
     @{
         source = $ConfigPath
-        sha256 = (Get-FileHash -LiteralPath $backupFile).Hash
+        sha256 = $currentHash
         savedUtc = [datetime]::UtcNow.ToString('O')
     } | ConvertTo-Json | Set-Content -LiteralPath $backupMeta
 }
 
-$cfg = Get-Content -LiteralPath $ConfigPath -Raw | ConvertFrom-Json -AsHashtable
+$meta = Get-Content -LiteralPath $backupMeta -Raw | ConvertFrom-Json
+if ($meta.source -ne $ConfigPath) { throw 'Backup belongs to another config. Use a separate -BackupDir.' }
+if ((Get-FileHash -LiteralPath $backupFile).Hash -cne $meta.sha256) { throw 'Backup hash mismatch' }
+
+# Reconstruct the expected installation, including backups from the original installer.
+$cfg = Get-Content -LiteralPath $backupFile -Raw | ConvertFrom-Json -AsHashtable
 if (!$cfg.Contains('mcpServers') -or $null -eq $cfg.mcpServers) { $cfg.mcpServers = [ordered]@{} }
 $cfg.mcpServers[$ServerName] = [ordered]@{
     command = 'dotnet'
     args = @($dll, '--repo', $repo)
 }
-$tmp = "$ConfigPath.pfkit.tmp"
-$cfg | ConvertTo-Json -Depth 16 | Set-Content -LiteralPath $tmp -Encoding utf8NoBOM
-Move-Item -LiteralPath $tmp -Destination $ConfigPath -Force
-
+$tmp = "$ConfigPath.$([guid]::NewGuid().ToString('N')).tmp"
 try {
-    $verified = Test-McpEntry $ConfigPath $ServerName
-    $verified
-} catch {
-    Write-Warning "Protocol verification failed; restoring original config: $_"
-    Restore-Config | Out-Host
-    throw
+    $cfg | ConvertTo-Json -Depth 100 -WarningAction Stop | Set-Content -LiteralPath $tmp -Encoding utf8NoBOM
+    $installedHash = (Get-FileHash -LiteralPath $tmp).Hash
+    if ($currentHash -cne $meta.sha256 -and $currentHash -cne $installedHash) {
+        throw 'Config changed since backup. Keep newer settings and use a separate -BackupDir for a new installation.'
+    }
+    if ($Action -eq 'restore') {
+        Copy-Item -LiteralPath $backupFile -Destination $tmp -Force
+        $targetHash = $meta.sha256
+    } else {
+        # Verify the candidate before touching the active config.
+        $verified = Test-McpEntry $tmp $ServerName
+        $verified.config = $ConfigPath
+        $targetHash = $installedHash
+    }
+    if ((Get-FileHash -LiteralPath $ConfigPath).Hash -cne $currentHash) { throw 'Config changed during operation' }
+    if ($targetHash -cne $currentHash) { [IO.File]::Move($tmp, $ConfigPath, $true) }
+    if ((Get-FileHash -LiteralPath $ConfigPath).Hash -cne $targetHash) { throw 'Config hash mismatch' }
+    if ($Action -eq 'restore') { "Restored $ConfigPath (SHA256=$targetHash)" } else { $verified }
+} finally {
+    if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force }
 }

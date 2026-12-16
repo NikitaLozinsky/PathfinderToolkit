@@ -15,20 +15,29 @@ New-Item -ItemType Directory -Force $root|Out-Null
 Write-Host "Scenario $root"
 $expected=if ($Negative) {2} else {1}
 $summary=[ordered]@{id=$id;source=$SaveId;expected=$expected;limit=$MaxAttempts;attempts=@();status='running'}
-$plan=(Get-FileHash "$repo/docs/TOKEN.md").Hash
+function Write-ScenarioIndex {
+    $summary | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath "$root/index.tmp"
+    [IO.File]::Move("$root/index.tmp","$root/index.json",$true)
+}
+$reference=if (Test-Path "$repo/docs/TOKEN.md") {"$repo/docs/TOKEN.md"} else {"$repo/README.md"}
+$plan=(Get-FileHash $reference).Hash
 for ($n=1;$n -le $MaxAttempts;$n++) {
     $dir=Join-Path $root "attempt-$n"
     New-Item -ItemType Directory $dir|Out-Null
     $watch=[Diagnostics.Stopwatch]::StartNew()
     $report=[ordered]@{id=$id;number=$n;source=$SaveId;planHash=$plan;expected=$expected;status='running'}
     $summary.attempts+=$report
-    $summary|ConvertTo-Json -Depth 12|Set-Content "$root/index.json"
+    Write-ScenarioIndex
     try {
         if ((Test-Path "$root/CANCEL")) {throw 'CANCELLED'}
         if ((Test-Path "$repo/artifacts/bridge/run.json") -or (Get-Process Wrath -ErrorAction SilentlyContinue)) {throw 'Session busy'}
-        if ((Get-FileHash "$repo/docs/TOKEN.md").Hash -cne $plan) {throw 'ASSERT reference changed'}
-        dotnet build "$repo/PathfinderToolkit.slnx" -c Release --nologo *> "$dir/build.log"
-        if ($LASTEXITCODE) {throw 'Release failed, see build.log'}
+        if ((Get-FileHash $reference).Hash -cne $plan) {throw 'ASSERT reference changed'}
+        # The active MCP server locks its DLL. Token.ps1 builds the mod from a separate snapshot.
+        foreach ($project in 'Bridge','Client') {
+            if (Test-Path "$root/CANCEL") {throw 'CANCELLED'}
+            dotnet build "$repo/src/$project/$project.csproj" -c Release --nologo *>> "$dir/build.log"
+            if ($LASTEXITCODE) {throw "$project Release failed, see build.log"}
+        }
         $attempt=[guid]::NewGuid().ToString('N')
         $report.buildId=$attempt
         $build=& "$PSScriptRoot/Token.ps1" build -Attempt $attempt
@@ -58,12 +67,14 @@ for ($n=1;$n -le $MaxAttempts;$n++) {
             }
         }
         Write-ScenarioReport $dir $report
-        $summary.status=$report.status
-        $summary|ConvertTo-Json -Depth 12|Set-Content "$root/index.json"
+        # A failed attempt is not a terminal result while a retry is pending.
+        $retry=$n -lt $MaxAttempts -and $report.status -eq 'infrastructure_failed' -and $report.cleanup -and
+            $report.error -match '^(Timeout waiting|Session busy|Expected .* got offline)'
+        if (!$retry) {$summary.status=$report.status}
+        Write-ScenarioIndex
         Write-Host "$($report.status) $dir/report.md"
     }
-    if ($report.status -ne 'infrastructure_failed' -or !$report.cleanup -or
-        $report.error -notmatch '^(Timeout waiting|Session busy|Expected .* got offline)') {break}
+    if (!$retry) {break}
 }
 if ($summary.status -ne 'passed') {throw "$($summary.status) $($report.error)"}
 "$dir/report.md"

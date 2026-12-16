@@ -112,6 +112,16 @@ static int SelfTest()
         }
 
         AssertErr(eng, "pfkit_status", """{"extra":1}""", "invalid_arguments");
+        AssertErr(eng, "pfkit_status", """{"runId":null}""", "invalid_arguments");
+        AssertErr(eng, "pfkit_status", """{"runId":"0123456789abcdef0123456789abcdef\n"}""", "invalid_arguments");
+        AssertErr(eng, "pfkit_list", """{"limit":1,"limit":2}""", "invalid_arguments");
+        AssertErr(eng, "pfkit_list", "null", "invalid_arguments");
+        using (var malformed = JsonDocument.Parse(srv.HandleLine("""{"id":1,"method":"tools/call"}""")!))
+        {
+            if (malformed.RootElement.GetProperty("id").ValueKind != JsonValueKind.Null ||
+                malformed.RootElement.GetProperty("error").GetProperty("code").GetInt32() != -32600)
+                throw new Exception("Malformed RPC envelope was dispatched");
+        }
         AssertErr(eng, "pfkit_list", """{"limit":101}""", "invalid_arguments");
         AssertErr(eng, "pfkit_run", """{"scenario":"evil","saveId":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}""", "unknown_scenario");
         AssertErr(eng, "pfkit_run", """{"scenario":"token","saveId":"../outside"}""", "path_violation");

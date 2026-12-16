@@ -1,22 +1,44 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('start','status','dismiss','cancel','stop','restore','ordinary','load','save','inspect','grant','inventory','filter','capture')] [string]$Action,
+    [Parameter(Mandatory)][ValidateSet('start','status','dismiss','cancel','stop','restore','ordinary','load','save','inspect','grant','inventory','filter','capture','dialog_open','dialog_state','dialog_select','dialog_close','asset_probe','quest_complete','auto_check')] [string]$Action,
+    [ValidateSet('WotR','Kingmaker')][string]$Adapter='WotR',
     [int]$TimeoutMs=6000,
     [string]$SaveId,
     [string]$TokenAttempt,
-    [string]$StaleAttempt
+    [string]$StaleAttempt,
+    [switch]$Story,
+    [switch]$Assets,
+    [string]$OmmSourceDir,
+    [string]$OmmModName,
+    [string]$Arg
 )
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Saves.ps1"
 $repo=Split-Path $PSScriptRoot
-$work=Join-Path $repo 'artifacts/bridge'
+$km=$Adapter -eq 'Kingmaker'
+if ($km) {
+    . "$PSScriptRoot/KingmakerSaves.ps1"
+    if ($Action -eq 'ordinary' -or $TokenAttempt -or $StaleAttempt -or $Story -or $Assets -or $OmmSourceDir -or $OmmModName) {throw 'unsupported_command'}
+    if ($Action -eq 'start' -and !$SaveId) {throw 'Kingmaker requires isolated profile'}
+    $gameRoot=$env:KM_PATH
+    $processName='Kingmaker'
+    $appId=640820
+    $work=Join-Path $repo 'artifacts/kingmaker/bridge'
+    $bin=Join-Path $repo 'src/Kingmaker/bin/Release/net48'
+} else {
+    $gameRoot=$env:WOTR_PATH
+    $processName='Wrath'
+    $appId=1184370
+    $work=Join-Path $repo 'artifacts/bridge'
+    $bin=Join-Path $repo 'src/Bridge/bin/Release/net48'
+}
 $state=Join-Path $work 'run.json'
-$bin=Join-Path $repo 'src/Bridge/bin/Release/net48'
 $client=Join-Path $repo 'src/Client/bin/Release/net8.0-windows/Client.dll'
-$game=Join-Path $env:WOTR_PATH 'Wrath.exe'
-$mods=Join-Path $env:WOTR_PATH 'Mods'
+$game=Join-Path $gameRoot "$processName.exe"
+$mods=Join-Path $gameRoot 'Mods'
 $dest=Join-Path $mods PathfinderBridge
 $tokenDest=Join-Path $mods PathfinderToken
-$paramsPath=Join-Path $env:WOTR_PATH 'Wrath_Data/Managed/UnityModManager/Params.xml'
+$paramsPath=Join-Path $gameRoot "${processName}_Data/Managed/UnityModManager/Params.xml"
+$ommSettingsPath=Join-Path $HOME 'AppData/LocalLow/Owlcat Games/Pathfinder Wrath Of The Righteous/OwlcatModificationManagerSettings.json'
 $files='Info.json','PathfinderBridge.dll'
 function Get-ModManifest {
     Get-ChildItem -LiteralPath $mods -Recurse -File | Get-FileHash | Select-Object Path,Hash
@@ -26,7 +48,9 @@ function Save-Session {
     Move-Item "$state.tmp" $state -Force
 }
 if ($Action -in 'start','ordinary') {
-    if (Get-Process Wrath -ErrorAction SilentlyContinue) {throw 'Wrath already running'}
+    if (Get-Process Wrath,Kingmaker -ErrorAction SilentlyContinue) {throw 'Game already running'}
+    $other=if ($km) {'artifacts/bridge/run.json'} else {'artifacts/kingmaker/bridge/run.json'}
+    if (Test-Path "$repo/$other") {throw 'Other adapter has an unfinished session'}
     if (Test-Path $state) {throw 'Unfinished run. Inspect run.json and restore first.'}
     if (Test-Path $dest) {throw 'Mod folder already exists'}
     foreach ($path in $game,$client,"$bin/Info.json","$bin/PathfinderBridge.dll") {
@@ -51,15 +75,33 @@ if ($Action -in 'start','ordinary') {
     if (Test-Path $paramsPath) {Copy-Item $paramsPath "$folder/Params.before.xml"}
     if ($SaveId) {
         if ($Action -ne 'start') {throw 'Only explicit test sessions can load saves'}
-        New-IsolatedProfile $key $SaveId $folder
+        if ($km) {New-KmProfile $key $SaveId $folder}
+        else {
+            if ($SaveId -and $SaveId -ne 'empty' -and $SaveId -cmatch '^[A-F0-9]{64}$' -and
+                (Get-SlotInfo "$library/$SaveId.zks").CompatibilityVersion -ne 2) {throw 'wrong_game_or_campaign'}
+            New-IsolatedProfile $key $SaveId $folder
+        }
     }
-    $run=[ordered]@{saveId=$SaveId;key=$key; ownsBridge=$false; ownsToken=$false; process=0; start=''; ordinary=($Action -eq 'ordinary'); hashes=@{}}
+    $run=[ordered]@{adapter=$Adapter;saveId=$SaveId;key=$key; ownsBridge=$false; ownsToken=$false; ownsOmm=$false; process=0; start=''; ordinary=($Action -eq 'ordinary'); hashes=@{}}
+    if ($OmmSourceDir -or $OmmModName) {
+        if ($Action -ne 'start' -or !$OmmSourceDir -or !$OmmModName) {throw 'OmmSourceDir and OmmModName must be provided together in start mode'}
+        if (!(Test-Path -LiteralPath $OmmSourceDir -PathType Container)) {throw "Missing OmmSourceDir $OmmSourceDir"}
+        $run.ommSourceDir = (Resolve-Path -LiteralPath $OmmSourceDir).Path
+        $run.ommModName = $OmmModName
+        if (Test-Path -LiteralPath $ommSettingsPath -PathType Leaf) {
+            Copy-Item -LiteralPath $ommSettingsPath -Destination "$folder/OmmSettings.before.json"
+            $run.ommSettingsExisted = $true
+            $run.ommSettingsBeforeSha = (Get-FileHash -LiteralPath $ommSettingsPath).Hash
+        } else {
+            $run.ommSettingsExisted = $false
+        }
+    }
     if ($TokenAttempt) {
         $run.expected=$expected
         $run.token=$package
     }
     foreach ($file in $files) {$run.hashes[$file]=(Get-FileHash "$bin/$file").Hash}
-    if (Get-Process Wrath -ErrorAction SilentlyContinue) {throw 'Wrath already running'}
+    if (Get-Process Wrath,Kingmaker -ErrorAction SilentlyContinue) {throw 'Game already running'}
     New-Item -ItemType File $state | Out-Null
     Save-Session
     try {
@@ -77,25 +119,49 @@ if ($Action -in 'start','ordinary') {
             if ((Get-FileHash "$tokenDest/Info.json").Hash -ne $package.infoSha256 -or
                 (Get-FileHash "$tokenDest/PathfinderToken.dll").Hash -ne $package.dllSha256) {throw 'Token copy mismatch'}
         }
+        if ($run.ommModName) {
+            $ommObj = if ($run.ommSettingsExisted) { Get-Content -LiteralPath $ommSettingsPath -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
+            $srcList = @()
+            if ($ommObj.ContainsKey('SourceDirectories') -and $ommObj['SourceDirectories']) { $srcList = @($ommObj['SourceDirectories']) }
+            if ($run.ommSourceDir -notin $srcList) { $srcList += $run.ommSourceDir }
+            $enList = @()
+            if ($ommObj.ContainsKey('EnabledModifications') -and $ommObj['EnabledModifications']) { $enList = @($ommObj['EnabledModifications']) }
+            if ($run.ommModName -notin $enList) { $enList += $run.ommModName }
+            $ommObj['SourceDirectories'] = $srcList
+            $ommObj['EnabledModifications'] = $enList
+            $ommDir = Split-Path $ommSettingsPath
+            if (!(Test-Path $ommDir)) { New-Item -ItemType Directory -Force $ommDir | Out-Null }
+            $tmp = "$ommSettingsPath.$key.tmp"
+            $ommObj | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $tmp -Encoding utf8
+            $run.ommInstalledSha = (Get-FileHash -LiteralPath $tmp).Hash
+            $run.ownsOmm = $true
+            Save-Session
+            if ($run.ommSettingsExisted) {
+                if ((Get-FileHash $ommSettingsPath).Hash -cne $run.ommSettingsBeforeSha) {throw 'Concurrent OMM update'}
+                [IO.File]::Replace($tmp,$ommSettingsPath,"$folder/OmmSettings.backup.json")
+            } else { [IO.File]::Move($tmp,$ommSettingsPath) }
+        }
         $steamReady=[datetime]::UtcNow.AddSeconds(45)
         while ([datetime]::UtcNow -lt $steamReady) {
-            $app=Get-ItemProperty 'HKCU:\Software\Valve\Steam\Apps\1184370' -ErrorAction SilentlyContinue
+            $app=Get-ItemProperty "HKCU:\Software\Valve\Steam\Apps\$appId" -ErrorAction SilentlyContinue
             if (!$app -or (!$app.Running -and !$app.Updating)) {break}
             Start-Sleep -Milliseconds 500
         }
-        $launchArgs='-applaunch 1184370'
+        $launchArgs="-applaunch $appId"
         if (!$run.ordinary) {$launchArgs+=" -pfkit=$key"}
         if ($SaveId) {$launchArgs+=" -pfprofile=$SaveId"}
         if ($TokenAttempt) {$launchArgs+=" -pftoken=$($expected.mvid)"}
+        if ($Story) {$launchArgs+=" -pfstory"}
+        if ($Assets) {$launchArgs+=" -pfassets"}
         Start-Process -FilePath $steam.Path -ArgumentList $launchArgs -WindowStyle Hidden
     } catch {
-        if (!(Get-Process Wrath -ErrorAction SilentlyContinue)) {& $PSCommandPath restore | Out-Host}
+        if (!(Get-Process $processName -ErrorAction SilentlyContinue)) {& $PSCommandPath restore -Adapter $Adapter | Out-Host}
         throw
     }
     $deadline=[datetime]::UtcNow.AddSeconds(120)
     do {
         Start-Sleep -Milliseconds 400
-        $proc=Get-Process Wrath -ErrorAction SilentlyContinue
+        $proc=Get-Process $processName -ErrorAction SilentlyContinue
         if ([datetime]::UtcNow -gt $deadline) {throw 'Steam launch timeout'}
     } until ($proc)
     if (@($proc).Count -ne 1 -or $proc.Path -ne $game) {throw 'Unexpected game process'}
@@ -116,11 +182,12 @@ if (!(Test-Path $state)) {
     throw 'Missing run.json'
 }
 $run=Get-Content $state -Raw | ConvertFrom-Json -AsHashtable
+if ($run.adapter -and $run.adapter -ne $Adapter) {throw "Wrong adapter"}
 if ($run.key -notmatch '^[0-9a-f]{32}$') {throw 'Invalid session'}
 $folder=Join-Path $work $run.key
 $proc=Get-Process -Id $run.process -ErrorAction SilentlyContinue
 if ($Action -eq 'restore') {
-    if (Get-Process Wrath -ErrorAction SilentlyContinue) {throw 'Close game first'}
+    if (Get-Process $processName -ErrorAction SilentlyContinue) {throw 'Close game first'}
     # Older journals predate the ownership flags.
     if ($run.ownsBridge -ne $false -and (Test-Path -LiteralPath $dest)) {
         if ((Get-Item $dest).Attributes -band [IO.FileAttributes]::ReparsePoint) {throw 'Unexpected link'}
@@ -142,8 +209,26 @@ if ($Action -eq 'restore') {
         }
         Move-Item -LiteralPath $tokenDest -Destination (Join-Path $folder 'token')
     }
+    if ($run.ownsOmm -eq $true) {
+        $current = if (Test-Path $ommSettingsPath) { (Get-FileHash $ommSettingsPath).Hash }
+        if ($run.ommInstalledSha -and $current -ne $run.ommInstalledSha -and $current -ne $run.ommSettingsBeforeSha) {
+            throw "Concurrent OMM update preserved. Inspect $folder before restoring."
+        }
+        if ($run.ommSettingsExisted -eq $true) {
+            Copy-Item -LiteralPath "$folder/OmmSettings.before.json" -Destination $ommSettingsPath -Force
+            if ((Get-FileHash -LiteralPath $ommSettingsPath).Hash -cne $run.ommSettingsBeforeSha) {
+                throw 'Failed to restore OwlcatModificationManagerSettings.json byte-exactly'
+            }
+        } elseif (Test-Path -LiteralPath $ommSettingsPath) {
+            Remove-Item -LiteralPath $ommSettingsPath -Force
+        }
+    }
     $logs=Join-Path $HOME 'AppData/LocalLow/Owlcat Games/Pathfinder Wrath Of The Righteous'
-    foreach ($log in "$env:WOTR_PATH/Wrath_Data/Managed/UnityModManager/Log.txt","$logs/Player.log","$logs/GameLogFull.txt") {
+    if ($km) {
+        $logs=$kmRoot
+        if (Test-Path "$logs/output_log.txt") {Copy-Item "$logs/output_log.txt" $folder}
+    }
+    foreach ($log in "$(Split-Path $paramsPath)/Log.txt","$logs/Player.log","$logs/GameLogFull.txt") {
         if (Test-Path $log) {Copy-Item $log $folder}
     }
     # UMM appends a default record to Params.xml even when Bridge stays inactive.
@@ -169,8 +254,12 @@ if ($Action -eq 'restore') {
     Get-ModManifest | Export-Csv "$folder/after.csv"
     $delta=Compare-Object (Import-Csv "$folder/before.csv") (Import-Csv "$folder/after.csv") -Property Path,Hash
     $delta | Export-Csv "$folder/delta.csv"
+    if ($km) {
+        Move-KmSidecar $folder
+        Test-KmProfile $run $folder
+    }
     Move-Item -LiteralPath $state -Destination "$folder/run.json"
-    if ($run.saveId) {Test-IsolatedProfile $folder}
+    if (!$km -and $run.saveId) {Test-IsolatedProfile $folder}
     "Restored. Differences: $(@($delta).Count)"
     $delta | Select-Object -First 10 Path,SideIndicator
     return
@@ -187,4 +276,8 @@ if ($Action -eq 'stop') {
     if (!$proc.WaitForExit(60000)) {throw 'Game still running'}
     return
 }
-dotnet $client $Action $run.process $run.key $run.hashes['PathfinderBridge.dll'] $TimeoutMs | Tee-Object -FilePath "$folder/events.jsonl" -Append
+if ($PSBoundParameters.ContainsKey('Arg') -and $null -ne $Arg -and $Arg -ne '') {
+    dotnet $client $Action $run.process $run.key $run.hashes['PathfinderBridge.dll'] $TimeoutMs $Arg | Tee-Object -FilePath "$folder/events.jsonl" -Append
+} else {
+    dotnet $client $Action $run.process $run.key $run.hashes['PathfinderBridge.dll'] $TimeoutMs | Tee-Object -FilePath "$folder/events.jsonl" -Append
+}

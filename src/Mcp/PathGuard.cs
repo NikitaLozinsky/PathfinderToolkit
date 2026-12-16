@@ -19,13 +19,13 @@ public sealed class ToolkitErrorException : Exception
 
 public static partial class PathGuard
 {
-    [GeneratedRegex("^[a-f0-9]{32}$")]
+    [GeneratedRegex(@"^[a-f0-9]{32}\z")]
     private static partial Regex RunIdRegex();
 
-    [GeneratedRegex("^[A-F0-9]{64}$")]
+    [GeneratedRegex(@"^[A-F0-9]{64}\z")]
     private static partial Regex SaveIdRegex();
 
-    [GeneratedRegex("^[a-zA-Z0-9._-]{1,64}$")]
+    [GeneratedRegex(@"^[a-zA-Z0-9._-]{1,64}\z")]
     private static partial Regex IdentifierRegex();
 
     public static string ValidateRunId(string? value)

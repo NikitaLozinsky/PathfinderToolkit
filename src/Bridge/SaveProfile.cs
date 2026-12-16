@@ -14,7 +14,7 @@ using Kingmaker.EntitySystem.Persistence.SavesStorage;
 namespace PathfinderToolkit;
 
 // Only the explicitly staged, single-use profile can accept load/save commands.
-internal static class SaveProfile
+internal static partial class SaveProfile
 {
     private static string root, expected, fault, output;
     private static bool loading, requested, callback;
@@ -31,7 +31,7 @@ internal static class SaveProfile
         {
             expected=arg.Substring("-pfprofile=".Length);
             root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "PathfinderToolkit","WotR",session);
+                "PathfinderToolkit",Entry.Adapter,session);
             CheckDirectory();
             if (expected!="empty")
             {
@@ -45,12 +45,25 @@ internal static class SaveProfile
                 h.Patch(AccessTools.Method(type,method),prefix:new HarmonyMethod(typeof(SaveProfile),prefix));
             }
             Patch(typeof(SaveManager),"SaveRoutine",nameof(OnlyNewSlot));
+#if KINGMAKER
+            foreach (var method in new[]{"Initialize","PullUpdates","RegisterSave","DeleteSave"})
+                Patch(typeof(SteamSavesReplicator),method,nameof(Skip));
+            foreach (var method in typeof(SaveManager).GetMethods().Where(m=>m.Name=="DeleteSave"))
+                h.Patch(method,prefix:new HarmonyMethod(typeof(SaveProfile),nameof(Skip)));
+            var stash=typeof(SaveManager).Assembly.GetType("Kingmaker.EntitySystem.Persistence.AreaDataStash",true);
+            Patch(stash,"get_Folder",nameof(Stash));
+#else
             Patch(typeof(SaveManager),"DeleteSave",nameof(Skip));
             var stash=typeof(SaveManager).Assembly.GetType("Kingmaker.EntitySystem.Persistence.AreaDataStashDirectoryManager",true);
             Patch(stash,"DeleteUnusedStashFolders",nameof(Skip));
             Patch(stash,"InitStashFolder",nameof(Stash));
+#endif
             var zip=typeof(SaveManager).Assembly.GetType("Kingmaker.EntitySystem.Persistence.ZipSaver",true);
+#if KINGMAKER
+            Patch(zip,"Save",nameof(CheckKmWrite));
+#else
             Patch(zip,"Save",nameof(CheckZip));
+#endif
             h.Patch(AccessTools.Method(zip,"Save"),postfix:new HarmonyMethod(typeof(SaveProfile),nameof(AfterWrite)));
             Patch(zip,"Clear",nameof(CheckZip));
             Patch(zip,"RenameFile",nameof(Skip));
@@ -112,7 +125,7 @@ internal static class SaveProfile
         return false;
     }
 
-    private static void AfterWrite() => written=true;
+    private static void AfterWrite() => written=output!=null;
 
     private static void CheckZip(string ___m_FolderName)
     {
@@ -135,7 +148,7 @@ internal static class SaveProfile
         return false;
     }
 
-    internal static bool Observe(Wire r)
+    internal static bool Observe(Wire r, string arg = null)
     {
         if (fault!=null) {r.state="blocked";r.reason=fault;return true;}
         if (root==null)
@@ -152,10 +165,15 @@ internal static class SaveProfile
         r.isolated=true;
         if (!loading) return false;
         r.state=requested ? "saving" : "loading";
+#if KINGMAKER
+        if (game.CurrentlyLoadedArea==null || LoadingProcess.Instance.IsLoadingInProcess ||
+            manager.CommitInProgress || game.Player?.MainCharacter.Value==null) return true;
+#else
         r.reason=manager.CurrentState.ToString();
         if (game.IsLoadingSave || game.CurrentlyLoadedArea==null ||
             LoadingProcess.Instance.IsLoadingInProcess || manager.CurrentState!=SaveManager.State.None ||
             manager.CommitInProgress || game.Player?.MainCharacter.Value==null) return true;
+#endif
         var player=game.Player;
         r.area=game.CurrentlyLoadedArea.AssetGuid.ToString();
         r.heroId=player.MainCharacter.Value.UniqueId;
@@ -171,16 +189,26 @@ internal static class SaveProfile
             return true;
         }
         r.state="area_ready";
+#if KINGMAKER
+        if (!ObserveQuest(r,arg)) return true;
+        if (r.command!="save") return true;
+        if (!manager.IsSaveAllowed() ||
+#else
         TokenProbe.Observe(r, root);
+        if (r.state=="blocked") return true;
+        StoryProbe.Observe(r, arg);
         if (r.state=="blocked") return true;
         if (r.command!="save") return true;
         if (!manager.IsSaveAllowed(SaveInfo.SaveType.Manual) || game.IsFullScreenUI ||
+#endif
             Directory.GetFiles(root).Length!=1 || !File.Exists(InputPath))
         {r.state="blocked";r.reason="save_unavailable";return true;}
         VerifyInput();
         permit=manager.CreateNewSave("PFKITRESULT");
         requested=true;
-        if (!TokenProbe.Enabled) player.GainMoney(1);
+#if !KINGMAKER
+        if (!TokenProbe.Enabled && !StoryProbe.Enabled) player.GainMoney(1);
+#endif
         game.SaveGame(permit,()=>callback=true);
         r.state="saving";
         return true;
@@ -194,11 +222,18 @@ internal static class SaveProfile
         var h=new Harmony("PathfinderToolkit.IsolatedProfile");
         void Patch(Type type,string method,string prefix) =>
             h.Patch(AccessTools.Method(type,method),prefix:new HarmonyMethod(typeof(SaveProfile),prefix));
+#if KINGMAKER
+        h.Patch(AccessTools.Method(typeof(SavesStorageAccess),"Upload",new[]{typeof(SaveInfo),typeof(SaveCreateDTO)}),
+            prefix:new HarmonyMethod(typeof(SaveProfile),nameof(NoUpload)));
+#else
         Patch(typeof(SavesStorageAccess),"Upload",nameof(NoUpload));
-        Patch(typeof(SavesStorageAccess),"ForceUploadSave",nameof(Skip));
+#endif
         Patch(typeof(SavesStorageAccess),"SaveAndUpload",nameof(Skip));
+#if !KINGMAKER
+        Patch(typeof(SavesStorageAccess),"ForceUploadSave",nameof(Skip));
         Patch(typeof(SaveStorageAccessNewServer),"UploadLastSave",nameof(Skip));
         Patch(typeof(SaveStorageAccessNewServer),"UploadCreatedSave",nameof(Skip));
+#endif
         uploadsBlocked=true;
     }
 
@@ -214,7 +249,12 @@ internal static class SaveProfile
             slots.Any(s=>s.FolderName!=InputPath || s.Type!=SaveInfo.SaveType.Manual))
         {r.state="blocked";r.reason="unexpected_slots";return;}
         if (r.command!="load") return;
+#if KINGMAKER
+        if (input==null || slots[0].CompatibilityVersion!=1 || slots[0].DlcRequired ||
+            slots[0].CampaignDLC.ToString()!="None" || slots[0].Area?.AssetGuid!=Prologue)
+#else
         if (input==null || !slots[0].CheckDlcAvailable())
+#endif
         {r.state="blocked";r.reason="empty_or_missing_dlc";return;}
         VerifyInput();
         var menu=UnityEngine.Object.FindObjectOfType<MainMenu>();
