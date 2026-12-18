@@ -31,7 +31,7 @@ public sealed class ToolkitEngine
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     };
 
-    private static readonly HashSet<string> KnownScenarios = new(StringComparer.Ordinal) { "token" };
+    private static readonly HashSet<string> KnownScenarios = new(StringComparer.Ordinal) { "token", "recipe" };
 
     private readonly string _repoRoot;
     private readonly string _artifactsDir;
@@ -92,13 +92,14 @@ public sealed class ToolkitEngine
         return "pwsh.exe";
     }
 
-    public ToolResult Invoke(string toolName, JsonElement? arguments)
+    public ToolResult Invoke(string toolName, JsonElement? arguments, CancellationToken token = default)
     {
         try
         {
             JsonElement obj = EnsureObjectOrEmpty(arguments);
             object data = toolName switch
             {
+                "pfkit_search" => Search(obj, token),
                 "pfkit_status" => HandleStatus(obj),
                 "pfkit_list" => HandleList(obj),
                 "pfkit_run" => HandleRun(obj),
@@ -128,6 +129,53 @@ public sealed class ToolkitEngine
                 error = new ToolError { code = "internal_error", message = ex.Message }
             };
         }
+    }
+
+    internal static readonly string[] Sources = ["all", "localization", "blueprints", "story", "code", "libs", "mods", "installed", "api"];
+
+    private object Search(JsonElement args, CancellationToken token)
+    {
+        RejectUnknownProperties(args, "game", "source", "query", "limit");
+        string game = GetRequiredString(args, "game");
+        string source = GetOptionalString(args, "source") ?? "all";
+        string query = GetRequiredString(args, "query").Trim();
+        int limit = GetOptionalInt(args, "limit", 5, 1, 20);
+        if (game is not ("KM" or "WOTR") || !Sources.Contains(source) ||
+            query.Length is < 1 or > 256 || query.Any(char.IsControl))
+            throw new ToolkitErrorException("invalid_arguments", "Invalid search parameters.");
+        var start = new ProcessStartInfo("py.exe")
+        {
+            UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true,
+            RedirectStandardInput = true, RedirectStandardError = true, WorkingDirectory = _repoRoot
+        };
+        foreach (string arg in new[] { "-3.13", "-E", "-s", "-B", "src/Metadata/discovery.py",
+                     "--source", source, "--limit", limit.ToString(), "--", game, query })
+            start.ArgumentList.Add(arg);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+        deadline.CancelAfter(TimeSpan.FromSeconds(10));
+        try
+        {
+            deadline.Token.ThrowIfCancellationRequested();
+            using var worker = Process.Start(start)!;
+            worker.StandardInput.Close();
+            using var stop = deadline.Token.Register(() => {
+                try { worker.Kill(entireProcessTree: true); }
+                catch (InvalidOperationException) { }
+            });
+            var output = worker.StandardOutput.ReadToEndAsync();
+            var errors = worker.StandardError.ReadToEndAsync();
+            worker.WaitForExit();
+            Task.WaitAll(output, errors);
+            deadline.Token.ThrowIfCancellationRequested();
+            if (worker.ExitCode == 0)
+                return JsonSerializer.Deserialize<JsonElement>(output.Result);
+        }
+        catch (OperationCanceledException)
+        {
+            throw new ToolkitErrorException(token.IsCancellationRequested ? "cancelled" : "timeout", "Search interrupted.");
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or JsonException) { }
+        throw new ToolkitErrorException("search_unavailable", "Check Python 3.13 and the discovery index.");
     }
 
     private object HandleStatus(JsonElement args)
@@ -207,6 +255,7 @@ public sealed class ToolkitEngine
         return new
         {
             scenarios,
+            recipes = new RecipeCatalog(_repoRoot).List().Values.Select(RecipeCatalog.Describe),
             saves = page,
             total,
             count = page.Count,
@@ -218,12 +267,34 @@ public sealed class ToolkitEngine
 
     private object HandleRun(JsonElement args)
     {
-        RejectUnknownProperties(args, "scenario", "saveId", "maxAttempts", "negative", "requestKey", "owner");
+
         string scenario = GetRequiredString(args, "scenario");
         if (!KnownScenarios.Contains(scenario))
-            throw new ToolkitErrorException("unknown_scenario", $"Unknown scenario: {scenario}. Allowed: token.");
+            throw new ToolkitErrorException("unknown_scenario", $"Unknown scenario: {scenario}. Allowed: token, recipe.");
 
         string saveId = PathGuard.ValidateSaveId(GetRequiredString(args, "saveId"));
+        JsonElement request = default;
+        string? recipeHash = null;
+        if (scenario == "recipe")
+        {
+            RejectUnknownProperties(args, "scenario", "saveId", "maxAttempts", "requestKey", "owner",
+                "version", "revision", "recipeId", "values", "timeoutSeconds", "preview");
+            var parameters = new SortedDictionary<string,JsonElement>(StringComparer.Ordinal);
+            if (!args.TryGetProperty("values", out var values) || values.ValueKind != JsonValueKind.Object)
+                throw new ToolkitErrorException("invalid_type", "Expected values object.");
+            foreach (var value in values.EnumerateObject())
+                if (!parameters.TryAdd(value.Name, value.Value))
+                    throw new ToolkitErrorException("duplicate_field", value.Name);
+            request = JsonSerializer.SerializeToElement(new {
+                recipeId = GetRequiredString(args, "recipeId"),
+                version = GetOptionalInt(args, "version", -1, 1, int.MaxValue),
+                revision = GetRequiredString(args, "revision"), saveId,
+                timeoutSeconds = GetOptionalInt(args, "timeoutSeconds", -1, 1, RecipeCatalog.MaxTimeout),
+                values = parameters
+            });
+            recipeHash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(request)));
+        }
+        else RejectUnknownProperties(args, "scenario", "saveId", "maxAttempts", "negative", "requestKey", "owner");
         int maxAttempts = GetOptionalInt(args, "maxAttempts", 1, 1, 2);
         bool negative = GetOptionalBool(args, "negative", false);
         string? requestKey = GetOptionalString(args, "requestKey");
@@ -231,6 +302,11 @@ public sealed class ToolkitEngine
             requestKey = PathGuard.ValidateIdentifier(requestKey, "requestKey");
         string owner = GetOptionalString(args, "owner") ?? "default";
         owner = PathGuard.ValidateIdentifier(owner, "owner");
+        if (GetOptionalBool(args, "preview", false))
+        {
+            var preview = new RecipeCatalog(_repoRoot).Preview(request);
+            return new { plan = preview, fingerprint = preview.Fingerprint() };
+        }
 
         string? launchMarker = null;
         var result = _store.WithLock<object>(doc =>
@@ -240,7 +316,7 @@ public sealed class ToolkitEngine
                 var existing = doc.runs.LastOrDefault(r => string.Equals(r.requestKey, requestKey, StringComparison.Ordinal));
                 if (existing is not null)
                 {
-                    if (!existing.MatchesRequest(scenario, saveId, maxAttempts, negative, owner))
+                    if (existing.recipeHash != recipeHash || !existing.MatchesRequest(scenario, saveId, maxAttempts, negative, owner))
                     {
                         throw new ToolkitErrorException(
                             "conflict",
@@ -265,6 +341,7 @@ public sealed class ToolkitEngine
                 }
             }
 
+            var plan = scenario == "recipe" ? new RecipeCatalog(_repoRoot).Preview(request) : null;
             string savePath = PathGuard.ResolveInside(_artifactsDir, "saves", saveId + ".zks");
             if (!File.Exists(savePath))
                 throw new ToolkitErrorException("not_found", $"Save copy not found in artifacts/saves: {saveId}");
@@ -292,12 +369,12 @@ public sealed class ToolkitEngine
                     "Wrath.exe is already running. Close the game before starting an automated run.");
             }
 
-            if (ReadSaveHeaderSummary(savePath, saveId) is null)
+            if (plan is null && ReadSaveHeaderSummary(savePath, saveId) is null)
                 throw new ToolkitErrorException("invalid_save", "Invalid manual save or SHA256 mismatch. Import a fresh test copy.");
 
-            string scriptPath = PathGuard.ResolveInside(_repoRoot, "checks", "RunToken.ps1");
+            string scriptPath = PathGuard.ResolveInside(_repoRoot, "checks", plan is null ? "RunToken.ps1" : "RunRecipe.ps1");
             if (!File.Exists(scriptPath))
-                throw new ToolkitErrorException("not_found", "Scenario runner script checks/RunToken.ps1 is missing.");
+                throw new ToolkitErrorException("not_found", "Scenario runner script is missing.");
 
             string runId = Guid.NewGuid().ToString("N");
             string scenarioDir = PathGuard.ResolveInside(_scenariosDir, runId);
@@ -305,13 +382,16 @@ public sealed class ToolkitEngine
             string logPath = PathGuard.ResolveInside(scenarioDir, "runner.log");
 
             launchMarker = PathGuard.ResolveInside(scenarioDir, "registered");
-            var (pid, startTicks) = StartRunnerProcess(scriptPath, saveId, maxAttempts, negative, runId, logPath, launchMarker);
+            if (plan is not null)
+                File.WriteAllText(PathGuard.ResolveInside(scenarioDir, "request.json"), request.GetRawText());
+            var (pid, startTicks) = StartRunnerProcess(scriptPath, saveId, maxAttempts, negative, runId, logPath, launchMarker, plan?.Fingerprint());
 
             string now = DateTime.UtcNow.ToString("O");
             var record = new RunRecord
             {
                 runId = runId,
                 scenario = scenario,
+                recipeHash = recipeHash,
                 saveId = saveId,
                 maxAttempts = maxAttempts,
                 negative = negative,
@@ -450,7 +530,7 @@ public sealed class ToolkitEngine
                 runId = rec.runId,
                 status = rec.status,
                 source = rec.saveId,
-                expected = rec.negative ? 2 : 1,
+                expected = rec.recipeHash is null ? (int?)(rec.negative ? 2 : 1) : null,
                 limit = rec.maxAttempts,
                 attemptCount = 0,
                 error = rec.error,
@@ -466,7 +546,7 @@ public sealed class ToolkitEngine
             status = rec.status;
 
         string? source = GetJsonString(root, "source") ?? rec?.saveId;
-        int expected = GetJsonInt(root, "expected") ?? (rec?.negative == true ? 2 : 1);
+        int? expected = root.TryGetProperty("fingerprint", out _) ? null : GetJsonInt(root, "expected") ?? (rec?.negative == true ? 2 : 1);
         int limit = GetJsonInt(root, "limit") ?? rec?.maxAttempts ?? 1;
 
         int attemptCount = 0;
@@ -527,11 +607,12 @@ public sealed class ToolkitEngine
                 }
             }
 
+            AddFileIfExists(files, "plan", PathGuard.ResolveInside(scenarioDir, "plan.json"));
             AddFileIfExists(files, "reportJson", reportJsonPath);
             AddFileIfExists(files, "reportMd", Path.Combine(attemptDir, "report.md"));
             AddFileIfExists(files, "screenshot", Path.Combine(attemptDir, "inventory.png"));
             AddFileIfExists(files, "packageZip", Path.Combine(attemptDir, "PathfinderToken.zip"));
-            foreach (string phase in new[] { "control", "grant", "reload" })
+            foreach (string phase in new[] { "control", "grant", "reload", "recipe" })
             {
                 string? relJournal = GetJsonString(rep, phase + "Journal");
                 if (!string.IsNullOrWhiteSpace(relJournal))
@@ -572,7 +653,7 @@ public sealed class ToolkitEngine
         };
     }
 
-    private (int Pid, long StartTicks) StartRunnerProcess(string scriptPath, string saveId, int maxAttempts, bool negative, string runId, string logPath, string launchMarker)
+    private (int Pid, long StartTicks) StartRunnerProcess(string scriptPath, string saveId, int maxAttempts, bool negative, string runId, string logPath, string launchMarker, string? fingerprint)
     {
         static string PsQuote(string s) => "'" + s.Replace("'", "''") + "'";
         var sb = new StringBuilder();
@@ -583,6 +664,7 @@ public sealed class ToolkitEngine
           .Append(" -SaveId ").Append(PsQuote(saveId))
           .Append(" -MaxAttempts ").Append(maxAttempts)
           .Append(" -ScenarioId ").Append(PsQuote(runId));
+        if (fingerprint is not null) sb.Append(" -Fingerprint ").Append(PsQuote(fingerprint));
         if (negative)
             sb.Append(" -Negative");
         sb.Append(" *> ").Append(PsQuote(logPath));
@@ -648,7 +730,8 @@ public sealed class ToolkitEngine
         if (maxAttempt == 0) return (0, null);
         string latest = PathGuard.ResolveInside(dir, $"attempt-{maxAttempt}");
         string? phase = null;
-        if (File.Exists(Path.Combine(latest, "reload.key"))) phase = "reload";
+        if (File.Exists(Path.Combine(latest, "recipe.key"))) phase = "recipe";
+        else if (File.Exists(Path.Combine(latest, "reload.key"))) phase = "reload";
         else if (File.Exists(Path.Combine(latest, "grant.key"))) phase = "grant";
         else if (File.Exists(Path.Combine(latest, "control.key"))) phase = "control";
         else if (File.Exists(Path.Combine(latest, "build.log"))) phase = "build";
@@ -700,7 +783,7 @@ public sealed class ToolkitEngine
         }
     }
 
-    private static object? ReadSaveHeaderSummary(string path, string id)
+    internal static object? ReadSaveHeaderSummary(string path, string id, bool mainCampaignOnly = false)
     {
         try
         {
@@ -718,6 +801,21 @@ public sealed class ToolkitEngine
             if (h.ValueKind != JsonValueKind.Object || GetJsonString(h, "Type") != "Manual" ||
                 GetJsonInt(h, "CompatibilityVersion") != 2 || string.IsNullOrEmpty(GetJsonString(h, "GameId")) ||
                 string.IsNullOrEmpty(GetJsonString(h, "Area"))) return null;
+            if (mainCampaignOnly)
+            {
+                if (GetJsonString(h, "Campaign") != "fd2e11ebb8a14d6599450fc27f03486a")
+                    throw new ToolkitErrorException("wrong_campaign", "Recipe v1 requires the WotR main campaign.");
+                foreach (var member in new[] { "header.json", "player.json", "party.json" })
+                    if (zip.Entries.Count(e => e.FullName == member) != 1 || zip.GetEntry(member)!.Length is <= 0 or > 134217728)
+                        return null;
+                using var player = zip.GetEntry("player.json")!.Open();
+                using var data = JsonDocument.Parse(player, new JsonDocumentOptions { MaxDepth = 512 });
+                var root = data.RootElement;
+                if (root.ValueKind != JsonValueKind.Object || string.IsNullOrWhiteSpace(GetJsonString(root, "m_MainCharacter")) ||
+                    !root.TryGetProperty("PartyCharacters", out var party) || party.ValueKind != JsonValueKind.Array || party.GetArrayLength() == 0 ||
+                    !root.TryGetProperty("Money", out var money) || money.ValueKind != JsonValueKind.Number || !money.TryGetInt64(out _))
+                    return null;
+            }
             return new
             {
                 id,

@@ -17,6 +17,7 @@ namespace PathfinderToolkit;
 internal static partial class SaveProfile
 {
     private static string root, expected, fault, output;
+    private static string outputSuffix="_PFKITRESULT.zks";
     private static bool loading, requested, callback;
     private static volatile bool written;
     private static SaveInfo permit;
@@ -131,7 +132,7 @@ internal static partial class SaveProfile
     {
         CheckDirectory();
         if (!requested || Path.GetDirectoryName(___m_FolderName)!=root ||
-            !Path.GetFileName(___m_FolderName).EndsWith("_PFKITRESULT.zks",StringComparison.Ordinal))
+            !Path.GetFileName(___m_FolderName).EndsWith(outputSuffix,StringComparison.Ordinal))
             throw new IOException("Not the new toolkit slot");
         output=___m_FolderName;
     }
@@ -139,7 +140,9 @@ internal static partial class SaveProfile
     private static bool OnlyNewSlot(SaveInfo saveInfo,ref IEnumerator<object> __result)
     {
         if (permit!=null && ReferenceEquals(permit,saveInfo) && !saveInfo.IsActuallySaved &&
-            saveInfo.Type==SaveInfo.SaveType.Manual && saveInfo.Name=="PFKITRESULT")
+            saveInfo.Type==SaveInfo.SaveType.Manual &&
+            (saveInfo.Name=="PFKITRESULT" && outputSuffix=="_PFKITRESULT.zks" ||
+             saveInfo.Name=="PFKITRESULT 1" && outputSuffix=="_PFKITRESULT_1.zks"))
         {
             permit=null;
             return true;
@@ -205,6 +208,12 @@ internal static partial class SaveProfile
         {r.state="blocked";r.reason="save_unavailable";return true;}
         VerifyInput();
         permit=manager.CreateNewSave("PFKITRESULT");
+#if !KINGMAKER
+        // The isolated input can itself be named PFKITRESULT. The game then adds a numeric suffix.
+        if (permit.Name=="PFKITRESULT 1") outputSuffix="_PFKITRESULT_1.zks";
+        else if (permit.Name!="PFKITRESULT")
+        {r.state="blocked";r.reason="unexpected_save_name";permit=null;return true;}
+#endif
         requested=true;
 #if !KINGMAKER
         if (!TokenProbe.Enabled && !StoryProbe.Enabled) player.GainMoney(1);

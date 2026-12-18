@@ -8,6 +8,18 @@ using PathfinderToolkit;
 [DllImport("kernel32.dll", SetLastError = true)]
 static extern bool GetNamedPipeClientProcessId(SafePipeHandle pipe, out uint pid);
 
+if (args is ["search" or "companion" or "save-diff", ..])
+{
+    string script = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../Metadata",
+        args[0] switch { "search" => "discovery.py", "save-diff" => "save_story.py", _ => "companion.py" }));
+    var start = new ProcessStartInfo("py.exe") { UseShellExecute = false };
+    foreach (string arg in new[] { "-3.13", "-E", "-s", "-B", "-X", "utf8", script }.Concat(args.Skip(1)))
+        start.ArgumentList.Add(arg);
+    using var worker = Process.Start(start)!;
+    worker.WaitForExit();
+    return worker.ExitCode;
+}
+
 if (args is ["test"])
 {
     var sample = JsonSerializer.Deserialize<Wire>("""{"version":1,"id":"a","pid":42,"hash":"abcd","state":"loading"}""");

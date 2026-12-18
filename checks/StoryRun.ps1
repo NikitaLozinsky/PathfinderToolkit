@@ -148,7 +148,7 @@ function Invoke-StorySession([string]$Label, [string]$InputSaveId, [scriptblock]
             if ($sv.state -eq 'blocked') { $startedWrite = $false; throw "Save refused: $($sv.reason)" }
             $saved = Wait-StoryState saved
             $startedWrite = $false
-            if ($saved.output -notmatch '^Manual_\d+_PFKITRESULT\.zks$') { throw "Unexpected save output $($saved.output)" }
+            if ($saved.output -cnotmatch '^Manual_\d+_PFKITRESULT(?:_1)?\.zks$') { throw "Unexpected save output $($saved.output)" }
             if ((Get-FileHash "$profile/Manual_1_PFKIT.zks").Hash -cne $InputSaveId) { throw 'Source copy mutated' }
             $imported = Import-TestCopy (Join-Path $profile $saved.output)
             if ($imported.money -ne $baseInfo.Money) { throw "Unexpected money change in story mode: $($imported.money) vs $($baseInfo.Money)" }

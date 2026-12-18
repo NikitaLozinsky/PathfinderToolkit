@@ -27,8 +27,21 @@ public sealed class McpServer
         _output = output;
     }
 
+    private readonly Dictionary<string, (Task task, CancellationTokenSource stop)> _pending = new();
+    private bool _streaming;
+
+    private void Send(string reply)
+    {
+        lock (_output)
+        {
+            _output.WriteLine(reply);
+            _output.Flush();
+        }
+    }
+
     public int Run()
     {
+        _streaming = true;
         string? line;
         while ((line = _input.ReadLine()) is not null)
         {
@@ -37,10 +50,13 @@ public sealed class McpServer
 
             string? reply = HandleLine(line);
             if (reply is not null)
-            {
-                _output.WriteLine(reply);
-                _output.Flush();
-            }
+                Send(reply);
+        }
+        foreach (var job in _pending.Values) job.stop.Cancel();
+        foreach (var job in _pending.Values)
+        {
+            job.task.GetAwaiter().GetResult();
+            job.stop.Dispose();
         }
         return 0;
     }
@@ -75,6 +91,31 @@ public sealed class McpServer
             string method = methodEl.GetString()!;
             JsonElement? @params = root.TryGetProperty("params", out var pEl) ? pEl : null;
 
+            if (_streaming && @params is { ValueKind: JsonValueKind.Object } body)
+            {
+                foreach (var key in _pending.Keys.Where(k => _pending[k].task.IsCompleted).ToArray())
+                {
+                    _pending[key].stop.Dispose();
+                    _pending.Remove(key);
+                }
+                if (!hasId && methodEl.ValueEquals("notifications/cancelled") &&
+                    body.TryGetProperty("requestId", out var request) && _pending.TryGetValue(request.GetRawText(), out var job))
+                    job.stop.Cancel();
+                if (hasId && methodEl.ValueEquals("tools/call") && body.TryGetProperty("name", out var tool) &&
+                    tool.ValueKind == JsonValueKind.String && tool.ValueEquals("pfkit_search"))
+                {
+                    string key = idEl.GetRawText();
+                    if (_pending.Count >= 8 || _pending.ContainsKey(key))
+                        return SerializeError(id, -32000, "Search busy or duplicate request.");
+                    var stop = new CancellationTokenSource();
+                    var copy = body.Clone();
+                    _pending[key] = (Task.Run(() => {
+                        string response = HandleToolsCall(id, copy, stop.Token);
+                        if (!stop.IsCancellationRequested) Send(response);
+                    }), stop);
+                    return null;
+                }
+            }
             // Notifications do not receive responses.
             if (!hasId)
                 return null;
@@ -116,7 +157,7 @@ public sealed class McpServer
         });
     }
 
-    private string HandleToolsCall(JsonElement? id, JsonElement? @params)
+    private string HandleToolsCall(JsonElement? id, JsonElement? @params, CancellationToken token = default)
     {
         if (@params is not { ValueKind: JsonValueKind.Object } p ||
             !p.TryGetProperty("name", out var nameEl) || nameEl.ValueKind != JsonValueKind.String)
@@ -126,7 +167,7 @@ public sealed class McpServer
 
         string name = nameEl.GetString()!;
         JsonElement? args = p.TryGetProperty("arguments", out var argsEl) ? argsEl : null;
-        ToolResult result = _engine.Invoke(name, args);
+        ToolResult result = _engine.Invoke(name, args, token);
         string text = JsonSerializer.Serialize(result, ToolkitEngine.JsonOptions);
 
         return SerializeResult(id, new
@@ -139,6 +180,23 @@ public sealed class McpServer
 
     public static object[] BuildToolDefinitions() =>
     [
+        new
+        {
+            name = "pfkit_search",
+            description = "Read local Pathfinder indexes by exact text, GUID, class or signature. Limit per source.",
+            annotations = new { readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false },
+            inputSchema = new
+            {
+                type = "object", additionalProperties = false, required = new[] { "game", "query" },
+                properties = new
+                {
+                    game = new { type = "string", @enum = new[] { "KM", "WOTR" } },
+                    source = new { type = "string", @enum = ToolkitEngine.Sources },
+                    query = new { type = "string", minLength = 1, maxLength = 256 },
+                    limit = new { type = "integer", minimum = 1, maximum = 20 }
+                }
+            }
+        },
         new
         {
             name = "pfkit_status",
@@ -157,7 +215,7 @@ public sealed class McpServer
         new
         {
             name = "pfkit_list",
-            description = "List scenarios and local test copies. Use only saves with status indexed and select by id, never by position.",
+            description = "List scenarios, read-only recipes with required parameters and limits, and local test copies. Use only indexed saves by id.",
             annotations = new { readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false },
             inputSchema = new
             {
@@ -173,19 +231,28 @@ public sealed class McpServer
         new
         {
             name = "pfkit_run",
-            description = "Build and temporarily deploy the test mod, launch WotR via Steam and test a local save copy. Returns runId. Supply a unique requestKey and reuse it on reconnect. Only one run at a time.",
+            description = "Run token or a verified read-only WotR recipe. Use preview with recipe to validate without starting WotR. Returns runId. Supply a unique requestKey and reuse it on reconnect. Only one run at a time.",
             annotations = new { readOnlyHint = false, destructiveHint = false, idempotentHint = false, openWorldHint = false },
             inputSchema = new
             {
                 type = "object",
                 additionalProperties = false,
                 required = new[] { "scenario", "saveId" },
+                @if = new { properties = new { scenario = new { @const = "recipe" } } },
+                then = new { required = new[] { "recipeId", "version", "revision", "values", "timeoutSeconds" }, properties = new { negative = false } },
+                @else = new { properties = new { recipeId = false, version = false, revision = false, values = false, timeoutSeconds = false, preview = false } },
                 properties = new
                 {
-                    scenario = new { type = "string", @enum = new[] { "token" }, description = "Known scenario ID (currently 'token')." },
+                    scenario = new { type = "string", @enum = new[] { "token", "recipe" } },
+                    recipeId = new { type = "string", description = "Local id from pfkit_list.recipes." },
+                    version = new { type = "integer", @const = 1 },
+                    revision = new { type = "string", pattern = "^[A-F0-9]{64}$" },
+                    values = new { type = "object", description = "Exact expected values keyed by step equals." },
+                    timeoutSeconds = new { type = "integer", minimum = 1, maximum = RecipeCatalog.MaxTimeout },
+                    preview = new { type = "boolean", description = "Recipe only. No runId or requestKey reservation." },
                     saveId = new { type = "string", pattern = "^[A-F0-9]{64}$", description = "SHA256 ID of a verified .zks copy in artifacts/saves." },
                     maxAttempts = new { type = "integer", minimum = 1, maximum = 2, @default = 1, description = "Maximum attempts for transient infrastructure failures." },
-                    negative = new { type = "boolean", @default = false, description = "Run negative assertion scenario (expect 2, get 1)." },
+                    negative = new { type = "boolean", description = "Token only. Run negative assertion scenario (expect 2, get 1)." },
                     requestKey = new { type = "string", pattern = "^[a-zA-Z0-9._-]{1,64}$", description = "Optional idempotency key bound to request parameters." },
                     owner = new { type = "string", pattern = "^[a-zA-Z0-9._-]{1,64}$", description = "Optional client owner identifier used to guard cancellation." }
                 }

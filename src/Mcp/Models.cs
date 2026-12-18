@@ -8,6 +8,7 @@ public sealed class RunRecord
 {
     public string runId { get; set; } = "";
     public string scenario { get; set; } = "";
+    public string? recipeHash { get; set; }
     public string saveId { get; set; } = "";
     public int maxAttempts { get; set; } = 1;
     public bool negative { get; set; }

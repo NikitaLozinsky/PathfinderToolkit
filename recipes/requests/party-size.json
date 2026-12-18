@@ -1,0 +1,10 @@
+{
+  "recipeId": "party-size",
+  "version": 1,
+  "revision": "175C5785282518836FB0907242DDF7D3B2330923749EF8B3FF0D07358A9D0E51",
+  "saveId": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+  "timeoutSeconds": 240,
+  "values": {
+    "count": 6
+  }
+}
