@@ -1,57 +1,83 @@
-# Pathfinder Toolkit
+<a name="top"></a>
+<h1 align="center">Pathfinder Toolkit</h1>
 
 <p align="center">
   <img src="media/token-icon-preview.png" alt="Explorer's Token — model and icon previews" width="250">
 </p>
 
-<p align="center"><b>Моддинг, проверка и исследование Pathfinder на локальных данных</b><br>
-<b>Wrath of the Righteous · Kingmaker</b></p>
+<p align="center">
+  <b>Modding, game data research and automated testing</b><br>
+  <b>Моддинг, исследование игровых данных и автоматизация тестирования</b><br>
+  <i>Wrath of the Righteous · Kingmaker</i>
+</p>
 
 <p align="center">
-  <a href="#русский">Русский</a> · <a href="#english">English</a> ·
-  <a href="#архитектура--architecture">Архитектура / Architecture</a> ·
-  <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/tree/dev">Development</a>
+  <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/tree/v0.8.0"><img src="https://img.shields.io/badge/Release-v0.8.0-C69A54?style=flat-square" alt="Release v0.8.0"></a>
+  <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/stargazers"><img src="https://img.shields.io/github/stars/NikitaLozinsky/PathfinderToolkit?style=flat-square&color=C69A54" alt="GitHub stars"></a>
+  <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/issues"><img src="https://img.shields.io/github/issues/NikitaLozinsky/PathfinderToolkit?style=flat-square" alt="GitHub issues"></a>
+  <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/tree/dev"><img src="https://img.shields.io/badge/Development-dev-3F826B?style=flat-square" alt="Development branch"></a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Windows-0078D4?style=flat-square&logo=windows&logoColor=white" alt="Windows">
+  <img src="https://img.shields.io/badge/C%23%20%2F%20.NET-512BD4?style=flat-square&logo=dotnet&logoColor=white" alt="C# and .NET">
+  <img src="https://img.shields.io/badge/PowerShell-5391FE?style=flat-square&logo=powershell&logoColor=white" alt="PowerShell">
+  <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js">
+  <img src="https://img.shields.io/badge/SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite">
+  <img src="https://img.shields.io/badge/Unity-222222?style=flat-square&logo=unity&logoColor=white" alt="Unity">
+  <img src="https://img.shields.io/badge/Blender-E87D0D?style=flat-square&logo=blender&logoColor=white" alt="Blender">
+  <img src="https://img.shields.io/badge/MCP-6750A4?style=flat-square" alt="Model Context Protocol">
+  <img src="https://img.shields.io/badge/UMM%20%2F%20Harmony-704827?style=flat-square" alt="Unity Mod Manager and Harmony">
+</p>
+
+<p align="center">
+  <a href="#english"><b>English</b></a> ·
+  <a href="#русский"><b>Русский</b></a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#архитектура">Архитектура</a> ·
+  <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/tree/dev">Development / Разработка</a>
 </p>
 
 ---
 
-## Русский
+## English
 
-**Pathfinder Toolkit** — набор инструментов для разработчиков модов, игроков и ИИ-агентов, работающих с играми Owlcat. Он объединяет локальный поиск по игровым данным, анализ сохранений и сюжетных условий, визуальные инструменты и воспроизводимые проверки в запущенной игре.
+**Pathfinder Toolkit** is a set of tools for mod developers, players and AI agents working with Owlcat's games. It combines local game-data search, save and story-condition analysis, visual tools and repeatable checks inside the running game.
 
-Проект рассчитан на Windows и собственные легально установленные игры. Все игровые данные обрабатываются локально.
+The toolkit is designed for Windows and your own legally installed games. All game data is processed locally.
 
-### Возможности
+### Features
 
-| Область | Что уже доступно |
+| Area | Available functionality |
 | --- | --- |
-| Автоматизация WotR | JSON-рецепты проверки партии, героя, области и денег. Предварительная проверка, сравнение ожидаемого и фактического состояния, отчёт по шагам, отмена и восстановление. |
-| Проверка модификаций | Сборка PathfinderToken, сверка MVID, проверка выдачи и отсутствия дублей, локализации RU/EN, иконки и сохранности предмета после холодной загрузки. |
-| Локальный MCP | Поиск, просмотр плана, запуск, состояние, ожидание, отмена и отчёт. CLI и MCP используют один исполнитель. Повтор requestKey после переподключения возвращает существующий прогон. |
-| Поиск игровых данных | Поиск по локализации, блюпринтам, C# и сигнатурам DLL, сюжетным связям и индексам модов обеих игр. Источники и версии разделены по игре. |
-| Справочник спутников | Локальный HTML и JSON, задания, диалоги, условия реплик, сюжетные ветки, 16 романтических маршрутов и отдельные встречи. |
-| Анализ сохранений | Чтение .zks, сопоставление двух копий, отображение известных состояний романа и условий. Отсутствующие доказательства отмечаются явно. |
-| Сюжетные тесты WotR | Поиск диалоговых условий, подбор копии сохранения, проверка рецепта и сравнение результатов веток. |
-| Kingmaker | Отдельный адаптер Bridge. Проверено завершение цели пролога в изолированном профиле с последующей холодной загрузкой. |
-| Ассеты WotR | Генерация модели, текстуры и иконки в Blender, сборка OMM-пакета в Unity, проверка материалов и модели в игре. |
+| WotR automation | JSON recipes to check the party, protagonist, area and money. Preflight validation, comparison of expected and actual state, step-by-step reports, cancellation and restoration. |
+| Mod verification | Build PathfinderToken, verify the loaded module's MVID, check item grants and duplicate prevention, Russian and English localization, icon display and item persistence after a cold reload. |
+| Local MCP | Search, plan preview, execution, status, wait, cancellation and reporting. CLI and MCP share the same runner. Reusing the requestKey after reconnecting returns the existing run. |
+| Game-data search | Search localization, blueprints, C# and DLL signatures, story relationships and mod indexes for both games. Sources and versions are kept separate for each game. |
+| Companion guide | Local HTML and JSON, quests, dialogues, dialogue conditions, story branches, 16 romance routes and additional encounters. |
+| Save analysis | Read .zks archives, compare two copies and display known romance states and conditions. Missing evidence is explicitly marked. |
+| WotR story tests | Find dialogue conditions, select a suitable save copy, validate a recipe and compare branch outcomes. |
+| Kingmaker | Dedicated Bridge adapter. A prologue objective has been completed and verified in an isolated profile, including a cold reload. |
+| WotR assets | Generate a model, texture and icon in Blender, build an OMM package in Unity, and check materials and the model in the game. |
 
-### Летопись спутников
+### Companion chronicle
 
-![Летопись спутников — экран выбора персонажа с поиском и фильтрами](media/companion-catalog.png)
+![Companion chronicle — character selection, search and filters](media/companion-catalog.png)
 
-Справочник формируется из локальных игровых источников. Можно открыть одного спутника, пройти по сюжетным связям или загрузить один либо два архива сохранения. Условия оцениваются по доступным данным; отсутствие записи не доказывает, что игрок пропустил конкретную реплику. Диагностика всех ошибок и способов восстановления романов остаётся отдельной задачей.
+The guide is generated from local game sources. You can open a companion's dossier, follow story relationships, or load one or two save archives. Conditions are evaluated against the available evidence. The absence of a record does not prove that a player missed a specific dialogue response. Comprehensive romance failure and recovery diagnostics remain a separate planned task.
 
-### От ассета до проверки в игре
+### From asset creation to in-game verification
 
-| Модель и материал | Проверка иконки |
+| Model and material | Icon verification |
 | :---: | :---: |
-| ![Рендер жетона](media/explorer-token.png) | ![Иконка на двух фонах и в разных размерах](media/token-icon-preview.png) |
+| ![Token render](media/explorer-token.png) | ![Icon against two backgrounds at different sizes](media/token-icon-preview.png) |
 
-Explorer's Token — собственный тестовый предмет проекта. Он позволяет проверить полный цикл от сборки мода до сохранения предмета и его повторной загрузки. Иллюстрации показывают подготовленные ассеты, снимок справочника показывает интерфейс. Портреты на снимке принадлежат соответствующим играм Owlcat Games.
+Explorer's Token is the project's own test item. It exercises the entire workflow from building a mod to saving the item and reloading it. The illustrations show the prepared assets, and the guide screenshot shows the interface. The portraits in the screenshot belong to the respective Owlcat Games titles.
 
-## Архитектура / Architecture
+### Architecture
 
-Два основных контура используют общий клиентский интерфейс. Первый исследует данные без запуска игры. Второй управляет изолированным игровым сеансом.
+The two main workflows share a client interface. One explores data without launching the game. The other manages an isolated game session.
 
 ```mermaid
 flowchart TB
@@ -86,7 +112,7 @@ flowchart TB
     class ENGINE,PLAN,RUN,BRIDGE,WOTR,KM_RUN,KM_BRIDGE,KM,REPORT live
 ```
 
-### Жизненный цикл автоматизированной проверки / Test lifecycle
+### Automated test lifecycle
 
 ```mermaid
 flowchart LR
@@ -109,11 +135,191 @@ flowchart LR
     class G,H fail
 ```
 
+A v1 recipe reads the WotR game state and compares it against predefined expectations. Separate Token and story-test scenarios allow strictly limited game actions on a copy. Completion and cleanup checks are recorded independently.
+
+### Quick start
+
+#### Requirements
+
+- Windows, PowerShell 7.5+, .NET SDK 10 (the .slnx file), .NET 8 runtime and .NET Framework 4.8 reference assemblies.
+- Steam, Unity Mod Manager and the target game installed for live checks.
+- Set the environment variables `WOTR_PATH` and `KM_PATH` for a full build. To target one game, build Client and the corresponding Bridge project separately.
+- Searching the full set of game data requires local dumps, decompiled sources and SQLite indexes. The workflow uses Python 3.13 and local exporters, and comparing saves requires Node.js 24. See the [source map](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/INDEXES.md).
+- Asset generation requires Blender and the Owlcat Modification Template with Unity 2019.4.26f1.
+
+```powershell
+dotnet build PathfinderToolkit.slnx -c Release
+dotnet src/Client/bin/Release/net8.0-windows/Client.dll test
+dotnet src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll test
+```
+
+#### 1. Search and companion guide
+
+After preparing the local indexes, run the following commands.
+
+```powershell
+$client = 'src/Client/bin/Release/net8.0-windows/Client.dll'
+dotnet $client search WOTR RuleAttackRoll --text
+dotnet $client search KM 'Amiri'
+dotnet $client companion WOTR --all
+dotnet $client companion KM --all
+```
+
+Open `artifacts/companions/index.html`. Portraits can be extracted locally from the installed games using the helper command in the [guide](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMPANIONS.md). Index updates are performed separately.
+
+#### 2. Local MCP
+
+```powershell
+$dll = 'src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll'
+dotnet $dll --repo . cli pfkit_status '{}'
+dotnet $dll --repo . cli pfkit_list '{}'
+dotnet $dll --repo .
+```
+
+The final command starts the stdio server. The project configuration is in `.mcp.json`. To verify recipes, first import a manual WotR save copy, then add the JSON files from `recipes/examples/` to `artifacts/recipes/catalog/`. The [recipe guide](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/RECIPES.md) provides detailed preview and execution commands.
+
+#### 3. Full live Token test
+
+Close the game, leave Steam running and provide the path to a manual WotR save without the test item. The scenario launches the game three separate times, creates a new slot in an isolated profile and verifies it after loading.
+
+```powershell
+. ./checks/Saves.ps1
+$copy = Import-TestCopy (Read-Host 'Full path to a manual WotR .zks')
+./checks/RunToken.ps1 -SaveId $copy.id
+```
+
+Reports and the package are in `artifacts/scenario/`. If a run fails, check the status using `./checks/Bridge.ps1 status`, wait for any pending write to finish and execute `./checks/Bridge.ps1 restore` after closing the test game. For Kingmaker, append `-Adapter Kingmaker`.
+
+### Verification
+
+| Area | Status |
+| --- | --- |
+| WotR 2.7.0x | Live acceptance of recipes through CLI and MCP, an intentional assertion failure, reconnect, cancellation, Token and cold reload. |
+| Kingmaker 2.1.7b | In-game prologue test with a dedicated adapter. v1 recipes target WotR. |
+| Stage 08 (v0.8.0) | Seven successful acceptance cases, including the expected refusal and cancellation, across nine separate game processes. |
+| Isolation | Verification of original saves, the cloud manifest and protected files. Temporary test mods were removed on completion. |
+
+Automated combat actions and formulas, an advanced blueprint browser, complete romance diagnostics and systematic mod compatibility verification remain on the roadmap. Results depend on the game version and installed mod set. Back up your saves. Other mods may update their own caches, settings and logs during play.
+
+### Documentation and branches
+
+| Guide | Contents |
+| --- | --- |
+| [Recipes](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/RECIPES.md) | JSON recipes and acceptance |
+| [MCP](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) | Agent tools, schema, reconnect and cancellation |
+| [Discovery](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DISCOVERY.md) · [Indexes](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/INDEXES.md) | Local game-data lookup and snapshots |
+| [Companions](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMPANIONS.md) | Dossiers, romance and save comparison |
+| [Saves](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/SAVES.md) · [Story](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/STORY.md) | Isolated profiles and story conditions |
+| [Token](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/TOKEN.md) · [Assets](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/ASSETS.md) · [Kingmaker](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/KINGMAKER.md) | Game-specific workflows |
+
+- **master** — runnable source code, build configuration, operational scripts, recipe examples, and illustrated README.
+- **dev** — full development tree, including tests, [task cards](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md), [roadmap](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md), [verification log](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/LOG.md) and [architecture graph](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/graphify-out/GRAPH_REPORT.md).
+
+Local artifacts, generated game-data indices, dumps and saves are excluded from Git.
+
+[Back to top](#top) · [Русский](#русский)
+
+---
+
+## Русский
+
+**Pathfinder Toolkit** — набор инструментов для разработчиков модов, игроков и ИИ-агентов, работающих с играми Owlcat. Он объединяет локальный поиск по игровым данным, анализ сохранений и сюжетных условий, визуальные инструменты и воспроизводимые проверки в запущенной игре.
+
+Проект рассчитан на Windows и собственные легально установленные игры. Все игровые данные обрабатываются локально.
+
+### Возможности
+
+| Область | Что уже доступно |
+| --- | --- |
+| Автоматизация WotR | JSON-рецепты проверки партии, героя, области и денег. Предварительная проверка, сравнение ожидаемого и фактического состояния, отчёт по шагам, отмена и восстановление. |
+| Проверка модификаций | Сборка PathfinderToken, сверка MVID, проверка выдачи и отсутствия дублей, локализации RU/EN, иконки и сохранности предмета после холодной загрузки. |
+| Локальный MCP | Поиск, просмотр плана, запуск, состояние, ожидание, отмена и отчёт. CLI и MCP используют один исполнитель. Повтор requestKey после переподключения возвращает существующий прогон. |
+| Поиск игровых данных | Поиск по локализации, блюпринтам, C# и сигнатурам DLL, сюжетным связям и индексам модов обеих игр. Источники и версии разделены по игре. |
+| Справочник спутников | Локальный HTML и JSON, задания, диалоги, условия реплик, сюжетные ветки, 16 романтических маршрутов и отдельные встречи. |
+| Анализ сохранений | Чтение .zks, сопоставление двух копий, отображение известных состояний романа и условий. Отсутствующие доказательства отмечаются явно. |
+| Сюжетные тесты WotR | Поиск диалоговых условий, подбор копии сохранения, проверка рецепта и сравнение результатов веток. |
+| Kingmaker | Отдельный адаптер Bridge. Проверено завершение цели пролога в изолированном профиле с последующей холодной загрузкой. |
+| Ассеты WotR | Генерация модели, текстуры и иконки в Blender, сборка OMM-пакета в Unity, проверка материалов и модели в игре. |
+
+### Летопись спутников
+
+![Летопись спутников — экран выбора персонажа с поиском и фильтрами](media/companion-catalog.png)
+
+Справочник формируется из локальных игровых источников. Можно открыть одного спутника, пройти по сюжетным связям или загрузить один либо два архива сохранения. Условия оцениваются по доступным данным. Отсутствие записи не доказывает, что игрок пропустил конкретную реплику. Диагностика всех ошибок и способов восстановления романов остаётся отдельной задачей.
+
+### От ассета до проверки в игре
+
+| Модель и материал | Проверка иконки |
+| :---: | :---: |
+| ![Рендер жетона](media/explorer-token.png) | ![Иконка на двух фонах и в разных размерах](media/token-icon-preview.png) |
+
+Explorer's Token — собственный тестовый предмет проекта. Он позволяет проверить полный цикл от сборки мода до сохранения предмета и его повторной загрузки. Иллюстрации показывают подготовленные ассеты, снимок справочника показывает интерфейс. Портреты на снимке принадлежат соответствующим играм Owlcat Games.
+
+### Архитектура
+
+Два основных контура используют общий клиентский интерфейс. Первый исследует данные без запуска игры. Второй управляет изолированным игровым сеансом.
+
+```mermaid
+flowchart TB
+    U["Игрок / разработчик мода / ИИ-агент"] --> CLI["CLI · .NET"]
+    U --> MCP["MCP · JSON-RPC stdio"]
+    CLI --> SEARCH["Локальный поиск и анализ сюжета"]
+    MCP --> SEARCH
+    CLI --> ENGINE["Исполнитель Toolkit"]
+    MCP --> ENGINE
+    U --> KM_RUN["Сценарий Kingmaker"]
+    subgraph DATA["Данные без запуска игры"]
+        SEARCH --> INDEX["Metadata · индексы SQLite"]
+        INDEX --> SOURCES["Блюпринты · локализация · C# · DLL"]
+        SEARCH --> GUIDE["Справочник спутников · HTML / JSON"]
+        GUIDE --> SAVES["Локальное чтение сохранений ZKS"]
+    end
+    subgraph LIVE["Изолированная игровая автоматизация"]
+        ENGINE --> PLAN["Каталог рецептов · предварительная проверка"]
+        PLAN --> RUN["Исполнитель сценариев PowerShell"]
+        RUN --> BRIDGE["Bridge · UMM / Harmony"]
+        BRIDGE --> WOTR["Wrath of the Righteous"]
+        KM_RUN --> KM_BRIDGE["Kingmaker Bridge · UMM / Harmony"]
+        KM_BRIDGE --> KM["Kingmaker"]
+        RUN --> REPORT["Проверки · отчёты · восстановление"]
+        KM_RUN --> REPORT
+    end
+    classDef entry fill:#23434c,stroke:#73b1c4,color:#fff
+    classDef offline fill:#275343,stroke:#84bf9e,color:#fff
+    classDef live fill:#704827,stroke:#deb175,color:#fff
+    class U,CLI,MCP entry
+    class SEARCH,INDEX,SOURCES,GUIDE,SAVES offline
+    class ENGINE,PLAN,RUN,BRIDGE,WOTR,KM_RUN,KM_BRIDGE,KM,REPORT live
+```
+
+### Жизненный цикл автоматизированной проверки
+
+```mermaid
+flowchart LR
+    A["Импорт копии сохранения"] --> B["Проверка рецепта и SHA-256"]
+    B --> C["Запуск изолированного профиля"]
+    C --> D["Загрузка · чтение состояния"]
+    D --> E{"Проверки"}
+    E -->|Совпало| F["Пройдено"]
+    E -->|Расхождение| G["Ошибка сравнения"]
+    D -->|Отмена / сбой| H["Отменено / инфраструктурный сбой"]
+    F --> I["Выход из игры · восстановление"]
+    G --> I
+    H --> I
+    I --> J["Сверка оригиналов и отчёт"]
+    classDef normal fill:#23434c,stroke:#73b1c4,color:#fff
+    classDef pass fill:#275343,stroke:#84bf9e,color:#fff
+    classDef fail fill:#773b34,stroke:#e39c91,color:#fff
+    class A,B,C,D,E,I,J normal
+    class F pass
+    class G,H fail
+```
+
 Рецепт v1 читает состояние WotR и сравнивает его с заранее заданными ожиданиями. Отдельные сценарии Token и сюжетного теста разрешают строго ограниченные игровые действия на копии. Проверки завершения и очистки фиксируются независимо.
 
-## Быстрый старт / Quick start
+### Быстрый старт
 
-### Требования
+#### Требования
 
 - Windows, PowerShell 7.5+, .NET SDK 10 (файл .slnx), .NET 8 runtime, .NET Framework 4.8 reference assemblies.
 - Steam, Unity Mod Manager и установленная целевая игра для живых проверок.
@@ -127,7 +333,7 @@ dotnet src/Client/bin/Release/net8.0-windows/Client.dll test
 dotnet src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll test
 ```
 
-### 1. Поиск и справочник / Search and guide
+#### 1. Поиск и справочник
 
 После подготовки локальных индексов:
 
@@ -141,7 +347,7 @@ dotnet $client companion KM --all
 
 Откройте `artifacts/companions/index.html`. Портреты можно извлечь локально из установленных игр вспомогательной командой из [руководства](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMPANIONS.md). Обновление индексов выполняется отдельно.
 
-### 2. Локальный MCP / Local MCP
+#### 2. Локальный MCP
 
 ```powershell
 $dll = 'src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll'
@@ -152,7 +358,7 @@ dotnet $dll --repo .
 
 Последняя команда запускает stdio-сервер. Конфигурация для проекта находится в `.mcp.json`. Для проверки рецептов сначала импортируйте ручную копию WotR, затем добавьте JSON из `recipes/examples/` в `artifacts/recipes/catalog/`. Подробные команды предварительного просмотра и запуска доступны в [руководстве рецептов](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/RECIPES.md).
 
-### 3. Полный тест жетона / Live token test
+#### 3. Полный тест жетона
 
 Закройте игру, оставьте Steam запущенным и укажите путь к ручному сохранению WotR без тестового предмета. Сценарий выполняет три отдельных игровых запуска, создаёт новый слот в изолированном профиле и проверяет его после загрузки.
 
@@ -164,7 +370,7 @@ $copy = Import-TestCopy (Read-Host 'Full path to a manual WotR .zks')
 
 Отчёты и пакет находятся в `artifacts/scenario/`. При сбое проверьте статус с помощью `./checks/Bridge.ps1 status`, дождитесь завершения записи и после закрытия тестовой игры выполните `./checks/Bridge.ps1 restore`. Для Kingmaker добавьте `-Adapter Kingmaker`.
 
-## Проверено / Verification
+### Проверено
 
 | Область | Статус |
 | --- | --- |
@@ -175,30 +381,20 @@ $copy = Import-TestCopy (Read-Host 'Full path to a manual WotR .zks')
 
 Автоматические боевые действия и формулы, расширенный браузер блюпринтов, полная диагностика романов и системная проверка совместимости модов остаются в плане. Результаты зависят от версии игры и установленного набора модов. Делайте резервные копии. Другие моды могут обновлять свои кэши, настройки и журналы во время игры.
 
-## English
+### Документация и ветки
 
-**Pathfinder Toolkit** is a local modding and game-data toolkit for Owlcat's Pathfinder games. It combines searchable metadata, a companion and romance guide, read-only save analysis, and repeatable in-game checks. The CLI and Model Context Protocol (MCP) share the same execution engine.
-
-- **Offline tools:** search indexed blueprints, localization, source symbols, API signatures and mod references. Generate companion dossiers and compare save states.
-- **Live WotR automation:** preflight JSON recipes, inspect isolated copies, compare actual results with independent assertions, reconnect to the same run, cancel safely and verify cleanup.
-- **Token example:** build and load a UMM mod, verify identity, grant a single item, check language and icon evidence, save and cold-reload.
-- **Kingmaker:** separate game adapter with a verified prologue objective scenario.
-- **Asset workflow:** Blender-generated test assets, Unity OMM packaging and in-game model/material checks.
-
-The PowerShell commands above are shared across languages. The full metadata workflow depends on locally prepared game exports. The project does not distribute the games, their data dumps or personal saves. The companion-guide screenshot is an illustration of the interface. Playable combat automation and complete romance recovery diagnostics are planned features.
-
-## Документация и ветки / Documentation and branches
-
-| Документ / Guide | Содержание / Contents |
+| Руководство | Содержание |
 | --- | --- |
-| [Recipes](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/RECIPES.md) | JSON recipes and acceptance |
-| [MCP](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) | Agent tools, schema, reconnect and cancellation |
-| [Discovery](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DISCOVERY.md) · [Indexes](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/INDEXES.md) | Local game-data lookup and snapshots |
-| [Companions](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMPANIONS.md) | Dossiers, romance and save comparison |
-| [Saves](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/SAVES.md) · [Story](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/STORY.md) | Isolated profiles and story conditions |
-| [Token](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/TOKEN.md) · [Assets](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/ASSETS.md) · [Kingmaker](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/KINGMAKER.md) | Game-specific workflows |
+| [Рецепты](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/RECIPES.md) | JSON-рецепты и приёмка |
+| [MCP](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) | Инструменты агента, схема, переподключение и отмена |
+| [Поиск](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DISCOVERY.md) · [Индексы](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/INDEXES.md) | Локальный поиск по игровым данным и снимки индексов |
+| [Спутники](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMPANIONS.md) | Досье, романы и сопоставление сохранений |
+| [Сохранения](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/SAVES.md) · [Сюжет](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/STORY.md) | Изолированные профили и сюжетные условия |
+| [Жетон](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/TOKEN.md) · [Ассеты](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/ASSETS.md) · [Kingmaker](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/KINGMAKER.md) | Специализированные игровые сценарии |
 
 - **master** — исполняемый исходный код, конфигурация сборки, рабочие скрипты, примеры рецептов и README с иллюстрациями.
 - **dev** — полный набор разработки, включая тесты, [карточки](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md), [дорожную карту](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md), [журнал проверок](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/LOG.md) и [граф архитектуры](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/graphify-out/GRAPH_REPORT.md).
 
-Local artifacts, generated game-data indices, dumps and saves are excluded from Git.
+Локальные артефакты, сгенерированные индексы игровых данных, дампы и сохранения исключены из Git.
+
+[К началу](#top) · [English](#english)
