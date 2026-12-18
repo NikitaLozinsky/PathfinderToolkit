@@ -56,8 +56,8 @@ function New-MinimalSave([string]$Path,[string]$Name) {
     $zip=[IO.Compression.ZipFile]::Open($Path,'Create')
     try {
         foreach ($entry in @(
-            @('header.json',(@{Name=$Name;Type='Manual';GameId='g1';Area='area1';Campaign='camp1';GameSaveTime='1.00:00:00';CompatibilityVersion=2}|ConvertTo-Json -Compress)),
-            @('player.json','{"Money":100}'),
+            @('header.json',(@{Name=$Name;Type='Manual';GameId='g1';Area='area1';Campaign='fd2e11ebb8a14d6599450fc27f03486a';GameSaveTime='1.00:00:00';CompatibilityVersion=2}|ConvertTo-Json -Compress)),
+            @('player.json','{"Money":100,"m_MainCharacter":"hero-example","PartyCharacters":["hero-example"]}'),
             @('party.json','{}')
         )) {
             $e=$zip.CreateEntry($entry[0])
@@ -180,7 +180,7 @@ try {
     if ($ping.error) {throw 'Ping failed'}
     $tools=(Send-Mcp $client 'tools/list' @{}).result.tools
     $toolNames=@($tools | ForEach-Object { $_.name })
-    foreach ($expectedTool in 'pfkit_status','pfkit_list','pfkit_run','pfkit_wait','pfkit_cancel','pfkit_report') {
+    foreach ($expectedTool in 'pfkit_status','pfkit_list','pfkit_run','pfkit_wait','pfkit_cancel','pfkit_report','pfkit_search') {
         if ($expectedTool -notin $toolNames) {throw "Missing tool $expectedTool"}
     }
 
@@ -189,6 +189,64 @@ try {
     $cliList=Invoke-CliTool $test 'pfkit_list' @{limit=1;offset=0}
     if (!$mcpList.ok -or $mcpList.data.total -ne 3 -or $mcpList.data.count -ne 1 -or !$mcpList.data.hasMore -or $mcpList.data.nextOffset -ne 1) {throw 'Pagination failed'}
     if (($mcpList|ConvertTo-Json -Depth 12 -Compress) -cne ($cliList|ConvertTo-Json -Depth 12 -Compress)) {throw 'List CLI vs MCP mismatch'}
+
+    $catalog="$test/artifacts/recipes/catalog"
+    New-Item -ItemType Directory -Path $catalog|Out-Null
+    Copy-Item "$repo/recipes/examples/*.json" $catalog
+    @'
+param($SaveId,$ScenarioId,$MaxAttempts,$Fingerprint)
+$root="$(Split-Path $PSScriptRoot)/artifacts/scenario/$ScenarioId"
+$until=[datetime]::UtcNow.AddSeconds(20)
+while (!(Test-Path "$root/CANCEL") -and [datetime]::UtcNow -lt $until) {Start-Sleep -Milliseconds 100}
+$status=if(Test-Path "$root/CANCEL"){'cancelled'}else{'infrastructure_failed'}
+@{status=$status;fingerprint=$Fingerprint;source=$SaveId;attempts=@(@{status=$status;cleanup=$true})}|ConvertTo-Json -Depth 5|Set-Content "$root/index.tmp"
+[IO.File]::Move("$root/index.tmp","$root/index.json")
+'@ | Set-Content "$test/checks/RunRecipe.ps1"
+    $recipes=(Invoke-McpTool $client pfkit_list @{}).data.recipes
+    $party=$recipes | Where-Object id -eq 'party-size'
+    $hero=$recipes | Where-Object id -eq 'hero-area'
+    if($recipes.Count -ne 2 -or $party.parameters.count.type -ne 'integer' -or
+        $party.parameters.count.maximum -ne [int]::MaxValue -or $hero.parameters.hero.maxLength -ne 128 -or
+        $hero.timeoutSeconds.maximum -ne 600 -or !$hero.readOnly -or $hero.campaign -ne 'main'){
+        throw 'Missing recipe metadata or limits'
+    }
+    foreach($key in 'hero-area','party-size'){
+        $recipe=Get-Content "$repo/recipes/requests/$key.json" -Raw|ConvertFrom-Json -AsHashtable
+        $recipe.saveId=$saveA
+        $recipe.scenario='recipe'
+        $recipe.owner='alice'
+        $recipe.requestKey='recipe-replay'
+        $recipe.preview=$true
+        $pre=Invoke-McpTool $client pfkit_run $recipe
+        $cli=Invoke-CliTool $test pfkit_run $recipe
+        if(!$pre.ok -or $pre.data.runId -or !$pre.data.fingerprint -or $pre.data.fingerprint -cne $cli.data.fingerprint){throw "Recipe preview mismatch $key"}
+    }
+    foreach($field in 'maxAttempts','owner','requestKey','negative','script'){
+        $bad=$recipe.Clone()
+        $bad[$field]=3
+        if((Invoke-McpTool $client pfkit_run $bad).error.code -ne 'invalid_arguments'){throw "Invalid preview accepted: $field"}
+    }
+    $recipe.Remove('preview')
+    $accepted=Invoke-McpTool $client pfkit_run $recipe
+    if(!$accepted.ok -or $accepted.data.reused){throw "Recipe start failed: $($accepted.error.message)"}
+    $rid=$accepted.data.runId
+    $other=$recipe.Clone()
+    $other.requestKey='competitor'
+    if((Invoke-CliTool $test pfkit_run $other).error.code -ne 'busy'){throw 'Concurrent recipe accepted'}
+    Rename-Item "$catalog/party-size.json" 'disabled.off'
+    $same=Invoke-CliTool $test pfkit_run $recipe
+    if(!$same.data.reused -or $same.data.runId -cne $rid){throw 'Lost replay after catalogue change'}
+    $changes=@{revision='C'*64;recipeId='hero-area';version=2;saveId=$saveB;owner='bob';maxAttempts=2;timeoutSeconds=30;values=@{count=3}}
+    foreach($field in $changes.Keys){
+        $changed=$recipe.Clone()
+        $changed[$field]=$changes[$field]
+        if((Invoke-McpTool $client pfkit_run $changed).error.code -ne 'conflict'){throw "Recipe conflict missed: $field"}
+    }
+    $null=Invoke-McpTool $client pfkit_cancel @{runId=$rid;owner='alice'}
+    $finished=Invoke-CliTool $test pfkit_wait @{runId=$rid;timeoutSeconds=25}
+    $cancelled=Invoke-McpTool $client pfkit_report @{runId=$rid}
+    if($finished.data.status -ne 'cancelled' -or !$cancelled.data.cleanup){throw 'Recipe cancellation failed'}
+    'PASS recipe preview, CLI/MCP parity, changed catalog replay, conflicts, busy, cancellation'
 
     # Success parity: MCP vs CLI
     $mcpRun=Invoke-McpTool $client 'pfkit_run' @{scenario='token';saveId=$saveA;requestKey='ok-mcp-1';owner='alice'}
@@ -425,7 +483,7 @@ $tmpCfg = Join-Path $cfgTest 'mcp_config.json'
 $origHash = (Get-FileHash -LiteralPath $tmpCfg).Hash
 $installed = & "$PSScriptRoot/McpConfig.ps1" install -ConfigPath $tmpCfg -BackupDir "$cfgTest/backup"
 $parsedCfg = Get-Content -LiteralPath $tmpCfg -Raw | ConvertFrom-Json -AsHashtable
-if ($installed.protocolVersion -ne '2025-03-26' -or $installed.tools.Count -ne 6 -or
+if ($installed.protocolVersion -ne '2025-03-26' -or $installed.tools.Count -ne 7 -or
     !$parsedCfg.mcpServers.Contains('existing') -or !$parsedCfg.mcpServers.Contains('pathfinder-toolkit')) {
     throw 'McpConfig install/verify did not preserve existing entry or protocol check failed'
 }

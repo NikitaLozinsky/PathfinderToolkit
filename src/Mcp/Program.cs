@@ -30,6 +30,30 @@ if (positional.Count > 0 && positional[0] == "test")
     return SelfTest();
 }
 
+if (positional.Count > 0 && positional[0] == "recipes")
+{
+    try
+    {
+        var catalog = new RecipeCatalog(repo);
+        if (positional is ["recipes", "list"])
+        {
+            Console.WriteLine(JsonSerializer.Serialize(catalog.List().Values, ToolkitEngine.JsonOptions));
+            return 0;
+        }
+        if (positional is not (["recipes", "preview", _] or ["recipes", "verify", _, _]))
+            throw new ToolkitErrorException("invalid_arguments", "recipes list | preview JSON | verify JSON fingerprint");
+        using var request = JsonDocument.Parse(positional[2]);
+        var plan = positional.Count == 4 ? catalog.Verify(request.RootElement, positional[3]) : catalog.Preview(request.RootElement);
+        Console.WriteLine(JsonSerializer.Serialize(new { fingerprint = plan.Fingerprint(), plan }, ToolkitEngine.JsonOptions));
+        return 0;
+    }
+    catch (Exception ex) when (ex is ToolkitErrorException or JsonException or IOException or UnauthorizedAccessException)
+    {
+        string code = ex is ToolkitErrorException error ? error.Code : ex is JsonException ? "invalid_json" : "io_error";
+        Console.WriteLine(JsonSerializer.Serialize(new { code, message = ex.Message }));
+        return 1;
+    }
+}
 var engine = new ToolkitEngine(repo, pwsh);
 
 if (positional.Count > 0 && positional[0] == "cli")
@@ -98,8 +122,8 @@ static int SelfTest()
         using (var d = JsonDocument.Parse(listReply))
         {
             var tools = d.RootElement.GetProperty("result").GetProperty("tools");
-            if (tools.GetArrayLength() != 6)
-                throw new Exception($"Expected 6 tools, got {tools.GetArrayLength()}");
+            if (tools.GetArrayLength() != 7)
+                throw new Exception($"Expected 7 tools, got {tools.GetArrayLength()}");
         }
 
         // 2. Reject unknown arguments, unknown scenarios, invalid IDs, and path traversal

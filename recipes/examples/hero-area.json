@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "id": "hero-area",
+  "adapter": "WotR",
+  "steps": [
+    {
+      "id": "snapshot",
+      "op": "inspect"
+    },
+    {
+      "id": "check-hero",
+      "op": "assert",
+      "from": "snapshot",
+      "field": "heroId",
+      "equals": "hero"
+    },
+    {
+      "id": "check-location",
+      "op": "assert",
+      "from": "snapshot",
+      "field": "area",
+      "equals": "location"
+    }
+  ]
+}

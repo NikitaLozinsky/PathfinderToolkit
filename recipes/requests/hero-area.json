@@ -1,0 +1,11 @@
+{
+  "recipeId": "hero-area",
+  "version": 1,
+  "revision": "4DADF25395CEB1BB2EC4CE6A8831D43B39D0AA91E222A8D3237AD594E0F35012",
+  "saveId": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+  "timeoutSeconds": 240,
+  "values": {
+    "hero": "hero-example",
+    "location": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+}

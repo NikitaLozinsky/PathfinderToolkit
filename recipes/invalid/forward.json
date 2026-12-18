@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "party-size",
+  "adapter": "WotR",
+  "steps": [
+    {
+      "id": "check-count",
+      "op": "assert",
+      "from": "snapshot",
+      "field": "party.count",
+      "equals": "count"
+    },
+    {
+      "id": "snapshot",
+      "op": "inspect"
+    }
+  ]
+}

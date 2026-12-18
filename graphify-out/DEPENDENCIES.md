@@ -179,3 +179,196 @@ flowchart TD
     doc_tasks_07_2_1_md --> doc_tasks_07_1_2_md
     doc_tasks_07_2_2_md --> doc_tasks_07_2_1_md
 ```
+
+## [08. Конструктор тестовых сценариев](../stages/08-scenarios.md)
+
+```mermaid
+flowchart TD
+    doc_tasks_04_3_1_md["04.3.1 · Проверка интерфейса агента при сбоях<br/>Выполнена"]
+    style doc_tasks_04_3_1_md stroke-dasharray: 5 5
+    doc_tasks_05_1_3_md["05.1.3 · Проверяемый рецепт прохождения<br/>Выполнена"]
+    style doc_tasks_05_1_3_md stroke-dasharray: 5 5
+    doc_tasks_07_1_2_md["07.1.2 · Отдельный адаптер Kingmaker<br/>Выполнена"]
+    style doc_tasks_07_1_2_md stroke-dasharray: 5 5
+    doc_tasks_08_1_1_md["08.1.1 · Версия рецепта и два примера<br/>Выполнена"]
+    doc_tasks_08_1_2_md["08.1.2 · Каталог и предварительная проверка рецептов<br/>Выполнена"]
+    doc_tasks_08_2_1_md["08.2.1 · Выполнение рецепта из CLI на изолированной копии<br/>Выполнена"]
+    doc_tasks_08_2_2_md["08.2.2 · Запуск рецептов через существующий MCP<br/>Выполнена"]
+    doc_tasks_08_3_1_md["08.3.1 · Две живые проверки без изменения моста<br/>Выполнена"]
+    doc_tasks_08_1_1_md --> doc_tasks_05_1_3_md
+    doc_tasks_08_1_2_md --> doc_tasks_07_1_2_md
+    doc_tasks_08_1_2_md --> doc_tasks_08_1_1_md
+    doc_tasks_08_2_1_md --> doc_tasks_08_1_2_md
+    doc_tasks_08_2_2_md --> doc_tasks_04_3_1_md
+    doc_tasks_08_2_2_md --> doc_tasks_08_2_1_md
+    doc_tasks_08_3_1_md --> doc_tasks_08_2_2_md
+```
+
+## [09. Интерактивный браузер блюпринтов](../stages/09-blueprints.md)
+
+```mermaid
+flowchart TD
+    doc_tasks_04_3_1_md["04.3.1 · Проверка интерфейса агента при сбоях<br/>Выполнена"]
+    style doc_tasks_04_3_1_md stroke-dasharray: 5 5
+    doc_tasks_05_1_1_md["05.1.1 · Условия одной сцены компаньона<br/>Выполнена"]
+    style doc_tasks_05_1_1_md stroke-dasharray: 5 5
+    doc_tasks_09_1_1_md["09.1.1 · Карта форматов двух дампов<br/>Можно начинать"]
+    doc_tasks_09_1_2_md["09.1.2 · Индекс с указанием источника и полноты<br/>Ждёт зависимостей"]
+    doc_tasks_09_1_3_md["09.1.3 · Поиск и переходы по полям в обе стороны<br/>Ждёт зависимостей"]
+    doc_tasks_09_2_1_md["09.2.1 · Интерактивный просмотр без запуска игры<br/>Ждёт зависимостей"]
+    doc_tasks_09_2_2_md["09.2.2 · Чтение блюпринтов через MCP<br/>Ждёт зависимостей"]
+    doc_tasks_09_3_1_md["09.3.1 · Сверка браузера и агента на двух играх<br/>Ждёт зависимостей"]
+    doc_tasks_09_1_1_md --> doc_tasks_05_1_1_md
+    doc_tasks_09_1_2_md --> doc_tasks_09_1_1_md
+    doc_tasks_09_1_3_md --> doc_tasks_09_1_2_md
+    doc_tasks_09_2_1_md --> doc_tasks_09_1_3_md
+    doc_tasks_09_2_2_md --> doc_tasks_04_3_1_md
+    doc_tasks_09_2_2_md --> doc_tasks_09_1_3_md
+    doc_tasks_09_3_1_md --> doc_tasks_09_2_1_md
+    doc_tasks_09_3_1_md --> doc_tasks_09_2_2_md
+```
+
+## [10. Автоматические проверки боевых механик](../stages/10-combat.md)
+
+```mermaid
+flowchart TD
+    doc_tasks_03_1_3_md["03.1.3 · Подтверждение версии внутри игры<br/>Выполнена"]
+    style doc_tasks_03_1_3_md stroke-dasharray: 5 5
+    doc_tasks_07_1_2_md["07.1.2 · Отдельный адаптер Kingmaker<br/>Выполнена"]
+    style doc_tasks_07_1_2_md stroke-dasharray: 5 5
+    doc_tasks_08_2_1_md["08.2.1 · Выполнение рецепта из CLI на изолированной копии<br/>Выполнена"]
+    style doc_tasks_08_2_1_md stroke-dasharray: 5 5
+    doc_tasks_08_3_1_md["08.3.1 · Две живые проверки без изменения моста<br/>Выполнена"]
+    style doc_tasks_08_3_1_md stroke-dasharray: 5 5
+    doc_tasks_10_1_1_md["10.1.1 · Воспроизводимая сцена и правила проверки<br/>Можно начинать"]
+    doc_tasks_10_1_2_md["10.1.2 · Снимок участников и доступных способностей<br/>Ждёт зависимостей"]
+    doc_tasks_10_1_3_md["10.1.3 · Пассивная запись цепочки боевых событий<br/>Ждёт зависимостей"]
+    doc_tasks_10_2_1_md["10.2.1 · Одно штатное применение способности по рецепту<br/>Ждёт зависимостей"]
+    doc_tasks_10_2_2_md["10.2.2 · Проверка урона и расхода по независимой формуле<br/>Ждёт зависимостей"]
+    doc_tasks_10_2_3_md["10.2.3 · Бафф, итоговый бонус и граница уровня класса<br/>Ждёт зависимостей"]
+    doc_tasks_10_3_1_md["10.3.1 · Повторяемый боевой тест мода через MCP<br/>Ждёт зависимостей"]
+    doc_tasks_10_1_1_md --> doc_tasks_03_1_3_md
+    doc_tasks_10_1_2_md --> doc_tasks_07_1_2_md
+    doc_tasks_10_1_2_md --> doc_tasks_10_1_1_md
+    doc_tasks_10_1_3_md --> doc_tasks_10_1_2_md
+    doc_tasks_10_2_1_md --> doc_tasks_08_2_1_md
+    doc_tasks_10_2_1_md --> doc_tasks_10_1_3_md
+    doc_tasks_10_2_2_md --> doc_tasks_10_2_1_md
+    doc_tasks_10_2_3_md --> doc_tasks_10_2_1_md
+    doc_tasks_10_3_1_md --> doc_tasks_08_3_1_md
+    doc_tasks_10_3_1_md --> doc_tasks_10_2_2_md
+    doc_tasks_10_3_1_md --> doc_tasks_10_2_3_md
+```
+
+## [11. Доступ агентов к игровой базе](../stages/11-discovery.md)
+
+```mermaid
+flowchart TD
+    doc_tasks_04_2_1_md["04.2.1 · Подключение локального MCP<br/>Выполнена"]
+    style doc_tasks_04_2_1_md stroke-dasharray: 5 5
+    doc_tasks_11_1_1_md["11.1.1 · Карта локальных индексов обеих игр<br/>Выполнена"]
+    doc_tasks_11_1_2_md["11.1.2 · Проверка чтения метаданных .NET<br/>Выполнена"]
+    doc_tasks_11_1_3_md["11.1.3 · Индекс сигнатур игрового API<br/>Выполнена"]
+    doc_tasks_11_2_1_md["11.2.1 · Единый поиск по локальным источникам<br/>Выполнена"]
+    doc_tasks_11_2_2_md["11.2.2 · Поиск через действующий MCP Toolkit<br/>Выполнена"]
+    doc_tasks_11_2_3_md["11.2.3 · Обнаружение базы из проектов модов<br/>Выполнена"]
+    doc_tasks_11_3_1_md["11.3.1 · Обновление индексов после смены версии<br/>Выполнена"]
+    doc_tasks_11_1_3_md --> doc_tasks_11_1_2_md
+    doc_tasks_11_2_1_md --> doc_tasks_11_1_1_md
+    doc_tasks_11_2_1_md --> doc_tasks_11_1_3_md
+    doc_tasks_11_2_2_md --> doc_tasks_04_2_1_md
+    doc_tasks_11_2_2_md --> doc_tasks_11_2_1_md
+    doc_tasks_11_2_3_md --> doc_tasks_11_2_1_md
+    doc_tasks_11_3_1_md --> doc_tasks_11_1_1_md
+```
+
+## [12. Механики, персонажи и ресурсы](../stages/12-knowledge.md)
+
+```mermaid
+flowchart TD
+    doc_tasks_11_2_1_md["11.2.1 · Единый поиск по локальным источникам<br/>Выполнена"]
+    style doc_tasks_11_2_1_md stroke-dasharray: 5 5
+    doc_tasks_12_1_1_md["12.1.1 · Способности, заклинания и эффекты<br/>Можно начинать"]
+    doc_tasks_12_1_2_md["12.1.2 · Прогрессии персонажей и требования<br/>Можно начинать"]
+    doc_tasks_12_1_3_md["12.1.3 · Предметы, оружие и зачарования<br/>Можно начинать"]
+    doc_tasks_12_1_4_md["12.1.4 · Противники и выбор действий ИИ<br/>Можно начинать"]
+    doc_tasks_12_1_5_md["12.1.5 · Королевство и крестовый поход<br/>Можно начинать"]
+    doc_tasks_12_1_6_md["12.1.6 · Поиск по стратегическим событиям<br/>Ждёт зависимостей"]
+    doc_tasks_12_2_1_md["12.2.1 · Досье спутника и сюжетные развилки<br/>Выполнена"]
+    doc_tasks_12_2_2_md["12.2.2 · Карта источников Unity-ресурсов<br/>Можно начинать"]
+    doc_tasks_12_2_3_md["12.2.3 · Индекс ресурсов и обратные ссылки<br/>Ждёт зависимостей"]
+    doc_tasks_12_2_4_md["12.2.4 · Проверка досье и путеводитель по романам<br/>Выполнена"]
+    doc_tasks_12_2_5_md["12.2.5 · Оформление справочника в стиле Pathfinder<br/>Выполнена"]
+    doc_tasks_12_2_6_md["12.2.6 · Прогресс романов по сохранению<br/>Выполнена"]
+    doc_tasks_12_2_7_md["12.2.7 · Диагностика ошибок и восстановление романов в обеих играх<br/>Можно начинать"]
+    doc_tasks_12_3_1_md["12.3.1 · Сопоставление Kingmaker и WotR<br/>Можно начинать"]
+    doc_tasks_13_3_1_md["13.3.1 · Сравнение сюжетного состояния копий сохранений<br/>Выполнена"]
+    style doc_tasks_13_3_1_md stroke-dasharray: 5 5
+    doc_tasks_12_1_1_md --> doc_tasks_11_2_1_md
+    doc_tasks_12_1_2_md --> doc_tasks_11_2_1_md
+    doc_tasks_12_1_3_md --> doc_tasks_11_2_1_md
+    doc_tasks_12_1_4_md --> doc_tasks_11_2_1_md
+    doc_tasks_12_1_5_md --> doc_tasks_11_2_1_md
+    doc_tasks_12_1_6_md --> doc_tasks_12_1_5_md
+    doc_tasks_12_2_1_md --> doc_tasks_11_2_1_md
+    doc_tasks_12_2_3_md --> doc_tasks_11_2_1_md
+    doc_tasks_12_2_3_md --> doc_tasks_12_2_2_md
+    doc_tasks_12_2_4_md --> doc_tasks_12_2_1_md
+    doc_tasks_12_2_5_md --> doc_tasks_12_2_1_md
+    doc_tasks_12_2_6_md --> doc_tasks_12_2_4_md
+    doc_tasks_12_2_6_md --> doc_tasks_12_2_5_md
+    doc_tasks_12_2_7_md --> doc_tasks_12_2_6_md
+    doc_tasks_12_2_7_md --> doc_tasks_13_3_1_md
+    doc_tasks_12_3_1_md --> doc_tasks_11_2_1_md
+```
+
+## [13. Рецепты и диагностика модов](../stages/13-quality.md)
+
+```mermaid
+flowchart TD
+    doc_tasks_02_1_3_md["02.1.3 · Каталог копий .zks<br/>Выполнена"]
+    style doc_tasks_02_1_3_md stroke-dasharray: 5 5
+    doc_tasks_03_2_2_md["03.2.2 · Доказать, что тест замечает ошибку<br/>Выполнена"]
+    style doc_tasks_03_2_2_md stroke-dasharray: 5 5
+    doc_tasks_03_2_3_md["03.2.3 · Мод за один запрос<br/>Выполнена"]
+    style doc_tasks_03_2_3_md stroke-dasharray: 5 5
+    doc_tasks_07_2_1_md["07.2.1 · Независимые сохранения Kingmaker<br/>Выполнена"]
+    style doc_tasks_07_2_1_md stroke-dasharray: 5 5
+    doc_tasks_08_2_2_md["08.2.2 · Запуск рецептов через существующий MCP<br/>Выполнена"]
+    style doc_tasks_08_2_2_md stroke-dasharray: 5 5
+    doc_tasks_09_1_2_md["09.1.2 · Индекс с указанием источника и полноты<br/>Ждёт зависимостей"]
+    style doc_tasks_09_1_2_md stroke-dasharray: 5 5
+    doc_tasks_11_1_1_md["11.1.1 · Карта локальных индексов обеих игр<br/>Выполнена"]
+    style doc_tasks_11_1_1_md stroke-dasharray: 5 5
+    doc_tasks_11_1_3_md["11.1.3 · Индекс сигнатур игрового API<br/>Выполнена"]
+    style doc_tasks_11_1_3_md stroke-dasharray: 5 5
+    doc_tasks_11_2_1_md["11.2.1 · Единый поиск по локальным источникам<br/>Выполнена"]
+    style doc_tasks_11_2_1_md stroke-dasharray: 5 5
+    doc_tasks_11_3_1_md["11.3.1 · Обновление индексов после смены версии<br/>Выполнена"]
+    style doc_tasks_11_3_1_md stroke-dasharray: 5 5
+    doc_tasks_13_1_1_md["13.1.1 · Каталог проверяемых рецептов моддинга<br/>Можно начинать"]
+    doc_tasks_13_1_2_md["13.1.2 · Рецепты для классов, UI, ресурсов и сохранений<br/>Ждёт зависимостей"]
+    doc_tasks_13_2_1_md["13.2.1 · Статическая проверка мода и блюпринтов<br/>Ждёт зависимостей"]
+    doc_tasks_13_2_2_md["13.2.2 · Карта пересечений Harmony и патчей Owlcat<br/>Можно начинать"]
+    doc_tasks_13_2_3_md["13.2.3 · Диагностика исключений по логам<br/>Можно начинать"]
+    doc_tasks_13_3_1_md["13.3.1 · Сравнение сюжетного состояния копий сохранений<br/>Выполнена"]
+    doc_tasks_13_3_2_md["13.3.2 · Отчёт о последствиях обновления для модов<br/>Ждёт зависимостей"]
+    doc_tasks_13_3_3_md["13.3.3 · Единый прогон проверки модификации<br/>Ждёт зависимостей"]
+    doc_tasks_13_1_1_md --> doc_tasks_11_1_1_md
+    doc_tasks_13_1_2_md --> doc_tasks_13_1_1_md
+    doc_tasks_13_2_1_md --> doc_tasks_09_1_2_md
+    doc_tasks_13_2_1_md --> doc_tasks_11_1_3_md
+    doc_tasks_13_2_2_md --> doc_tasks_11_1_3_md
+    doc_tasks_13_2_3_md --> doc_tasks_03_2_2_md
+    doc_tasks_13_2_3_md --> doc_tasks_11_1_3_md
+    doc_tasks_13_3_1_md --> doc_tasks_02_1_3_md
+    doc_tasks_13_3_1_md --> doc_tasks_07_2_1_md
+    doc_tasks_13_3_1_md --> doc_tasks_11_2_1_md
+    doc_tasks_13_3_2_md --> doc_tasks_11_3_1_md
+    doc_tasks_13_3_2_md --> doc_tasks_13_2_1_md
+    doc_tasks_13_3_2_md --> doc_tasks_13_2_2_md
+    doc_tasks_13_3_3_md --> doc_tasks_03_2_3_md
+    doc_tasks_13_3_3_md --> doc_tasks_08_2_2_md
+    doc_tasks_13_3_3_md --> doc_tasks_13_2_1_md
+    doc_tasks_13_3_3_md --> doc_tasks_13_2_3_md
+```

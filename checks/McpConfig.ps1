@@ -48,7 +48,7 @@ function Test-McpEntry([string]$Path, [string]$Name) {
         $proc.StandardInput.Flush()
         $list = Send-Rpc 2 'tools/list' @{}
         $names = @($list.result.tools | ForEach-Object { $_.name })
-        foreach ($reqTool in 'pfkit_status','pfkit_list','pfkit_run','pfkit_wait','pfkit_cancel','pfkit_report') {
+        foreach ($reqTool in 'pfkit_status','pfkit_list','pfkit_run','pfkit_wait','pfkit_cancel','pfkit_report','pfkit_search') {
             if ($reqTool -notin $names) { throw "Missing discovered tool: $reqTool" }
         }
         $st = Send-Rpc 3 'tools/call' @{ name = 'pfkit_status'; arguments = @{} }

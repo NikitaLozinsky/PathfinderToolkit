@@ -31,7 +31,14 @@ foreach ($stage in $stages) {
         $status = $fields[0].Groups[1].Value
         if ($fields.Count -ne 1 -or $status -cnotin $labels.Keys) { throw "Missing, duplicate or invalid status $id" }
         $done = $status -eq 'Выполнена'
-        $cards[$id] = [pscustomobject]@{ Status=$status; Dependencies=$line; Done=$done; Needs=$refs; Name=$name; Path=$path; Body=$body }
+        $hint = ''
+        if (!$done) {
+            $model = [regex]::Matches($body,'(?m)^\*\*Рекомендуемая модель\*\* — ([a-z0-9.-]+)\r?$')
+            $effort = [regex]::Matches($body,'(?m)^\*\*Уровень рассуждения\*\* — ([a-z]+)\r?$')
+            if ($model.Count -ne 1 -or $effort.Count -ne 1) { throw "Missing or duplicate model or effort $id" }
+            $hint = "<br>$($model[0].Groups[1].Value) · $($effort[0].Groups[1].Value)"
+        }
+        $cards[$id] = [pscustomobject]@{ Status=$status; Dependencies=$line; Done=$done; Needs=$refs; Name=$name; Path=$path; Body=$body; Hint=$hint }
         if ($done) { $count++ }
     }
     "{0,-25} {1}/{2}" -f $stage.BaseName,$count,$items.Count
@@ -88,7 +95,7 @@ foreach ($stage in $stages) {
     $stageText = Get-Content $stage.FullName -Raw
     foreach ($id in $ids) {
         $card = $cards[$id]
-        $index += "| $id | [$($card.Name)]($id.md) | $($labels[$card.Status]) $($card.Status) | $($card.Dependencies) |"
+        $index += "| $id | [$($card.Name)]($id.md)$($card.Hint) | $($labels[$card.Status]) $($card.Status) | $($card.Dependencies) |"
         $mark = if ($card.Done) { 'x' } else { ' ' }
         $stageText = $stageText -replace ('(?m)^- \[[ x]\] ' + [regex]::Escape($id) + ' '),"- [$mark] $id "
     }
