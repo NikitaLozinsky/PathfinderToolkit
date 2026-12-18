@@ -9,7 +9,7 @@
 Состояние карточек и зависимости читаются из Markdown. Структура кода получена из AST Graphify. Архитектурные соответствия между этапами и реализацией помечены INFERRED. Файл checks/token.sculta представлен только ссылкой из Model.ps1. Для обновления запустите `./checks/Graph.ps1` в корне проекта после проверки статусов.
 
 ## Corpus Check
-- 241 files · ~119,342 words
+- 241 files · ~120,564 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: (none) 3, .props 1)
 
@@ -149,7 +149,7 @@ Nodes (21): SaveRanker, SaveSnapshot, Area, Campaign, Chapter, CompatibilityVers
 
 ### Community 10 - "checks/McpTests.ps1"
 Cohesion: 0.17
-Nodes (14): Send-Rpc(), Test-McpEntry(), Invoke-McpTool(), Send-Mcp(), Pathfinder Toolkit · Память проекта, Pathfinder Toolkit, WotR · протокол наблюдения v1, Досье спутника (+6 more)
+Nodes (13): Send-Rpc(), Test-McpEntry(), Invoke-McpTool(), Send-Mcp(), Pathfinder Toolkit · Память проекта, WotR · протокол наблюдения v1, Досье спутника, Проектные решения (+5 more)
 
 ### Community 11 - "src/Story/ConditionModels.cs"
 Cohesion: 0.08
