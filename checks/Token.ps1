@@ -49,7 +49,7 @@ if ($Action -eq 'build') {
         New-Item -ItemType Directory "$dir/src" | Out-Null
         $reference=if (Test-Path "$root/docs/TOKEN.md") {"$root/docs/TOKEN.md"} else {"$root/README.md"}
         Copy-Item $reference "$dir/TOKEN.md"
-        Copy-Item "$root/src/Token/*.cs","$root/src/Token/Token.csproj","$root/src/Token/Info.json" "$dir/src"
+        Copy-Item "$root/src/Token/*.cs","$root/src/Token/Token.csproj","$root/src/Token/Info.json","$root/src/Token/ValidateBlueprintIds.ps1","$root/src/Token/blueprint-ids*.json" "$dir/src"
         $stage = 'compile'
         dotnet build "$dir/src/Token.csproj" -c Release --nologo *> "$dir/build.log"
         if ($LASTEXITCODE) { throw (Get-Content "$dir/build.log" -Tail 20 | Out-String) }

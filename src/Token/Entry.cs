@@ -7,6 +7,7 @@ using Kingmaker.Localization;
 using Kingmaker.Localization.Shared;
 using Kingmaker.Modding;
 using Kingmaker.ResourceLinks;
+using PathfinderToolkit.Generated;
 using UnityEngine;
 using UnityModManagerNet;
 
@@ -68,7 +69,7 @@ public static class Entry
     {
         try
         {
-            var id = BlueprintGuid.Parse("94c78aad3d124516bd300efd60b86fb2");
+            var id = BlueprintGuid.Parse(BlueprintIds.Id_Token);
             var old = ResourcesLibrary.TryGetBlueprint(id);
             if (old != null)
             {
@@ -77,7 +78,7 @@ public static class Entry
             }
             var agate = ResourcesLibrary.TryGetBlueprint<BlueprintItem>("b1cae77a29e4503438dc200b6b8a007e");
             if (agate?.Icon == null) throw new InvalidOperationException("Missing Agate icon");
-            var item = new BlueprintItem { name = "PathfinderToken", AssetGuid = id };
+            var item = new BlueprintItem { name = BlueprintIds.Name_Token, AssetGuid = id };
             void Set(string field, object value) => AccessTools.Field(typeof(BlueprintItem), field).SetValue(item, value);
             Set("m_DisplayNameText", new LocalizedString { Key = NameKey });
             Set("m_DescriptionText", new LocalizedString { Key = DescriptionKey });

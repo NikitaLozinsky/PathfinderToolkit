@@ -31,13 +31,20 @@ if (args is ["test"])
         catch (InvalidOperationException e) when (e.Message == error) { continue; }
         throw new Exception("accepted invalid " + error);
     }
+    var partial = JsonSerializer.Deserialize<Wire>("""
+        {"partyIssues":["portraits_unavailable","slot:unit:0"],"roster":[{"equipment":[{},{"occupied":false}]}]}
+        """);
+    if (partial.portraits != null || partial.partyIssues.Length != 2 ||
+        partial.roster[0].equipment[0].occupied != null || partial.roster[0].equipment[1].occupied != false ||
+        Wire.KmCommands.Contains("party_state") || !Wire.WotrCommands.Contains("party_state"))
+        throw new Exception("invalid party snapshot contract");
     Console.WriteLine("PASS protocol session build");
     return 0;
 }
 if (args.Length < 4 || (args[0] != "cancel" && !Wire.WotrCommands.Contains(args[0]) && !Wire.KmCommands.Contains(args[0]))
     || !int.TryParse(args[1], out var pid) || !Guid.TryParseExact(args[2],"N",out _))
 {
-    Console.Error.WriteLine("status|dismiss|cancel|load|save|inspect|grant|inventory|filter|capture|dialog_open|dialog_state|dialog_select|dialog_close|asset_probe|quest_complete|auto_check PID SESSION SHA256 [timeoutMs] [arg]");
+    Console.Error.WriteLine("status|dismiss|cancel|load|save|inspect|grant|inventory|filter|capture|dialog_open|dialog_state|dialog_select|dialog_close|asset_probe|area_units|party_state|quest_complete|auto_check PID SESSION SHA256 [timeoutMs] [arg]");
     return 2;
 }
 int Fail(string state, string reason)

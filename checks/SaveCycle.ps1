@@ -1,10 +1,17 @@
-param([Parameter(Mandatory)][string]$SaveId, [switch]$ReadOnly,
+param([Parameter(Mandatory)][string]$SaveId, [switch]$ReadOnly, [switch]$AreaUnits,
     [string]$TokenAttempt, [string]$StaleAttempt, [switch]$BuildOnly, [switch]$Visuals,
     [object]$RecipePlan, [object]$RecipeReport, [string]$RecipeDir, [datetime]$RecipeDeadline,
-    [string]$Evidence, [switch]$Control, [ValidateSet(1,2)][int]$ExpectedCount=1)
+    [string]$Evidence, [switch]$Control, [ValidateSet(1,2)][int]$ExpectedCount=1, [switch]$PartyState)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Saves.ps1"
 . "$PSScriptRoot/TokenGate.ps1"
+if ($PartyState -and (!$ReadOnly -or $AreaUnits -or $RecipePlan -or $TokenAttempt -or $Evidence -or $Visuals -or $Control)) {
+    throw 'PartyState requires an isolated read-only cycle'
+}
+if ($AreaUnits) {
+    if (!$ReadOnly -or $RecipePlan -or $TokenAttempt -or $Evidence) {throw 'AreaUnits requires an isolated read-only cycle'}
+    . "$PSScriptRoot/AreaUnits.ps1"
+}
 if (($StaleAttempt -or $BuildOnly) -and !$TokenAttempt) {throw 'TokenAttempt required'}
 if ($StaleAttempt -and !$BuildOnly) {throw 'StaleAttempt requires BuildOnly'}
 if ($Evidence) {
@@ -122,6 +129,42 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
             return
         }
         Assert-Player $base $player
+        if ($PartyState) {
+            for ($i=0; $i -lt 15; $i++) {
+                Start-Sleep -Seconds 1
+                $snapshot=Send-Command party_state
+                if ($snapshot.state -ne 'area_ready' -or !$snapshot.isolated -or $snapshot.pid -ne $run.process -or
+                    $snapshot.hash -cne $run.hashes.'PathfinderBridge.dll' -or $snapshot.capabilities -cnotcontains 'party_state') {
+                    throw 'Unexpected party snapshot session'
+                }
+                Assert-Player $base $snapshot
+                if ($snapshot.portraits.Count -eq $base.party.Count) {break}
+            }
+            $report="$(Split-Path $journal)/$($run.key)/party-state.json"
+            $snapshot | ConvertTo-Json -Depth 12 | Set-Content $report
+            Write-Host "Party report $report"
+            if ($snapshot.partyIssues.Count) {throw "Partial snapshot: $($snapshot.partyIssues -join ', ')"}
+            $rows=$snapshot.roster
+            $active=@($rows | Where-Object role -in 'hero','party')
+            $reserve=@($rows | Where-Object role -eq 'reserve')
+            $expected=($base.party | Sort-Object) -join ','
+            if (!$reserve.Count -or $active.Count -lt 2 -or (($active.instance | Sort-Object) -join ',') -cne $expected -or
+                (($rows | Where-Object role -eq 'hero').instance -join ',') -cne $base.heroId -or
+                ($rows.instance | Sort-Object -Unique).Count -ne $rows.Count) {throw 'Invalid party or reserve'}
+            if ((($snapshot.portraits | Sort-Object) -join ',') -cne $expected) {throw 'HUD mismatch'}
+            foreach ($row in $rows) {
+                if (!$row.instance -or !$row.guid -or !$row.equipment.Count -or $null -eq $row.handSet) {throw 'Incomplete member'}
+                foreach ($slot in $row.equipment) {
+                    if (!$slot.slot -or $null -eq $slot.occupied -or $slot.occupied -ne [bool]$slot.guid) {throw 'Incomplete slot'}
+                }
+            }
+            Write-Host "Verified $($active.Count) portraits and $($reserve.Count) reserve members"
+            return
+        }
+        if ($AreaUnits) {
+            Test-AreaUnits $run $player $previousHandle
+            return
+        }
         if ($ReadOnly -and !$TokenAttempt -and !$Control) {
             $foreign=Send-Command quest_complete
             if ($foreign.reason -ne 'unsupported_command') {throw 'Kingmaker command accepted'}
@@ -176,7 +219,13 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
     }
 }
 if ($BuildOnly) {$ReadOnly=$true}
+$previousHandle=$null
 $result=Invoke-SaveSession $SaveId (!$ReadOnly)
+if ($AreaUnits) {
+    if (!$result) {throw 'Missing first snapshot handle'}
+    $previousHandle=$result
+    $null=Invoke-SaveSession $SaveId $false
+}
 if (!$ReadOnly) {
     Write-Host "Cold reload $result"
     Invoke-SaveSession $result $false

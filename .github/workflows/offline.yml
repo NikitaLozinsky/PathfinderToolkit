@@ -1,0 +1,35 @@
+name: Offline checks
+on:
+  push:
+    branches: [master, dev]
+  pull_request:
+    branches: [master, dev]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - run: dotnet build src/Client/Client.csproj -c Release
+      - run: dotnet build src/Mcp/Mcp.csproj -c Release
+      - run: dotnet src/Client/bin/Release/net8.0-windows/Client.dll test
+      - run: dotnet src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll test
+      - name: Validate recipe examples and requests
+        shell: pwsh
+        run: |
+          foreach ($pair in @{examples='recipe'; requests='request'}.GetEnumerator()) {
+            $files = Get-ChildItem "recipes/$($pair.Key)/*.json"
+            if (!$files) { throw "Missing $($pair.Key)" }
+            foreach ($file in $files) {
+              if (!(Test-Json -Path $file -SchemaFile "recipes/$($pair.Value).schema.json")) {
+                throw "Invalid JSON in $file"
+              }
+            }
+          }

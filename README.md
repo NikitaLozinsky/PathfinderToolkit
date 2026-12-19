@@ -12,6 +12,8 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/actions/workflows/offline.yml"><img src="https://github.com/NikitaLozinsky/PathfinderToolkit/actions/workflows/offline.yml/badge.svg?branch=master" alt="Offline checks"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3F826B?style=flat-square" alt="MIT"></a>
   <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/tree/v0.8.0"><img src="https://img.shields.io/badge/Release-v0.8.0-C69A54?style=flat-square" alt="Release v0.8.0"></a>
   <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/stargazers"><img src="https://img.shields.io/github/stars/NikitaLozinsky/PathfinderToolkit?style=flat-square&color=C69A54" alt="GitHub stars"></a>
   <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/issues"><img src="https://img.shields.io/github/issues/NikitaLozinsky/PathfinderToolkit?style=flat-square" alt="GitHub issues"></a>
@@ -34,6 +36,7 @@
 <p align="center">
   <a href="#english"><b>English</b></a> ·
   <a href="#русский"><b>Русский</b></a> ·
+  <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md">Roadmap / План</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#архитектура">Архитектура</a> ·
   <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/tree/dev">Development / Разработка</a>
@@ -46,6 +49,17 @@
 **Pathfinder Toolkit** is a set of tools for mod developers, players and AI agents working with Owlcat's games. It combines local game-data search, save and story-condition analysis, visual tools and repeatable checks inside the running game.
 
 The toolkit is designed for Windows and your own legally installed games. All game data is processed locally.
+
+### Roadmap
+
+**23 stages · 68 of 133 tasks complete** · [Full roadmap](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Tasks and dependencies](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
+
+| Track | Progress | Outcome |
+|---|---:|---|
+| Existing tools | 60/60 | Bridge, saves, companion guide and automation |
+| **Toolkit core** | **7/7** | Blueprint search, GUID registry, party and area snapshots |
+| Companion prototype | 0/4 | Next milestone — verify recruitment and reloading with placeholder visuals and dialogue |
+| Optional work | 1/62 | Models, areas, story branches and additional checks |
 
 ### Features
 
@@ -153,6 +167,8 @@ dotnet src/Client/bin/Release/net8.0-windows/Client.dll test
 dotnet src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll test
 ```
 
+The SDK 10 toolchain builds the .slnx solution. Client and MCP target net8.0-windows and run on .NET 8. WotR 2.7.0x uses Unity 2020.3.48f1, but the template’s ProjectSetup failed in that editor. Unity 2019.4.26f1 built the asset and WotR loaded it with the Owlcat/Lit shader.
+
 #### 1. Search and companion guide
 
 After preparing the local indexes, run the following commands.
@@ -192,6 +208,8 @@ Reports and the package are in `artifacts/scenario/`. If a run fails, check the 
 
 ### Verification
 
+[Offline checks](.github/workflows/offline.yml) build and test Client and MCP and validate recipe examples and requests against JSON schemas. Live tests require a separate Windows game installation.
+
 | Area | Status |
 | --- | --- |
 | WotR 2.7.0x | Live acceptance of recipes through CLI and MCP, an intentional assertion failure, reconnect, cancellation, Token and cold reload. |
@@ -199,9 +217,11 @@ Reports and the package are in `artifacts/scenario/`. If a run fails, check the 
 | Stage 08 (v0.8.0) | Seven successful acceptance cases, including the expected refusal and cancellation, across nine separate game processes. |
 | Isolation | Verification of original saves, the cloud manifest and protected files. Temporary test mods were removed on completion. |
 
-Automated combat actions and formulas, an advanced blueprint browser, complete romance diagnostics and systematic mod compatibility verification remain on the roadmap. Results depend on the game version and installed mod set. Back up your saves. Other mods may update their own caches, settings and logs during play.
+Blueprint formats and the stable blueprint identifier registry have been verified. Local SQLite snapshots are available for both games. The CLI and MCP tool `pfkit_blueprints` support blueprint search and reference traversal in both directions. **Toolkit core complete (7/7).** The WotR Bridge captures units in the loaded area. The [party_state command](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/14.1.2.md) reports active and reserve companions, their equipment and the party portraits shown on PC. A separate four-task [prototype](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/18.1.1.md) will test hiring one companion with temporary visuals and dialogue, then reloading the save after a restart. Other extensions are optional. Results depend on the game version and installed mod set. Back up your saves. Other mods may update their own caches, settings and logs during play.
 
 ### Documentation and branches
+
+[MIT](LICENSE) · NikitaLozinsky · Development assistance by Astra 6.3.
 
 | Guide | Contents |
 | --- | --- |
@@ -226,6 +246,17 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 **Pathfinder Toolkit** — набор инструментов для разработчиков модов, игроков и ИИ-агентов, работающих с играми Owlcat. Он объединяет локальный поиск по игровым данным, анализ сохранений и сюжетных условий, визуальные инструменты и воспроизводимые проверки в запущенной игре.
 
 Проект рассчитан на Windows и собственные легально установленные игры. Все игровые данные обрабатываются локально.
+
+### План разработки
+
+**23 этапа · 68 из 133 задач выполнены** · [Полная дорожная карта](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Карточки и зависимости](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
+
+| Направление | Прогресс | Результат |
+|---|---:|---|
+| Готовые инструменты | 60/60 | Bridge, сохранения, справочник и автоматизация |
+| **Ядро Toolkit** | **7/7** | Поиск блюпринтов, реестр GUID, снимки группы и области |
+| Прототип спутника | 0/4 | Следующий шаг — проверить найм и повторную загрузку с временной моделью и репликами |
+| По мере необходимости | 1/62 | Модели, локации, сюжетные ветки и дополнительные проверки |
 
 ### Возможности
 
@@ -333,6 +364,8 @@ dotnet src/Client/bin/Release/net8.0-windows/Client.dll test
 dotnet src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll test
 ```
 
+SDK 10 используется для сборки решения .slnx. Client и MCP нацелены на net8.0-windows и запускаются на .NET 8. WotR 2.7.0x использует Unity 2020.3.48f1, но в этом редакторе произошла ошибка ProjectSetup шаблона. Unity 2019.4.26f1 собрала ассет, который WotR загрузила с шейдером Owlcat/Lit.
+
 #### 1. Поиск и справочник
 
 После подготовки локальных индексов:
@@ -372,6 +405,8 @@ $copy = Import-TestCopy (Read-Host 'Full path to a manual WotR .zks')
 
 ### Проверено
 
+[Офлайн-проверки](.github/workflows/offline.yml) собирают и тестируют Client и MCP, сверяют примеры рецептов и запросов с JSON-схемами. Для игровых проверок нужна отдельная установка игры на Windows.
+
 | Область | Статус |
 | --- | --- |
 | WotR 2.7.0x | Игровая приёмка рецептов через CLI и MCP, намеренная ошибка, переподключение, отмена, Token и холодная загрузка. |
@@ -379,9 +414,11 @@ $copy = Import-TestCopy (Read-Host 'Full path to a manual WotR .zks')
 | Этап 08 (v0.8.0) | 7 успешных контрольных случаев, включая ожидаемые отказ и отмену, в 9 отдельных игровых процессах. |
 | Изоляция | Сверка исходных сохранений, облачного манифеста и защищённых файлов. Тестовые моды были удалены после завершения. |
 
-Автоматические боевые действия и формулы, расширенный браузер блюпринтов, полная диагностика романов и системная проверка совместимости модов остаются в плане. Результаты зависят от версии игры и установленного набора модов. Делайте резервные копии. Другие моды могут обновлять свои кэши, настройки и журналы во время игры.
+Форматы блюпринтов и реестр постоянных идентификаторов проверены. Для обеих игр доступны локальные снимки SQLite. В CLI и инструменте MCP `pfkit_blueprints` доступны поиск и переходы по ссылкам в обе стороны. **Ядро Toolkit готово (7/7).** Bridge WotR выдаёт снимок юнитов активной области. [Команда party_state](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/14.1.2.md) показывает спутников в группе и резерве, их экипировку и состав на панели портретов ПК. Ещё четыре задачи посвящены отдельному [прототипу](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/18.1.1.md) одного спутника с временной моделью и репликами, его найму и загрузке сохранения после перезапуска. Остальные расширения необязательны. Результаты зависят от версии игры и установленного набора модов. Делайте резервные копии. Другие моды могут обновлять свои кэши, настройки и журналы во время игры.
 
 ### Документация и ветки
+
+[MIT](LICENSE) · NikitaLozinsky · В разработке участвовала Astra 6.3.
 
 | Руководство | Содержание |
 | --- | --- |

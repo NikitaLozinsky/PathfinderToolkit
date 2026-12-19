@@ -12,7 +12,7 @@ public sealed class Wire
     public string hash { get; set; }
     public string build { get; set; }
     public const string Wotr = "WotR", Km = "Kingmaker";
-    public static readonly string[] WotrCommands = {"status","dismiss","load","save","inspect","grant","inventory","filter","capture","dialog_open","dialog_state","dialog_select","dialog_close","asset_probe"};
+    public static readonly string[] WotrCommands = {"status","dismiss","load","save","inspect","grant","inventory","filter","capture","dialog_open","dialog_state","dialog_select","dialog_close","asset_probe","area_units","party_state"};
     public static readonly string[] KmCommands = {"status","dismiss","load","inspect","quest_complete","auto_check","save"};
     public string adapter { get; set; }
     public string[] capabilities { get; set; }
@@ -24,6 +24,10 @@ public sealed class Wire
     public string reason { get; set; }
     public bool isolated { get; set; }
     public int slots { get; set; }
+    public AreaPage units { get; set; }
+    public PartyMember[] roster { get; set; }
+    public string[] portraits { get; set; }
+    public string[] partyIssues { get; set; }
     public string area { get; set; }
     public string heroId { get; set; }
     public string hero { get; set; }
@@ -74,4 +78,44 @@ public sealed class Wire
             throw new InvalidOperationException("build");
         if (string.IsNullOrEmpty(state)) throw new InvalidOperationException("state");
     }
+}
+
+public sealed class PartyMember
+{
+    public string instance { get; set; }
+    public string guid { get; set; }
+    public string name { get; set; }
+    public string role { get; set; }
+    public int? handSet { get; set; }
+    public EquipmentSlot[] equipment { get; set; }
+}
+
+public sealed class EquipmentSlot
+{
+    public string slot { get; set; }
+    public bool? occupied { get; set; }
+    public string guid { get; set; }
+}
+
+public sealed class AreaPage
+{
+    public string snapshot { get; set; }
+    public int frame { get; set; }
+    public int total { get; set; }
+    public string next { get; set; }
+    public int skipped { get; set; }
+    public string issue { get; set; }
+    public AreaUnit[] items { get; set; }
+}
+
+public sealed class AreaUnit
+{
+    public string guid { get; set; }
+    public string instance { get; set; }
+    public float x { get; set; }
+    public float y { get; set; }
+    public float z { get; set; }
+    public float orientation { get; set; }
+    public bool active { get; set; }
+    public bool playerFaction { get; set; }
 }
