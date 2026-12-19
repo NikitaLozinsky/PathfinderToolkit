@@ -11,8 +11,10 @@ $labels = [ordered]@{
     'Можно начинать' = '🟢'
     'Ждёт зависимостей' = '⏳'
 }
+$categories = @('Ядро Toolkit','Прототип спутника','Необязательные')
 $statusPattern = '(?m)^\*\*Статус\*\* — ([^\r\n]*)'
 foreach ($stage in $stages) {
+    $topic = (Select-String '^# ' -LiteralPath $stage.FullName).Line -replace '^# [0-9]+[.] ', ''
     $items = @(Select-String -LiteralPath $stage.FullName -Pattern '^- \[')
     if (!$items.Count) { throw "Empty stage $stage" }
     $count = 0
@@ -31,6 +33,17 @@ foreach ($stage in $stages) {
         $status = $fields[0].Groups[1].Value
         if ($fields.Count -ne 1 -or $status -cnotin $labels.Keys) { throw "Missing, duplicate or invalid status $id" }
         $done = $status -eq 'Выполнена'
+        $category = [regex]::Matches($body,'(?m)^\*\*Категория\*\* — ([^\r\n]*)')
+        $group = if ($category.Count) { $category[0].Groups[1].Value } else { '' }
+        if ((!$done -or $category.Count) -and ($category.Count -ne 1 -or $group -cnotin $categories)) { throw "Invalid category $id" }
+        $benefit = [regex]::Matches($body,'(?m)^\*\*Польза\*\* — ([SABCD]) · ([^|\r\n]+)\r?$')
+        $tier = '—'
+        $reason = ''
+        if ($group -eq 'Необязательные') {
+            if ($benefit.Count -ne 1) { throw "Missing or invalid benefit $id" }
+            $tier = $benefit[0].Groups[1].Value
+            $reason = $benefit[0].Groups[2].Value
+        }
         $hint = ''
         if (!$done) {
             $model = [regex]::Matches($body,'(?m)^\*\*Рекомендуемая модель\*\* — ([a-z0-9.-]+)\r?$')
@@ -38,7 +51,7 @@ foreach ($stage in $stages) {
             if ($model.Count -ne 1 -or $effort.Count -ne 1) { throw "Missing or duplicate model or effort $id" }
             $hint = "<br>$($model[0].Groups[1].Value) · $($effort[0].Groups[1].Value)"
         }
-        $cards[$id] = [pscustomobject]@{ Status=$status; Dependencies=$line; Done=$done; Needs=$refs; Name=$name; Path=$path; Body=$body; Hint=$hint }
+        $cards[$id] = [pscustomobject]@{ Category=$group; Topic=$(if ($group -in $categories[0..1]) { $group } else { $topic }); Tier=$tier; Reason=$reason; Status=$status; Dependencies=$line; Done=$done; Needs=$refs; Name=$name; Path=$path; Body=$body; Hint=$hint }
         if ($done) { $count++ }
     }
     "{0,-25} {1}/{2}" -f $stage.BaseName,$count,$items.Count
@@ -53,6 +66,9 @@ function Test-CardChain([string]$Key, [string[]]$Trail) {
     if ($visited[$Key]) { return }
     foreach ($req in $cards[$Key].Needs) {
         Test-CardChain $req (@($Trail) + $Key)
+        if (!$cards[$req].Done -and $categories.IndexOf($cards[$req].Category) -gt $categories.IndexOf($cards[$Key].Category)) {
+            throw "Dependency outside scope $Key -> $req"
+        }
         if ($cards[$Key].Done -and !$cards[$req].Done) { throw "Closed $Key before $req" }
     }
     $visited[$Key] = $true
@@ -85,17 +101,46 @@ foreach ($label in $labels.Keys) {
     $n = @($cards.Values | Where-Object Status -eq $label).Count
     $index += "| $($labels[$label]) $label | $n |"
 }
-$index += '', 'Откройте задачу по названию. В последнем столбце перечислены прямые зависимости. Статус меняется в самой карточке.'
+$index += '', '## Открытые задачи по категориям', '', 'Прототип проверяется отдельно после ядра. Необязательные задачи брать только для конкретной потребности мода.', ''
+foreach ($group in $categories[0..1]) {
+    $open = @($cards.Keys | Where-Object { !$cards[$_].Done -and $cards[$_].Category -eq $group })
+    if (!$open.Count) {
+        $total = @($cards.Values | Where-Object Category -eq $group).Count
+        $index += "### $group · ✅ $total/$total", ''
+        continue
+    }
+    $index += "### $group · $($open.Count)", '', '| Группа | Карточка | Статус |', '|---|---|---|'
+    foreach ($id in $open) {
+        $card = $cards[$id]
+        $index += "| $($card.Topic) | [$id · $($card.Name)]($id.md) | $($labels[$card.Status]) $($card.Status) |"
+    }
+    $index += ''
+}
+$tiers = [ordered]@{S='Максимальная отдача'; A='Высокая польза'; B='Под конкретную задачу'; C='Когда вырастет объём работы'; D='При изменении планов'}
+$optional = @($cards.Keys | Where-Object { !$cards[$_].Done -and $cards[$_].Category -eq 'Необязательные' })
+$index += "## Необязательные · тир-лист пользы · $($optional.Count)", '',
+    'Оценка для одного спутника WotR и собственных моделей. Выше стоят задачи, которые экономят повторные запуски, защищают сохранения или открывают работу над контентом при небольшом числе предпосылок. Внутри тира порядок по ID. 🟢 можно начать сейчас, ⏳ нужны зависимости.', ''
+foreach ($tier in $tiers.Keys) {
+    $ranked = @($optional | Where-Object { $cards[$_].Tier -eq $tier })
+    if (!$ranked.Count) { continue }
+    $index += "### $tier · $($tiers[$tier]) · $($ranked.Count)", '', '| Статус | Группа | Карточка | Что даст |', '|---|---|---|---|'
+    foreach ($id in $ranked) {
+        $card = $cards[$id]
+        $index += "| $($labels[$card.Status]) | $($card.Topic) | [$id · $($card.Name)]($id.md) | $($card.Reason) |"
+    }
+    $index += ''
+}
+$index += '## Все этапы', '', 'Доступность отражает только зависимости. Порядок работы задаёт дорожная карта.'
 foreach ($stage in $stages) {
     $heading = (Select-String '^# ' -LiteralPath $stage.FullName).Line.Substring(2)
     $ids = @($cards.Keys | Where-Object { $_.StartsWith($stage.Name.Substring(0,2)+'.') })
     $closed = @($ids | Where-Object { $cards[$_].Done }).Count
     $index += '', "## [$heading](../stages/$($stage.Name)) · $closed из $($ids.Count)", '',
-        '| ID | Задача | Статус | Зависит от |', '|---|---|---|---|'
+        '| ID | Задача | Группа | Тир | Статус | Зависит от |', '|---|---|---|---|---|---|'
     $stageText = Get-Content $stage.FullName -Raw
     foreach ($id in $ids) {
         $card = $cards[$id]
-        $index += "| $id | [$($card.Name)]($id.md)$($card.Hint) | $($labels[$card.Status]) $($card.Status) | $($card.Dependencies) |"
+        $index += "| $id | [$($card.Name)]($id.md)$($card.Hint) | $($card.Topic) | $($card.Tier) | $($labels[$card.Status]) $($card.Status) | $($card.Dependencies) |"
         $mark = if ($card.Done) { 'x' } else { ' ' }
         $stageText = $stageText -replace ('(?m)^- \[[ x]\] ' + [regex]::Escape($id) + ' '),"- [$mark] $id "
     }
@@ -109,7 +154,9 @@ foreach ($file in Get-ChildItem "$root/*.md","$root/docs/*.md","$root/stages/*.m
     }
 }
 "Выполнено шагов — $(@($cards.Values | Where-Object Done).Count) из $($cards.Count). Ссылки и зависимости проверены."
-"Можно начинать"
-foreach ($id in $cards.Keys) {
-    if ($cards[$id].Status -eq 'Можно начинать') { "$id $($cards[$id].Name)" }
+foreach ($group in $categories) {
+    "Можно начинать · $group"
+    foreach ($id in $cards.Keys) {
+        if ($cards[$id].Category -eq $group -and $cards[$id].Status -eq 'Можно начинать') { "$id $($cards[$id].Name)" }
+    }
 }

@@ -1,0 +1,80 @@
+[
+  {
+    "game": "WotR",
+    "path": "Sample.jbp",
+    "document": {
+      "AssetId": "11111111111111111111111111111111",
+      "Data": {
+        "$type": "22222222222222222222222222222222, BlueprintAbility",
+        "m_Buff": "!bp_22222222222222222222222222222222",
+        "Note": "text !bp_22222222222222222222222222222222",
+        "Text": {
+          "m_Key": "",
+          "Shared": {
+            "assetguid": "22222222222222222222222222222222",
+            "stringkey": "demo"
+          }
+        }
+      }
+    },
+    "references": {
+      "Data.m_Buff": "22222222222222222222222222222222"
+    }
+  },
+  {
+    "game": "WotR",
+    "path": "Other/Sample.jbp",
+    "document": {
+      "AssetId": "22222222222222222222222222222222",
+      "Data": {
+        "$type": "33333333333333333333333333333333, BlueprintBuff",
+        "Note": "11111111111111111111111111111111"
+      }
+    },
+    "references": {}
+  },
+  {
+    "game": "KM",
+    "path": "Sample.v2.11111111111111111111111111111111.json",
+    "document": {
+      "$type": "Demo.BlueprintAbility, Demo",
+      "name": "Sample.v2",
+      "m_AssetGuid": "11111111111111111111111111111111",
+      "Buff": "Blueprint:22222222222222222222222222222222:Target",
+      "PrefabLink": "Resource:22222222222222222222222222222222:Model",
+      "Text": "LocalizedString:demo:Title: subtitle"
+    },
+    "references": {
+      "Buff": "22222222222222222222222222222222"
+    }
+  },
+  {
+    "game": "KM",
+    "path": "Target.22222222222222222222222222222222.json",
+    "document": {
+      "$type": "Demo.BlueprintBuff, Demo",
+      "name": "Target",
+      "m_AssetGuid": "22222222222222222222222222222222"
+    },
+    "references": {}
+  },
+  {
+    "game": "KM",
+    "path": "Duplicate.22222222222222222222222222222222.json",
+    "document": {
+      "$type": "Demo.BlueprintBuff, Demo",
+      "name": "Duplicate",
+      "m_AssetGuid": "22222222222222222222222222222222"
+    },
+    "references": {}
+  },
+  {
+    "game": "KM",
+    "path": "Missing..json",
+    "document": {
+      "$type": "Demo.Block, Demo",
+      "m_AssetGuid": ""
+    },
+    "references": {}
+  }
+]

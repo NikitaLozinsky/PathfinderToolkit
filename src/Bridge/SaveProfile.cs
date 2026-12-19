@@ -181,7 +181,7 @@ internal static partial class SaveProfile
         r.area=game.CurrentlyLoadedArea.AssetGuid.ToString();
         r.heroId=player.MainCharacter.Value.UniqueId;
         r.hero=player.MainCharacter.Value.CharacterName;
-        r.party=player.PartyCharacters.Select(u=>u.Value.UniqueId).ToArray();
+        r.party=player.PartyCharacters.Select(u=>u.Value?.UniqueId).ToArray();
         r.gameId=player.GameId;
         r.money=player.Money;
         if (requested)
@@ -197,6 +197,8 @@ internal static partial class SaveProfile
         if (r.command!="save") return true;
         if (!manager.IsSaveAllowed() ||
 #else
+        if (r.command=="area_units") { AreaProbe.Read(r, arg); return true; }
+        if (r.command=="party_state") { PartyProbe.Read(r); return true; }
         TokenProbe.Observe(r, root);
         if (r.state=="blocked") return true;
         StoryProbe.Observe(r, arg);

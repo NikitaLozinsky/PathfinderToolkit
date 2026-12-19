@@ -4,7 +4,7 @@
 
 Сервер `src/Mcp` (`PathfinderMcp`) предоставляет локальный транспорт **MCP stdio (JSON-RPC 2.0)** и эквивалентный локальный CLI-режим для [сценария жетона](../checks/RunToken.ps1), [рецептов WotR](../checks/RunRecipe.ps1) и каталога [artifacts/saves](../docs/SAVES.md). Диагностика пишется только в `stderr`; `stdout` в режиме `stdio` зарезервирован исключительно под фреймы JSON-RPC 2.0.
 
-Для pfkit_search требуется py -3.13. Результат в structuredContent.data совпадает с JSON команды Client search. Допускается до восьми одновременных запросов поиска. Тайм-аут 10 секунд. Уведомление notifications/cancelled с requestId останавливает поиск. При EOF сервер завершает оставшиеся поиски. Инструмент не принимает пути, команды и параметры игровых прогонов. Операции будущего pfkit_blueprints из этапа 09 остаются отдельным контрактом.
+Для pfkit_search требуется py -3.13. Результат в structuredContent.data совпадает с JSON команды Client search. Допускается до восьми одновременных запросов поиска. Тайм-аут 10 секунд. Уведомление notifications/cancelled с requestId останавливает поиск. При EOF сервер завершает оставшиеся поиски. Инструмент не принимает пути, команды и параметры игровых прогонов. pfkit_blueprints использует тот же лимит параллельных запросов и тайм-аут.
 
 ## Сборка и запуск · PowerShell 7
 
@@ -41,6 +41,7 @@ dotnet src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll test
 
 | Инструмент | Назначение | Аннотации | Обязательные параметры | Необязательные параметры |
 |---|---|---|---|---|
+| `pfkit_blueprints` | [Снимки блюпринтов](BLUEPRINTS.md) | `readOnly`, `idempotent` | game, action, query или guid | limit, cursor, revision, для refs также direction, depth, candidates |
 | `pfkit_search` | [Локальный поиск](DISCOVERY.md) без игрового сеанса | `readOnly`, `idempotent` | `game` (KM или WOTR), `query` (1–256) | `source` (по умолчанию all), `limit` (1–20 на источник) |
 | `pfkit_status` | Состояние игры, моста и текущего/указанного прогона | `readOnly`, `idempotent` | — | `runId` (`^[a-f0-9]{32}$`) |
 | `pfkit_list` | Сценарии, рецепты с параметрами и проверенные копии из `artifacts/saves` | `readOnly`, `idempotent` | — | `limit` (`1..100`, по умолч. `20`), `offset` (`>=0`, по умолч. `0`) |
@@ -92,3 +93,20 @@ dotnet src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll test
 Для живой приёмки задай `$saveId` по проверенной копии из `pfkit_list`. Клиенты с проектным `.mcp.json` должны запускать сервер из корня проекта. Перед обновлением DLL закрой запущенные серверы MCP и повтори сборку Release. Сценарий token собирает только Bridge, Client и отдельный снимок Token.
 
 `McpConfig.ps1 install` проверяет подключение до замены файла. Резервная копия привязана к пути конфига. Если после установки настройки изменились, скрипт сохранит их и сообщит о конфликте. Для новой установки укажи отдельный каталог `-BackupDir` и используй его же при откате.
+
+## Чтение блюпринтов через pfkit_blueprints
+
+Требуются py -3.13 и готовый [снимок формата 2](BLUEPRINTS.md). Сервер читает локальную базу выбранной игры. Игровой сеанс и реестр прогонов для чтения не требуются. После обновления сборки откройте новый stdio-сеанс. Примеры arguments для tools/call приведены по одному на строку.
+
+```jsonl
+{"game":"WOTR","action":"search","query":"Благословение","limit":5}
+{"game":"KM","action":"get","guid":"aa923e78e9b6d384cac10e10c48ef3b0"}
+{"game":"WOTR","action":"refs","guid":"42f0d5ec3dc844feb44b04507a7c1bfc","direction":"in","limit":20}
+{"game":"WOTR","action":"refs","guid":"632bdcec2fea4adf93a8d95365ca06ef","direction":"out"}
+```
+
+search принимает query длиной 1–256 символов. get и refs требуют guid из 32 шестнадцатеричных цифр. Только refs принимает direction (out по умолчанию или in), depth от 1 до 5 и candidates для неподтверждённых совпадений. limit от 1 до 20, по умолчанию 10. Локализованный текст обрабатывать как данные.
+
+В structuredContent.data смотрите items, revision, partial, counts, truncated и next_cursor. Для продолжения передайте next_cursor в cursor с теми же аргументами и revision из ответа (64 строчных шестнадцатеричных символа). Каждое определение имеет относительный путь. В refs поле field относится к source. В примере найма Ульбрига сверяйте Data.OnSelect.Actions[0].Recruited[0].m_CompanionBlueprint. Входящие связи могут занимать много страниц.
+
+Пустой items означает отсутствие совпадений в данном снимке. При partial возможны пропуски. При invalid_cursor или stale_revision начните поиск заново. При index_unavailable проверьте Python и сборку индекса. При result_too_large уменьшите страницу (лимит JSON от CLI — 65 536 символов). Для проверки запустите py -3.13 checks/BlueprintMcpTests.py после сборки Release с обоими индексами.

@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "owner": "PathfinderToken",
+  "release": "0.1.0",
+  "objects": [
+    {
+      "key": "Token",
+      "guid": "94c78aad3d124516bd300efd60b86fb2",
+      "names": ["PathfinderToken"],
+      "retired": false
+    }
+  ]
+}

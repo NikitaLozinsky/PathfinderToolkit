@@ -15,7 +15,7 @@ try {
     Copy-Item "$PSScriptRoot/Token.ps1" $script
     Copy-Item "$root/docs/TOKEN.md" "$test/docs"
     $src = "$test/src/Token"
-    Copy-Item "$root/src/Token/*.cs","$root/src/Token/Token.csproj","$root/src/Token/Info.json" $src
+    Copy-Item "$root/src/Token/*.cs","$root/src/Token/Token.csproj","$root/src/Token/Info.json","$root/src/Token/ValidateBlueprintIds.ps1","$root/src/Token/blueprint-ids*.json" $src
     $runs = "$test/artifacts/token"
     $first = & $script build
     $one = "$runs/$($first.attempt)"

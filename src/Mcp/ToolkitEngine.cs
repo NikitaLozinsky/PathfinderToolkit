@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using System.Text.Json.Serialization;
 
 namespace PathfinderToolkit.Mcp;
@@ -100,6 +101,7 @@ public sealed class ToolkitEngine
             object data = toolName switch
             {
                 "pfkit_search" => Search(obj, token),
+                "pfkit_blueprints" => Blueprints(obj, token),
                 "pfkit_status" => HandleStatus(obj),
                 "pfkit_list" => HandleList(obj),
                 "pfkit_run" => HandleRun(obj),
@@ -143,13 +145,53 @@ public sealed class ToolkitEngine
         if (game is not ("KM" or "WOTR") || !Sources.Contains(source) ||
             query.Length is < 1 or > 256 || query.Any(char.IsControl))
             throw new ToolkitErrorException("invalid_arguments", "Invalid search parameters.");
+        return RunMetadata(["src/Metadata/discovery.py", "--source", source, "--limit", limit.ToString(),
+                            "--", game, query], token);
+    }
+
+    private object Blueprints(JsonElement args, CancellationToken token)
+    {
+        string action = GetRequiredString(args, "action");
+        if (action == "refs")
+            RejectUnknownProperties(args, "game", "action", "guid", "direction", "depth", "candidates", "limit", "cursor", "revision");
+        else
+            RejectUnknownProperties(args, "game", "action", action == "search" ? "query" : "guid", "limit", "cursor", "revision");
+        string game = GetRequiredString(args, "game");
+        string term = GetRequiredString(args, action == "search" ? "query" : "guid");
+        string direction = GetOptionalString(args, "direction") ?? "out";
+        string? revision = GetOptionalString(args, "revision");
+        string? cursor = GetOptionalString(args, "cursor");
+        int limit = GetOptionalInt(args, "limit", 10, 1, 20);
+        int depth = GetOptionalInt(args, "depth", 1, 1, 5);
+        if (game is not ("KM" or "WOTR") || action is not ("search" or "get" or "refs") ||
+            direction is not ("in" or "out") || term.Length > 256 || string.IsNullOrWhiteSpace(term) ||
+            term.Any(char.IsControl) || (action != "search" && !Guid.TryParseExact(term, "N", out _)) ||
+            (action != "search" && term.Length != 32) ||
+            (revision != null && !Regex.IsMatch(revision, @"\A[0-9a-f]{64}\z")) ||
+            (cursor != null && !Regex.IsMatch(cursor, @"\A[0-9a-f]{64}:[1-9][0-9]{0,8}\z")))
+            throw new ToolkitErrorException("invalid_arguments", "Invalid blueprint parameters.");
+
+        List<string> command = ["src/Metadata/blueprints.py", game, action, "--limit", limit.ToString()];
+        if (revision != null) command.AddRange(["--revision", revision]);
+        if (cursor != null) command.AddRange(["--cursor", cursor]);
+        if (action == "refs")
+        {
+            command.AddRange(["--direction", direction, "--depth", depth.ToString()]);
+            if (GetOptionalBool(args, "candidates", false)) command.Add("--candidates");
+        }
+        command.AddRange(["--", term]);
+        return RunMetadata(command, token);
+    }
+
+    private object RunMetadata(List<string> command, CancellationToken token)
+    {
+        bool blueprints = command[0] == "src/Metadata/blueprints.py";
         var start = new ProcessStartInfo("py.exe")
         {
             UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true,
             RedirectStandardInput = true, RedirectStandardError = true, WorkingDirectory = _repoRoot
         };
-        foreach (string arg in new[] { "-3.13", "-E", "-s", "-B", "src/Metadata/discovery.py",
-                     "--source", source, "--limit", limit.ToString(), "--", game, query })
+        foreach (string arg in new[] { "-3.13", "-E", "-s", "-B" }.Concat(command))
             start.ArgumentList.Add(arg);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(TimeSpan.FromSeconds(10));
@@ -167,6 +209,15 @@ public sealed class ToolkitEngine
             worker.WaitForExit();
             Task.WaitAll(output, errors);
             deadline.Token.ThrowIfCancellationRequested();
+            if (blueprints && worker.ExitCode != 0)
+                throw worker.ExitCode switch
+                {
+                    4 => new ToolkitErrorException("stale_revision", "Refresh the blueprint revision."),
+                    5 => new ToolkitErrorException("invalid_cursor", "Restart pagination for this query."),
+                    _ => new ToolkitErrorException("index_unavailable", "Check Python 3.13 and the blueprint snapshot.")
+                };
+            if (blueprints && output.Result.Length > 65536)
+                throw new ToolkitErrorException("result_too_large", "Request a smaller page.");
             if (worker.ExitCode == 0)
                 return JsonSerializer.Deserialize<JsonElement>(output.Result);
         }
@@ -175,6 +226,8 @@ public sealed class ToolkitEngine
             throw new ToolkitErrorException(token.IsCancellationRequested ? "cancelled" : "timeout", "Search interrupted.");
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or JsonException) { }
+        if (blueprints)
+            throw new ToolkitErrorException("index_unavailable", "Check Python 3.13 and the blueprint snapshot.");
         throw new ToolkitErrorException("search_unavailable", "Check Python 3.13 and the discovery index.");
     }
 
@@ -859,7 +912,7 @@ public sealed class ToolkitEngine
         foreach (var prop in obj.EnumerateObject())
         {
             if (!set.Remove(prop.Name) || prop.Value.ValueKind == JsonValueKind.Null)
-                throw new ToolkitErrorException("invalid_arguments", $"Unknown, duplicate or null argument: {prop.Name}");
+                throw new ToolkitErrorException("invalid_arguments", "Unknown, duplicate or null argument.");
         }
     }
 

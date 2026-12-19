@@ -83,3 +83,45 @@ dotnet src/Client/bin/Release/net8.0-windows/Client.dll test
 | 6244 | 323, 354 | 395 | 1 | offline |
 
 Во всех трёх случаях начальное окно UMM давало blocked/umm. Команда dismiss закрыла только его. Сборка имела SHA256 `44D3A0D8…`. Для проверки локальных журналов этих трёх запусков используется `./checks/BridgeReport.ps1 -ProcessIds 33784,26416,6244 | Format-Table`. Поле Errors считает совпадения с ошибками Bridge, а не все предупреждения других модов. После нового теста передайте его PID. Без фильтра отчёт включает и ранние неудачные эксперименты.
+
+## Снимок юнитов области WotR
+
+Команда `area_units` доступна через [Bridge.ps1](../checks/Bridge.ps1) при загруженной изолированной копии в состоянии area_ready. Наличие команды проверяйте в capabilities. [AreaProbe](../src/Bridge/AreaProbe.cs) читает данные в главном потоке из Game.LoadedAreaState.AllEntityData, выбирая UnitEntityData основной и дополнительных сцен области. Внешний клиент получает значения одного кадра. Персонажи из других хранилищ, декорации и объекты карты вне этой выборки.
+
+```powershell
+$first = ./checks/Bridge.ps1 area_units | ConvertFrom-Json
+$first.units.items | Format-Table guid, instance, active, x, y, z, orientation
+if ($first.units.next) {
+    $next = ./checks/Bridge.ps1 area_units -Arg $first.units.next | ConvertFrom-Json
+}
+if ($first.units.items.Count) {
+    $id = $first.units.items[0].instance
+    ./checks/Bridge.ps1 area_units -Arg "get|$($first.units.snapshot)|$id"
+}
+```
+
+- area — GUID загруженной области. units.frame — кадр снимка, frame — кадр обработки запроса. units.total показывает количество собранных строк. До 32 строк на странице и до 2048 в снимке. units.next передаётся без изменения.
+- guid — Blueprint.AssetGuid, instance — UniqueId, x/y/z — Position, orientation — угол Orientation в градусах, active — IsInGame, playerFaction — IsPlayerFaction. Активность не гарантирует видимость или возможность разговора.
+- При units.issue проверка частичная. skipped учитывает пропуски из-за отсутствия идентичности или ошибки чтения. snapshot_limit означает обрезку выборки. В issue передаётся последняя причина.
+- Запрос без аргументов создаёт новый снимок и заменяет предыдущий. Обращение по экземпляру читает зафиксированную строку. Для повторного измерения запросите новый снимок. После замены снимка, смены объекта области или игрока, перезапуска игры старая ссылка отклоняется с blocked/stale_snapshot. Отдельно обрабатываются invalid_area_request, instance_missing и ambiguous_instance.
+
+Для приёмки соберите Bridge и Client в Release, выберите SHA-256 ручной копии WotR с двумя активными NPC одного типа и выполните `./checks/SaveCycle.ps1 -SaveId $id -ReadOnly -AreaUnits`. Сценарий дважды запускает игру, читает страницы, проверяет точечный запрос и отказ по старой ссылке, сверяет исходные сохранения и облачный профиль. Локальные ответы записываются в events.jsonl каждой сессии.
+
+## Группа и резерв WotR
+
+В изолированной сессии после area_ready выполните в PowerShell
+
+```powershell
+$state = ./checks/Bridge.ps1 party_state | ConvertFrom-Json
+$state.partyIssues
+$state.roster | Format-Table role, name, guid, instance, handSet
+$member = $state.roster | Where-Object role -eq party | Select-Object -First 1
+$member.equipment | Format-Table slot, occupied, guid
+```
+
+- `party` хранит состав походного отряда из PartyCharacters. В `roster` указаны фактическая группа Player.Party (hero, party) и резерв RemoteCompanions (reserve) без питомцев. В столице составы могут различаться. `portraits` содержит идентификаторы персонажей с активных портретов панели ПК без питомцев.
+- `guid` обозначает тип блюпринта. Для сопоставления сохранённого персонажа используйте пару `gameId` и `instance` (UniqueId), при пересоздании экземпляра ID может измениться. По instance можно найти юнита в снимке area_units, если он есть в области. Ссылка с units.snapshot действует только для конкретного снимка. PID, кадр и id запроса для сравнения персонажей не подходят.
+- `handSet` и номера наборов оружия и быстрых слотов начинаются с нуля. В equipment отражены слоты UnitBody.EquipmentSlots, включая запасное оружие. occupied=false означает пустой слот, null означает неизвестное состояние. У занятого слота guid указывает на блюпринт вещи. Общий инвентарь сюда не входит.
+- Непустой `partyIssues` означает частичный результат. При недоступной панели portraits остаётся null. При ошибке чтения резерва нельзя заключать, что он пуст.
+
+Для приёмки соберите Bridge и Client в Release. Выберите ручную копию вне столицы с активным и резервным спутниками. Команда `./checks/SaveCycle.ps1 -SaveId $id -ReadOnly -PartyState` сверяет сохранение, группу и портреты, проверяет экипировку и пишет локальный отчёт в `artifacts/bridge/<сеанс>/party-state.json`. Частичный результат сохраняется и не проходит приёмку.

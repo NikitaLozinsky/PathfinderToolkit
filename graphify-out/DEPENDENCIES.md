@@ -212,11 +212,11 @@ flowchart TD
     style doc_tasks_04_3_1_md stroke-dasharray: 5 5
     doc_tasks_05_1_1_md["05.1.1 · Условия одной сцены компаньона<br/>Выполнена"]
     style doc_tasks_05_1_1_md stroke-dasharray: 5 5
-    doc_tasks_09_1_1_md["09.1.1 · Карта форматов двух дампов<br/>Можно начинать"]
-    doc_tasks_09_1_2_md["09.1.2 · Индекс с указанием источника и полноты<br/>Ждёт зависимостей"]
-    doc_tasks_09_1_3_md["09.1.3 · Поиск и переходы по полям в обе стороны<br/>Ждёт зависимостей"]
-    doc_tasks_09_2_1_md["09.2.1 · Интерактивный просмотр без запуска игры<br/>Ждёт зависимостей"]
-    doc_tasks_09_2_2_md["09.2.2 · Чтение блюпринтов через MCP<br/>Ждёт зависимостей"]
+    doc_tasks_09_1_1_md["09.1.1 · Карта форматов двух дампов<br/>Выполнена"]
+    doc_tasks_09_1_2_md["09.1.2 · Индекс с указанием источника и полноты<br/>Выполнена"]
+    doc_tasks_09_1_3_md["09.1.3 · Поиск и переходы по полям в обе стороны<br/>Выполнена"]
+    doc_tasks_09_2_1_md["09.2.1 · Интерактивный просмотр без запуска игры<br/>Можно начинать"]
+    doc_tasks_09_2_2_md["09.2.2 · Чтение блюпринтов через MCP<br/>Выполнена"]
     doc_tasks_09_3_1_md["09.3.1 · Сверка браузера и агента на двух играх<br/>Ждёт зависимостей"]
     doc_tasks_09_1_1_md --> doc_tasks_05_1_1_md
     doc_tasks_09_1_2_md --> doc_tasks_09_1_1_md
@@ -336,7 +336,7 @@ flowchart TD
     style doc_tasks_07_2_1_md stroke-dasharray: 5 5
     doc_tasks_08_2_2_md["08.2.2 · Запуск рецептов через существующий MCP<br/>Выполнена"]
     style doc_tasks_08_2_2_md stroke-dasharray: 5 5
-    doc_tasks_09_1_2_md["09.1.2 · Индекс с указанием источника и полноты<br/>Ждёт зависимостей"]
+    doc_tasks_09_1_2_md["09.1.2 · Индекс с указанием источника и полноты<br/>Выполнена"]
     style doc_tasks_09_1_2_md stroke-dasharray: 5 5
     doc_tasks_11_1_1_md["11.1.1 · Карта локальных индексов обеих игр<br/>Выполнена"]
     style doc_tasks_11_1_1_md stroke-dasharray: 5 5
@@ -346,9 +346,11 @@ flowchart TD
     style doc_tasks_11_2_1_md stroke-dasharray: 5 5
     doc_tasks_11_3_1_md["11.3.1 · Обновление индексов после смены версии<br/>Выполнена"]
     style doc_tasks_11_3_1_md stroke-dasharray: 5 5
-    doc_tasks_13_1_1_md["13.1.1 · Каталог проверяемых рецептов моддинга<br/>Можно начинать"]
-    doc_tasks_13_1_2_md["13.1.2 · Рецепты для классов, UI, ресурсов и сохранений<br/>Ждёт зависимостей"]
-    doc_tasks_13_2_1_md["13.2.1 · Статическая проверка мода и блюпринтов<br/>Ждёт зависимостей"]
+    doc_tasks_13_1_1_md["13.1.1 · Каталог проверяемых рецептов моддинга<br/>Выполнена"]
+    doc_tasks_13_1_2_md["13.1.2 · Рецепты для классов, UI, ресурсов и сохранений<br/>Можно начинать"]
+    doc_tasks_13_1_3_md["13.1.3 · Реестр идентификаторов проекта<br/>Выполнена"]
+    doc_tasks_13_1_4_md["13.1.4 · Связи исходников мода с игровыми объектами<br/>Можно начинать"]
+    doc_tasks_13_2_1_md["13.2.1 · Статическая проверка мода и блюпринтов<br/>Можно начинать"]
     doc_tasks_13_2_2_md["13.2.2 · Карта пересечений Harmony и патчей Owlcat<br/>Можно начинать"]
     doc_tasks_13_2_3_md["13.2.3 · Диагностика исключений по логам<br/>Можно начинать"]
     doc_tasks_13_3_1_md["13.3.1 · Сравнение сюжетного состояния копий сохранений<br/>Выполнена"]
@@ -356,6 +358,9 @@ flowchart TD
     doc_tasks_13_3_3_md["13.3.3 · Единый прогон проверки модификации<br/>Ждёт зависимостей"]
     doc_tasks_13_1_1_md --> doc_tasks_11_1_1_md
     doc_tasks_13_1_2_md --> doc_tasks_13_1_1_md
+    doc_tasks_13_1_3_md --> doc_tasks_11_1_3_md
+    doc_tasks_13_1_4_md --> doc_tasks_09_1_2_md
+    doc_tasks_13_1_4_md --> doc_tasks_13_1_3_md
     doc_tasks_13_2_1_md --> doc_tasks_09_1_2_md
     doc_tasks_13_2_1_md --> doc_tasks_11_1_3_md
     doc_tasks_13_2_2_md --> doc_tasks_11_1_3_md
@@ -371,4 +376,260 @@ flowchart TD
     doc_tasks_13_3_3_md --> doc_tasks_08_2_2_md
     doc_tasks_13_3_3_md --> doc_tasks_13_2_1_md
     doc_tasks_13_3_3_md --> doc_tasks_13_2_3_md
+```
+
+## [14. Наблюдение за объектами WotR](../stages/14-runtime.md)
+
+```mermaid
+flowchart TD
+    doc_tasks_08_3_1_md["08.3.1 · Две живые проверки без изменения моста<br/>Выполнена"]
+    style doc_tasks_08_3_1_md stroke-dasharray: 5 5
+    doc_tasks_09_1_3_md["09.1.3 · Поиск и переходы по полям в обе стороны<br/>Выполнена"]
+    style doc_tasks_09_1_3_md stroke-dasharray: 5 5
+    doc_tasks_14_1_1_md["14.1.1 · Снимок объектов активной области<br/>Выполнена"]
+    doc_tasks_14_1_2_md["14.1.2 · Состояние спутника и группы<br/>Выполнена"]
+    doc_tasks_14_1_3_md["14.1.3 · Различия дампа и загруженного блюпринта<br/>Можно начинать"]
+    doc_tasks_14_2_1_md["14.2.1 · Снимки и сравнение через CLI и MCP<br/>Можно начинать"]
+    doc_tasks_14_1_1_md --> doc_tasks_08_3_1_md
+    doc_tasks_14_1_2_md --> doc_tasks_14_1_1_md
+    doc_tasks_14_1_3_md --> doc_tasks_09_1_3_md
+    doc_tasks_14_1_3_md --> doc_tasks_14_1_1_md
+    doc_tasks_14_2_1_md --> doc_tasks_14_1_2_md
+```
+
+## [15. Управление персонажем и камерой](../stages/15-control.md)
+
+```mermaid
+flowchart TD
+    doc_tasks_05_2_1_md["05.2.1 · Выбор ответа с последствиями<br/>Выполнена"]
+    style doc_tasks_05_2_1_md stroke-dasharray: 5 5
+    doc_tasks_14_1_1_md["14.1.1 · Снимок объектов активной области<br/>Выполнена"]
+    style doc_tasks_14_1_1_md stroke-dasharray: 5 5
+    doc_tasks_15_1_1_md["15.1.1 · Режимы управления и защита от повторов<br/>Можно начинать"]
+    doc_tasks_15_1_2_md["15.1.2 · Подход к NPC и взаимодействие<br/>Ждёт зависимостей"]
+    doc_tasks_15_1_3_md["15.1.3 · Прохождение разговора по доступным ответам<br/>Ждёт зависимостей"]
+    doc_tasks_15_2_1_md["15.2.1 · Камера и повторяемые снимки<br/>Ждёт зависимостей"]
+    doc_tasks_15_2_2_md["15.2.2 · Переход между областями и отдых<br/>Ждёт зависимостей"]
+    doc_tasks_15_1_1_md --> doc_tasks_14_1_1_md
+    doc_tasks_15_1_2_md --> doc_tasks_15_1_1_md
+    doc_tasks_15_1_3_md --> doc_tasks_05_2_1_md
+    doc_tasks_15_1_3_md --> doc_tasks_15_1_2_md
+    doc_tasks_15_2_1_md --> doc_tasks_15_1_1_md
+    doc_tasks_15_2_2_md --> doc_tasks_15_1_2_md
+```
+
+## [16. Лаборатория 3D-моделей](../stages/16-models.md)
+
+```mermaid
+flowchart TD
+    doc_tasks_06_1_3_md["06.1.3 · Связь префаба с предметом<br/>Выполнена"]
+    style doc_tasks_06_1_3_md stroke-dasharray: 5 5
+    doc_tasks_12_2_3_md["12.2.3 · Индекс ресурсов и обратные ссылки<br/>Ждёт зависимостей"]
+    style doc_tasks_12_2_3_md stroke-dasharray: 5 5
+    doc_tasks_14_1_1_md["14.1.1 · Снимок объектов активной области<br/>Выполнена"]
+    style doc_tasks_14_1_1_md stroke-dasharray: 5 5
+    doc_tasks_15_2_1_md["15.2.1 · Камера и повторяемые снимки<br/>Ждёт зависимостей"]
+    style doc_tasks_15_2_1_md stroke-dasharray: 5 5
+    doc_tasks_16_1_1_md["16.1.1 · Проверка модели и материалов SingingBlade<br/>Можно начинать"]
+    doc_tasks_16_1_2_md["16.1.2 · Иерархия префаба и точек крепления<br/>Ждёт зависимостей"]
+    doc_tasks_16_2_1_md["16.2.1 · Меч в руках и в движении<br/>Ждёт зависимостей"]
+    doc_tasks_16_2_2_md["16.2.2 · Сравнение визуальных сборок<br/>Ждёт зависимостей"]
+    doc_tasks_16_1_1_md --> doc_tasks_06_1_3_md
+    doc_tasks_16_1_2_md --> doc_tasks_12_2_3_md
+    doc_tasks_16_1_2_md --> doc_tasks_14_1_1_md
+    doc_tasks_16_2_1_md --> doc_tasks_15_2_1_md
+    doc_tasks_16_2_1_md --> doc_tasks_16_1_1_md
+    doc_tasks_16_2_1_md --> doc_tasks_16_1_2_md
+    doc_tasks_16_2_2_md --> doc_tasks_16_2_1_md
+```
+
+## [17. Объекты в существующих областях](../stages/17-objects.md)
+
+```mermaid
+flowchart TD
+    doc_tasks_06_2_2_md["06.2.2 · Ресурсы после перезапуска и удаления<br/>Выполнена"]
+    style doc_tasks_06_2_2_md stroke-dasharray: 5 5
+    doc_tasks_14_1_1_md["14.1.1 · Снимок объектов активной области<br/>Выполнена"]
+    style doc_tasks_14_1_1_md stroke-dasharray: 5 5
+    doc_tasks_15_1_2_md["15.1.2 · Подход к NPC и взаимодействие<br/>Ждёт зависимостей"]
+    style doc_tasks_15_1_2_md stroke-dasharray: 5 5
+    doc_tasks_15_2_1_md["15.2.1 · Камера и повторяемые снимки<br/>Ждёт зависимостей"]
+    style doc_tasks_15_2_1_md stroke-dasharray: 5 5
+    doc_tasks_17_1_1_md["17.1.1 · Декорация в существующей области<br/>Можно начинать"]
+    doc_tasks_17_1_2_md["17.1.2 · Редактор размещения в игре<br/>Ждёт зависимостей"]
+    doc_tasks_17_2_1_md["17.2.1 · Интерактивный сундук с сохранением<br/>Ждёт зависимостей"]
+    doc_tasks_17_2_2_md["17.2.2 · Личная комната в существующей зоне<br/>Ждёт зависимостей"]
+    doc_tasks_18_2_1_md["18.2.1 · Найм, отказ и холодная загрузка<br/>Ждёт зависимостей"]
+    style doc_tasks_18_2_1_md stroke-dasharray: 5 5
+    doc_tasks_17_1_1_md --> doc_tasks_06_2_2_md
+    doc_tasks_17_1_1_md --> doc_tasks_14_1_1_md
+    doc_tasks_17_1_2_md --> doc_tasks_15_2_1_md
+    doc_tasks_17_1_2_md --> doc_tasks_17_1_1_md
+    doc_tasks_17_2_1_md --> doc_tasks_15_1_2_md
+    doc_tasks_17_2_1_md --> doc_tasks_17_1_1_md
+    doc_tasks_17_2_2_md --> doc_tasks_17_1_2_md
+    doc_tasks_17_2_2_md --> doc_tasks_17_2_1_md
+    doc_tasks_17_2_2_md --> doc_tasks_18_2_1_md
+```
+
+## [18. Независимый спутник WotR](../stages/18-companions.md)
+
+```mermaid
+flowchart TD
+    doc_tasks_02_2_2_md["02.2.2 · Запись и холодная загрузка<br/>Выполнена"]
+    style doc_tasks_02_2_2_md stroke-dasharray: 5 5
+    doc_tasks_09_1_3_md["09.1.3 · Поиск и переходы по полям в обе стороны<br/>Выполнена"]
+    style doc_tasks_09_1_3_md stroke-dasharray: 5 5
+    doc_tasks_12_1_2_md["12.1.2 · Прогрессии персонажей и требования<br/>Можно начинать"]
+    style doc_tasks_12_1_2_md stroke-dasharray: 5 5
+    doc_tasks_12_2_1_md["12.2.1 · Досье спутника и сюжетные развилки<br/>Выполнена"]
+    style doc_tasks_12_2_1_md stroke-dasharray: 5 5
+    doc_tasks_13_1_3_md["13.1.3 · Реестр идентификаторов проекта<br/>Выполнена"]
+    style doc_tasks_13_1_3_md stroke-dasharray: 5 5
+    doc_tasks_13_1_4_md["13.1.4 · Связи исходников мода с игровыми объектами<br/>Можно начинать"]
+    style doc_tasks_13_1_4_md stroke-dasharray: 5 5
+    doc_tasks_14_1_2_md["14.1.2 · Состояние спутника и группы<br/>Выполнена"]
+    style doc_tasks_14_1_2_md stroke-dasharray: 5 5
+    doc_tasks_15_2_2_md["15.2.2 · Переход между областями и отдых<br/>Ждёт зависимостей"]
+    style doc_tasks_15_2_2_md stroke-dasharray: 5 5
+    doc_tasks_18_1_1_md["18.1.1 · Технический паспорт ванильного спутника<br/>Можно начинать"]
+    doc_tasks_18_1_2_md["18.1.2 · Минимальный состав независимого спутника<br/>Ждёт зависимостей"]
+    doc_tasks_18_1_3_md["18.1.3 · PathfinderTestCompanion в существующей области<br/>Ждёт зависимостей"]
+    doc_tasks_18_2_1_md["18.2.1 · Найм, отказ и холодная загрузка<br/>Ждёт зависимостей"]
+    doc_tasks_18_2_2_md["18.2.2 · Резерв, возвращение и окончательный уход<br/>Ждёт зависимостей"]
+    doc_tasks_18_2_3_md["18.2.3 · Прогрессия, экипировка и выживание<br/>Ждёт зависимостей"]
+    doc_tasks_18_3_1_md["18.3.1 · Генератор каркаса второго спутника<br/>Ждёт зависимостей"]
+    doc_tasks_18_1_1_md --> doc_tasks_09_1_3_md
+    doc_tasks_18_1_1_md --> doc_tasks_12_2_1_md
+    doc_tasks_18_1_2_md --> doc_tasks_14_1_2_md
+    doc_tasks_18_1_2_md --> doc_tasks_18_1_1_md
+    doc_tasks_18_1_3_md --> doc_tasks_13_1_3_md
+    doc_tasks_18_1_3_md --> doc_tasks_18_1_2_md
+    doc_tasks_18_2_1_md --> doc_tasks_02_2_2_md
+    doc_tasks_18_2_1_md --> doc_tasks_18_1_3_md
+    doc_tasks_18_2_2_md --> doc_tasks_15_2_2_md
+    doc_tasks_18_2_2_md --> doc_tasks_18_2_1_md
+    doc_tasks_18_2_3_md --> doc_tasks_12_1_2_md
+    doc_tasks_18_2_3_md --> doc_tasks_18_2_1_md
+    doc_tasks_18_3_1_md --> doc_tasks_13_1_4_md
+    doc_tasks_18_3_1_md --> doc_tasks_18_2_2_md
+    doc_tasks_18_3_1_md --> doc_tasks_18_2_3_md
+```
+
+## [19. Диалоги, квесты и отношения](../stages/19-narrative.md)
+
+```mermaid
+flowchart TD
+    doc_tasks_13_1_3_md["13.1.3 · Реестр идентификаторов проекта<br/>Выполнена"]
+    style doc_tasks_13_1_3_md stroke-dasharray: 5 5
+    doc_tasks_15_2_2_md["15.2.2 · Переход между областями и отдых<br/>Ждёт зависимостей"]
+    style doc_tasks_15_2_2_md stroke-dasharray: 5 5
+    doc_tasks_18_2_1_md["18.2.1 · Найм, отказ и холодная загрузка<br/>Ждёт зависимостей"]
+    style doc_tasks_18_2_1_md stroke-dasharray: 5 5
+    doc_tasks_18_2_2_md["18.2.2 · Резерв, возвращение и окончательный уход<br/>Ждёт зависимостей"]
+    style doc_tasks_18_2_2_md stroke-dasharray: 5 5
+    doc_tasks_19_1_1_md["19.1.1 · Описание диалогов и сборка блюпринтов<br/>Ждёт зависимостей"]
+    doc_tasks_19_1_2_md["19.1.2 · Визуальный редактор диалоговых веток<br/>Ждёт зависимостей"]
+    doc_tasks_19_2_1_md["19.2.1 · Личный квест с несколькими исходами<br/>Ждёт зависимостей"]
+    doc_tasks_19_2_2_md["19.2.2 · Реакции в чужом диалоге и на отдыхе<br/>Ждёт зависимостей"]
+    doc_tasks_19_2_3_md["19.2.3 · Роман, доверие и конфликт отношений<br/>Ждёт зависимостей"]
+    doc_tasks_19_3_1_md["19.3.1 · Финал личной истории и слайды<br/>Ждёт зависимостей"]
+    doc_tasks_19_1_1_md --> doc_tasks_13_1_3_md
+    doc_tasks_19_1_1_md --> doc_tasks_18_2_1_md
+    doc_tasks_19_1_2_md --> doc_tasks_19_1_1_md
+    doc_tasks_19_2_1_md --> doc_tasks_19_1_1_md
+    doc_tasks_19_2_2_md --> doc_tasks_15_2_2_md
+    doc_tasks_19_2_2_md --> doc_tasks_19_1_1_md
+    doc_tasks_19_2_3_md --> doc_tasks_19_2_1_md
+    doc_tasks_19_2_3_md --> doc_tasks_19_2_2_md
+    doc_tasks_19_3_1_md --> doc_tasks_18_2_2_md
+    doc_tasks_19_3_1_md --> doc_tasks_19_2_3_md
+```
+
+## [20. Контрольные точки и проверка маршрутов](../stages/20-routes.md)
+
+```mermaid
+flowchart TD
+    doc_tasks_05_1_2_md["05.1.2 · Ближайшее сохранение до развилки<br/>Выполнена"]
+    style doc_tasks_05_1_2_md stroke-dasharray: 5 5
+    doc_tasks_13_2_1_md["13.2.1 · Статическая проверка мода и блюпринтов<br/>Можно начинать"]
+    style doc_tasks_13_2_1_md stroke-dasharray: 5 5
+    doc_tasks_13_3_1_md["13.3.1 · Сравнение сюжетного состояния копий сохранений<br/>Выполнена"]
+    style doc_tasks_13_3_1_md stroke-dasharray: 5 5
+    doc_tasks_13_3_3_md["13.3.3 · Единый прогон проверки модификации<br/>Ждёт зависимостей"]
+    style doc_tasks_13_3_3_md stroke-dasharray: 5 5
+    doc_tasks_14_2_1_md["14.2.1 · Снимки и сравнение через CLI и MCP<br/>Можно начинать"]
+    style doc_tasks_14_2_1_md stroke-dasharray: 5 5
+    doc_tasks_15_1_1_md["15.1.1 · Режимы управления и защита от повторов<br/>Можно начинать"]
+    style doc_tasks_15_1_1_md stroke-dasharray: 5 5
+    doc_tasks_19_1_1_md["19.1.1 · Описание диалогов и сборка блюпринтов<br/>Ждёт зависимостей"]
+    style doc_tasks_19_1_1_md stroke-dasharray: 5 5
+    doc_tasks_19_2_3_md["19.2.3 · Роман, доверие и конфликт отношений<br/>Ждёт зависимостей"]
+    style doc_tasks_19_2_3_md stroke-dasharray: 5 5
+    doc_tasks_20_1_1_md["20.1.1 · Каталог сюжетных контрольных точек<br/>Можно начинать"]
+    doc_tasks_20_1_2_md["20.1.2 · Лабораторная подготовка состояния<br/>Ждёт зависимостей"]
+    doc_tasks_20_2_1_md["20.2.1 · Проверка достижимости веток<br/>Ждёт зависимостей"]
+    doc_tasks_20_2_2_md["20.2.2 · Симуляция решений и покрытие маршрутов<br/>Ждёт зависимостей"]
+    doc_tasks_20_3_1_md["20.3.1 · Прогон маршрутов в WotR через MCP<br/>Ждёт зависимостей"]
+    doc_tasks_20_1_1_md --> doc_tasks_05_1_2_md
+    doc_tasks_20_1_1_md --> doc_tasks_13_3_1_md
+    doc_tasks_20_1_2_md --> doc_tasks_15_1_1_md
+    doc_tasks_20_1_2_md --> doc_tasks_20_1_1_md
+    doc_tasks_20_2_1_md --> doc_tasks_13_2_1_md
+    doc_tasks_20_2_1_md --> doc_tasks_19_1_1_md
+    doc_tasks_20_2_2_md --> doc_tasks_19_2_3_md
+    doc_tasks_20_2_2_md --> doc_tasks_20_2_1_md
+    doc_tasks_20_3_1_md --> doc_tasks_13_3_3_md
+    doc_tasks_20_3_1_md --> doc_tasks_14_2_1_md
+    doc_tasks_20_3_1_md --> doc_tasks_20_1_1_md
+    doc_tasks_20_3_1_md --> doc_tasks_20_2_2_md
+```
+
+## [21. Отдельные игровые области](../stages/21-areas.md)
+
+```mermaid
+flowchart TD
+    doc_tasks_02_2_2_md["02.2.2 · Запись и холодная загрузка<br/>Выполнена"]
+    style doc_tasks_02_2_2_md stroke-dasharray: 5 5
+    doc_tasks_06_2_2_md["06.2.2 · Ресурсы после перезапуска и удаления<br/>Выполнена"]
+    style doc_tasks_06_2_2_md stroke-dasharray: 5 5
+    doc_tasks_15_2_2_md["15.2.2 · Переход между областями и отдых<br/>Ждёт зависимостей"]
+    style doc_tasks_15_2_2_md stroke-dasharray: 5 5
+    doc_tasks_17_2_2_md["17.2.2 · Личная комната в существующей зоне<br/>Ждёт зависимостей"]
+    style doc_tasks_17_2_2_md stroke-dasharray: 5 5
+    doc_tasks_19_2_1_md["19.2.1 · Личный квест с несколькими исходами<br/>Ждёт зависимостей"]
+    style doc_tasks_19_2_1_md stroke-dasharray: 5 5
+    doc_tasks_21_1_1_md["21.1.1 · Возможность отдельной сцены WotR<br/>Можно начинать"]
+    doc_tasks_21_1_2_md["21.1.2 · Изолированная комната с обратным переходом<br/>Ждёт зависимостей"]
+    doc_tasks_21_2_1_md["21.2.1 · Личная локация по квесту спутника<br/>Ждёт зависимостей"]
+    doc_tasks_21_1_1_md --> doc_tasks_06_2_2_md
+    doc_tasks_21_1_2_md --> doc_tasks_02_2_2_md
+    doc_tasks_21_1_2_md --> doc_tasks_15_2_2_md
+    doc_tasks_21_1_2_md --> doc_tasks_21_1_1_md
+    doc_tasks_21_2_1_md --> doc_tasks_17_2_2_md
+    doc_tasks_21_2_1_md --> doc_tasks_19_2_1_md
+    doc_tasks_21_2_1_md --> doc_tasks_21_1_2_md
+```
+
+## [22. Совместимость сохранений между версиями мода](../stages/22-migration.md)
+
+```mermaid
+flowchart TD
+    doc_tasks_13_1_3_md["13.1.3 · Реестр идентификаторов проекта<br/>Выполнена"]
+    style doc_tasks_13_1_3_md stroke-dasharray: 5 5
+    doc_tasks_13_3_3_md["13.3.3 · Единый прогон проверки модификации<br/>Ждёт зависимостей"]
+    style doc_tasks_13_3_3_md stroke-dasharray: 5 5
+    doc_tasks_18_2_1_md["18.2.1 · Найм, отказ и холодная загрузка<br/>Ждёт зависимостей"]
+    style doc_tasks_18_2_1_md stroke-dasharray: 5 5
+    doc_tasks_20_3_1_md["20.3.1 · Прогон маршрутов в WotR через MCP<br/>Ждёт зависимостей"]
+    style doc_tasks_20_3_1_md stroke-dasharray: 5 5
+    doc_tasks_22_1_1_md["22.1.1 · Эталон сохранения предыдущей версии<br/>Ждёт зависимостей"]
+    doc_tasks_22_1_2_md["22.1.2 · Переход между версиями и миграции<br/>Ждёт зависимостей"]
+    doc_tasks_22_2_1_md["22.2.1 · Регрессия истории при выпуске мода<br/>Ждёт зависимостей"]
+    doc_tasks_22_1_1_md --> doc_tasks_13_1_3_md
+    doc_tasks_22_1_1_md --> doc_tasks_18_2_1_md
+    doc_tasks_22_1_2_md --> doc_tasks_13_3_3_md
+    doc_tasks_22_1_2_md --> doc_tasks_22_1_1_md
+    doc_tasks_22_2_1_md --> doc_tasks_20_3_1_md
+    doc_tasks_22_2_1_md --> doc_tasks_22_1_2_md
 ```
