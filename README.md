@@ -14,7 +14,7 @@
 <p align="center">
   <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/actions/workflows/offline.yml"><img src="https://github.com/NikitaLozinsky/PathfinderToolkit/actions/workflows/offline.yml/badge.svg?branch=master" alt="Offline checks"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3F826B?style=flat-square" alt="MIT"></a>
-  <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/tree/v0.8.0"><img src="https://img.shields.io/badge/Release-v0.8.0-C69A54?style=flat-square" alt="Release v0.8.0"></a>
+  <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/releases/tag/v0.9.0"><img src="https://img.shields.io/badge/Release-v0.9.0-C69A54?style=flat-square" alt="Release v0.9.0"></a>
   <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/stargazers"><img src="https://img.shields.io/github/stars/NikitaLozinsky/PathfinderToolkit?style=flat-square&color=C69A54" alt="GitHub stars"></a>
   <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/issues"><img src="https://img.shields.io/github/issues/NikitaLozinsky/PathfinderToolkit?style=flat-square" alt="GitHub issues"></a>
   <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/tree/dev"><img src="https://img.shields.io/badge/Development-dev-3F826B?style=flat-square" alt="Development branch"></a>
