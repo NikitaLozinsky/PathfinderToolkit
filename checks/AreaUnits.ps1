@@ -1,4 +1,4 @@
-function Test-AreaUnits($session, $loaded, $oldHandle) {
+function Test-AreaUnits($session, $loaded, $oldHandle, [switch]$SnapshotOnly) {
     function Read-Units([string]$Request, [string]$Failure) {
         $reply = & $bridge area_units -Arg $Request | ConvertFrom-Json
         if (!$reply.isolated -or $reply.pid -ne $session.process -or $reply.area -cne $loaded.area -or
@@ -23,6 +23,9 @@ function Test-AreaUnits($session, $loaded, $oldHandle) {
         $rows += $page.items
     }
     if ($rows.Count -ne $first.total -or $first.issue) {throw "Partial snapshot: $($first.issue), $($rows.Count) units"}
+    if ($SnapshotOnly) {
+        return [pscustomobject]@{area=$loaded.area;gameId=$loaded.gameId;frame=$first.frame;snapshot=$first.snapshot;items=$rows}
+    }
     $pair = $rows | Where-Object { $_.active -and !$_.playerFaction } | Group-Object guid |
         Where-Object Count -ge 2 | Select-Object -First 1
     if (!$pair -or $pair.Group[0].instance -ceq $pair.Group[1].instance) {throw "No distinct active NPC pair among $($rows.Count) units"}

@@ -66,3 +66,40 @@ Start-Process ./artifacts/companions/index.html
 Для сверки порядка и альтернатив в Kingmaker использованы [обзор веток](https://www.neoseeker.com/pathfinder-kingmaker/guides/Romance), разборы [Валери](https://www.reddit.com/r/Pathfinder_Kingmaker/comments/lgkoy8/), [Тристиана](https://www.reddit.com/r/Pathfinder_Kingmaker/comments/a127nv/), [Октавии](https://www.reddit.com/r/Pathfinder_Kingmaker/comments/qzrhdo/), [сестёр](https://www.reddit.com/r/Pathfinder_Kingmaker/comments/o4l300/), [Нириссы](https://steamcommunity.com/sharedfiles/filedetails/?id=1587659146) и [кампании Варна](https://gamefaqs.gamespot.com/pc/252558-pathfinder-kingmaker-varnholds-lot/faqs/79613/intermission-varnholds-lot). Для WotR использованы [обзор романов](https://www.neoseeker.com/pathfinder-wrath-of-the-righteous/guides/Romance), [финалы](https://www.neoseeker.com/pathfinder-wrath-of-the-righteous/guides/Companion_Endings), [Арушалай](https://www.neoseeker.com/pathfinder-wrath-of-the-righteous/guides/Romancing_Arueshalae) и [Ульбриг](https://gamerjournalist.com/how-to-romance-ulbrig-in-pathfinder-wrath-of-the-righteous/).
 
 Портреты необязательны. Для локального извлечения из обеих установленных игр запусти Python с UnityPy и checks/CompanionPortraits.py до сборки страниц. При отсутствии изображения останется декоративная заставка. После сборки обеих игр выполни `py -3.13 -X utf8 checks/CompanionAudit.py`. Сводка по каждому персонажу записывается в artifacts/companions/audit.json. Игровые тексты и портреты остаются локальными.
+
+## Найм Камелии · WotR 2.7.0x
+
+Пересоберите досье командой `py -3.13 -B -X utf8 src/Metadata/companion.py WOTR Камелия`. Откройте локальный файл `artifacts/companions/WOTR/Camelia.html#recruitment` или раздел «Найм · технический паспорт». Нажатие на запись показывает текст, пояснение, переходы, файл и GUID. Поле поиска понимает имена методов. В JSON список расположен в sections.recruitment, пояснения в records[guid].recruitment. При несовпадении девяти исходных файлов с проверенной версией раздел скрывается и появляется recruitmentIssue. Перед обновлением контрольной суммы заново проследите переходы.
+
+### Два пути к найму
+
+Исходники — `$env:WOTR_BLUEPRINTS/blueprints/World/Dialogs/c0/CavesUnderKenabres/MeetCamelia/`. В таблице имена файлов без .jbp, поля от Data. GUID всего диалога — `e92a8b79aa9c02f4d9641eb9ef22495d`.
+
+| Узел | Поле | Результат |
+|---|---|---|
+| AnswersList_0009 | Answers[3], Answers[4] | Answer_0020 и Answer_0022 |
+| Answer_0020 «Присоединишься к нашему отряду?» | OnSelect.Actions пуст, NextCue.Cues[0] | Cue_0021. Камелия согласна, Answers[0] возвращает к списку |
+| Answer_0022 «Нам нужно идти. Где-то здесь должен быть выход на поверхность» | OnSelect.Actions пуст, NextCue.Cues[0] | Cue_0023. Этот ответ выводит из цикла |
+| Cue_0023 | Continue.Strategy = First, Continue.Cues[0..1] | Сначала проверяется Cue_0024, запасной путь — Cue_0026 |
+| Cue_0024 | Conditions.Conditions[0].m_Answer → Answer_0020, Not=true, CurrentDialog=false | Если вопрос ещё не задан, через Continue.Cues[0] идут Cue_0025 и затем Cue_0026. Иначе обе реплики пропускаются |
+| Cue_0026 | Speaker.m_Blueprint → AneviaTirabade, OnStop.Actions[0] → Recruit | При завершении реплики Аневии выбирается Recruited[0].m_CompanionBlueprint → Camelia_Companion. Говорящий и нанимаемый здесь разные |
+
+### Обработчики и состояние
+
+Пути относительно `$env:WOTR_DECOMPILED`. Номера строк относятся к локальной версии.
+
+1. `Kingmaker.Controllers.Dialog/DialogController.cs` (663–680, 727, 904) сохраняет ответ в истории, запускает OnSelect и выбирает следующую реплику. `Kingmaker.DialogSystem/CueSelection.cs` (24–26) проверяет CanShow. В `Kingmaker.Designers.EventConditionActionSystem.Conditions/AnswerSelected.cs` при CurrentDialog=false проверяется Player.Dialog.SelectedAnswers.
+2. При штатной очистке DialogController.Clear сбрасывает CurrentCue (572). Сеттер выполняет OnStop предыдущей реплики (158). Прямое обнуление поля в Dispose не доказывает выполнение действия.
+3. `Kingmaker.Designers.EventConditionActionSystem.Actions/Recruit.cs` (59–85, 143–198) вызывает SwitchToCompanion. Поиск идёт по равенству Blueprint и CompanionBlueprint. NPCUnit получает экземпляр через Spawner.FindData и SpawnedUnit в `Kingmaker.Designers.EventConditionActionSystem.Evaluators/UnitFromSpawner.cs`.
+4. Первый найм проходит через `Kingmaker.Designers/GameHelper.cs` (96) в `Kingmaker.Controllers/EntityCreationController.cs` (319). RecruitNPC либо возвращает бывшего спутника, либо вызывает ChangeUnitBlueprint с toCrossState=true. Для резерва SwitchToCompanion использует имеющийся экземпляр. Повторный найм уже активного спутника вызывает ошибку.
+5. `Kingmaker/Player.cs` (1009–1022) в AddCompanion выставляет InParty, добавляет персонажа в PartyCharacters и сбрасывает кэш списков. AddToParty=true, MatchPlayerXpExactly=true. Если после найма в Party больше шести персонажей, Recruit запускает выбор группы. MustBeInParty=false не гарантирует места в активном составе. В [снимке Bridge](BRIDGE.md) проверяйте роль и пару gameId/instance. [Снимки до и после встречи](TEST_COMPANION.md) подтвердили замену экземпляра.
+
+### Что не переносить в собственного спутника
+
+- **Идентичность.** `Units/Companions/Camelia/Camelia_Companion.jbp` имеет GUID `397b090721c41044ea3220445300e1b8`. В локальном декомпиле C# поиск буквальных GUID девяти узлов без учёта регистра совпадений не дал. Это не исключает ссылок в игровых данных, других сборках или косвенных проверок.
+- **Общие ресурсы.** В индексе WOTR 2861742a340c поле Body.m_PrimaryHand ссылается на ColdIronRapier, GUID `ec731c55e657cf0408fd89c648ccc536` (15 источников). У Body.m_Armor 228 источников. Изменение общего предмета может затронуть других NPC. Личный портрет, диалог и DealDamage в OnRecruit принадлежат этому примеру.
+- **Границы разрешения.** Все 15 прямых ссылок из юнита в индексе имеют цель. Отдельно остаются Prefab.AssetId `7b539c8428fa66849b615530ce5ce46a` и NPCUnit.Spawner с SceneAssetGuid `93ce88a5d3c3c8041a07cd8d78f49422` и _entity_id `825b7802-3bcc-4ca7-87c7-544e0ce0a671`. Это ссылки на ресурсы и объект сцены. Индекс блюпринтов не подтверждает их доступность во время игры.
+
+### Изменение состава в игре
+
+До найма видимый GUID NPC может совпадать с GUID будущего спутника из-за PretendUnit. [Два снимка, исходные GUID и минимальный состав независимого спутника](TEST_COMPANION.md).

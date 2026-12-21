@@ -6,5 +6,6 @@
     <Project Path="src/Mcp/Mcp.csproj" />
     <Project Path="src/Story/Story.csproj" />
     <Project Path="src/Token/Token.csproj" />
+    <Project Path="src/TestCompanion/TestCompanion.csproj" />
   </Folder>
 </Solution>

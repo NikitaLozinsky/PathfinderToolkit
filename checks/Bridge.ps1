@@ -1,10 +1,11 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('start','status','dismiss','cancel','stop','restore','ordinary','load','save','inspect','grant','inventory','filter','capture','dialog_open','dialog_state','dialog_select','dialog_close','asset_probe','area_units','party_state','quest_complete','auto_check')] [string]$Action,
+    [Parameter(Mandatory)][ValidateSet('start','status','dismiss','cancel','stop','restore','ordinary','load','save','inspect','grant','inventory','filter','capture','dialog_open','dialog_state','dialog_select','dialog_close','asset_probe','area_units','party_state','control','quest_complete','auto_check')] [string]$Action,
     [ValidateSet('WotR','Kingmaker')][string]$Adapter='WotR',
     [int]$TimeoutMs=6000,
     [string]$SaveId,
     [string]$TokenAttempt,
     [string]$StaleAttempt,
+    [ValidateSet('route','lab')][string]$Drive, [switch]$CompanionTest, [switch]$OpenMeeting, [switch]$FullParty,
     [switch]$Story,
     [switch]$Assets,
     [string]$OmmSourceDir,
@@ -17,7 +18,7 @@ $repo=Split-Path $PSScriptRoot
 $km=$Adapter -eq 'Kingmaker'
 if ($km) {
     . "$PSScriptRoot/KingmakerSaves.ps1"
-    if ($Action -eq 'ordinary' -or $TokenAttempt -or $StaleAttempt -or $Story -or $Assets -or $OmmSourceDir -or $OmmModName) {throw 'unsupported_command'}
+    if ($Drive -or $Action -eq 'ordinary' -or $TokenAttempt -or $StaleAttempt -or $Story -or $Assets -or $OmmSourceDir -or $OmmModName) {throw 'unsupported_command'}
     if ($Action -eq 'start' -and !$SaveId) {throw 'Kingmaker requires isolated profile'}
     $gameRoot=$env:KM_PATH
     $processName='Kingmaker'
@@ -82,7 +83,7 @@ if ($Action -in 'start','ordinary') {
             New-IsolatedProfile $key $SaveId $folder
         }
     }
-    $run=[ordered]@{adapter=$Adapter;saveId=$SaveId;key=$key; ownsBridge=$false; ownsToken=$false; ownsOmm=$false; process=0; start=''; ordinary=($Action -eq 'ordinary'); hashes=@{}}
+    $run=[ordered]@{adapter=$Adapter;saveId=$SaveId;key=$key; drive=$Drive; companionTest=[bool]$CompanionTest; ownsBridge=$false; ownsToken=$false; ownsOmm=$false; process=0; start=''; ordinary=($Action -eq 'ordinary'); hashes=@{}}
     if ($OmmSourceDir -or $OmmModName) {
         if ($Action -ne 'start' -or !$OmmSourceDir -or !$OmmModName) {throw 'OmmSourceDir and OmmModName must be provided together in start mode'}
         if (!(Test-Path -LiteralPath $OmmSourceDir -PathType Container)) {throw "Missing OmmSourceDir $OmmSourceDir"}
@@ -151,7 +152,12 @@ if ($Action -in 'start','ordinary') {
         if (!$run.ordinary) {$launchArgs+=" -pfkit=$key"}
         if ($SaveId) {$launchArgs+=" -pfprofile=$SaveId"}
         if ($TokenAttempt) {$launchArgs+=" -pftoken=$($expected.mvid)"}
+        if ($Drive -and $SaveId -and !$run.ordinary) {$launchArgs+=" -pfdrive=$Drive"}
         if ($Story) {$launchArgs+=" -pfstory"}
+        if ($CompanionTest -and $Story) {
+            if ($OpenMeeting) {$launchArgs+=" -pfmeeting"}
+            if ($FullParty) {$launchArgs+=" -pffullparty"}
+        }
         if ($Assets) {$launchArgs+=" -pfassets"}
         Start-Process -FilePath $steam.Path -ArgumentList $launchArgs -WindowStyle Hidden
     } catch {
@@ -236,6 +242,7 @@ if ($Action -eq 'restore') {
     $ids=@()
     if ($run.ownsBridge -ne $false) {$ids+='PathfinderBridge'}
     if ($run.ownsToken -ne $false -and $run.token) {$ids+='PathfinderToken'}
+    if ($run.companionTest) {$ids+='PathfinderTestCompanion'}
     foreach ($id in $ids) {
         if ((Test-Path "$folder/Params.before.xml") -and (Test-Path $paramsPath) -and
             !(Select-String -Path "$folder/Params.before.xml" -SimpleMatch ('Id="'+$id+'"') -Quiet)) {

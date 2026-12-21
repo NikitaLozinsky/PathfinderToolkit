@@ -35,6 +35,8 @@ internal static class PartyProbe
             {
                 row.instance = unit?.UniqueId;
                 row.guid = unit?.Blueprint?.AssetGuid.ToString();
+                row.originalGuid = unit?.OriginalBlueprint?.AssetGuid.ToString();
+                if (string.IsNullOrEmpty(row.originalGuid)) issues.Add($"original_identity:{rows.Count}");
                 if (string.IsNullOrEmpty(row.instance) || string.IsNullOrEmpty(row.guid))
                     issues.Add($"identity:{rows.Count}");
                 if (unit == null) return;

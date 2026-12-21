@@ -12,7 +12,7 @@ public sealed class Wire
     public string hash { get; set; }
     public string build { get; set; }
     public const string Wotr = "WotR", Km = "Kingmaker";
-    public static readonly string[] WotrCommands = {"status","dismiss","load","save","inspect","grant","inventory","filter","capture","dialog_open","dialog_state","dialog_select","dialog_close","asset_probe","area_units","party_state"};
+    public static readonly string[] WotrCommands = {"status","dismiss","load","save","inspect","grant","inventory","filter","capture","dialog_open","dialog_state","dialog_select","dialog_close","asset_probe","area_units","party_state","control"};
     public static readonly string[] KmCommands = {"status","dismiss","load","inspect","quest_complete","auto_check","save"};
     public string adapter { get; set; }
     public string[] capabilities { get; set; }
@@ -50,6 +50,7 @@ public sealed class Wire
     public bool localeRestored { get; set; }
     public int frame { get; set; }
     public int thread { get; set; }
+    public string control { get; set; }
     public string arg { get; set; }
     public bool dialogActive { get; set; }
     public string dialogGuid { get; set; }
@@ -70,6 +71,14 @@ public sealed class Wire
     public string assetSnapshot { get; set; }
     public string assetDetail { get; set; }
 
+    public static string ControlBlock(bool combat,bool paused,string mode,bool fullScreen,bool dialog)
+    {
+        if (combat) return "combat";
+        if (paused) return "paused";
+        if (mode!="Default" || fullScreen || dialog) return "mode_"+mode;
+        return null;
+    }
+
     public void Validate(string expectedId, int expectedPid, string expectedHash)
     {
         if (version != Protocol) throw new InvalidOperationException("protocol");
@@ -82,6 +91,7 @@ public sealed class Wire
 
 public sealed class PartyMember
 {
+    public string originalGuid { get; set; }
     public string instance { get; set; }
     public string guid { get; set; }
     public string name { get; set; }
@@ -110,6 +120,7 @@ public sealed class AreaPage
 
 public sealed class AreaUnit
 {
+    public string originalGuid { get; set; }
     public string guid { get; set; }
     public string instance { get; set; }
     public float x { get; set; }

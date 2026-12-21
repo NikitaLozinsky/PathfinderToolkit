@@ -110,3 +110,41 @@ search принимает query длиной 1–256 символов. get и re
 В structuredContent.data смотрите items, revision, partial, counts, truncated и next_cursor. Для продолжения передайте next_cursor в cursor с теми же аргументами и revision из ответа (64 строчных шестнадцатеричных символа). Каждое определение имеет относительный путь. В refs поле field относится к source. В примере найма Ульбрига сверяйте Data.OnSelect.Actions[0].Recruited[0].m_CompanionBlueprint. Входящие связи могут занимать много страниц.
 
 Пустой items означает отсутствие совпадений в данном снимке. При partial возможны пропуски. При invalid_cursor или stale_revision начните поиск заново. При index_unavailable проверьте Python и сборку индекса. При result_too_large уменьшите страницу (лимит JSON от CLI — 65 536 символов). Для проверки запустите py -3.13 checks/BlueprintMcpTests.py после сборки Release с обоими индексами.
+
+## Управление в изолированной WotR
+
+Собрать Release и перезапустить MCP, если он был открыт до сборки. Закрыть обычную игру. Выбрать импортированную ручную копию по SHA-256. Первая команда запускает штатный маршрут без тестового спутника. Вторая предназначена для лабораторной проверки Дозорного в Prologue_Caves_1. Запускать по отдельности.
+
+```powershell
+./checks/SaveCycle.ps1 -SaveId $id -ReadOnly -Drive route
+./checks/TestCompanion.ps1 -SaveId $caveId -Drive
+```
+
+Дождаться строки `Control ... session=... area=...`. В каждом вызове передавать эти **session** и **area**, а также **actionId** из 32 строчных шестнадцатеричных символов без дефисов. Новый ID можно получить через `[guid]::NewGuid().ToString('N')`. Пример аргументов для `pfkit_control` в PowerShell:
+
+```powershell
+$run = Get-Content artifacts/bridge/run.json -Raw | ConvertFrom-Json
+$dir = "artifacts/bridge/$($run.key)"
+$ready = Get-Content "$dir/ready.json" -Raw | ConvertFrom-Json
+$request = @{session=$run.key; area=$ready.area; actionId=[guid]::NewGuid().ToString('N'); operation='units'} | ConvertTo-Json -Compress
+dotnet src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll cli pfkit_control $request
+```
+
+| MCP | Дополнительные аргументы и результат |
+|---|---|
+| pfkit_control | operation = status, units или cancel. Состояние камеры и активного действия, список видимых игре экземпляров и закрытых дверей либо остановка текущего действия |
+| camera_focus | instance из units. Переносит фокус на текущую позицию |
+| camera_rotate | angle в градусах, абсолютный угол от −360 до 360 |
+| camera_zoom | distance от 0 (близко) до 1 (далеко). Исходный масштаб модифицированной игры может выходить за эти пределы |
+| camera_reset | Возвращает вид перед первой ручной командой камеры |
+| screenshot | Один PNG текущего экрана игры с интерфейсом |
+| screenshot_turntable | instance и массив angles от 1 до 12 значений. Возвращает пути и ракурсы, затем восстанавливает вид перед серией |
+| move_to | x, y, z в мировых координатах. Движение главного героя до 40 м за команду |
+| move_to_unit | instance. Подход к текущей позиции NPC |
+| interact | instance. Команда UnitInteractWithUnit для доступного DialogOnClick. Успех требует открытия диалога с этим NPC |
+
+Ответ находится в structuredContent.data. При running опрашивать **тем же вызовом** до завершения. При потере связи повторить с прежним ID и теми же аргументами. При неизвестном результате не создавать новый ID автоматически. Повтор завершённого запроса возвращает сохранённый результат, включая status и units. Для нового наблюдения нужен новый ID. Изменение аргументов даёт id_conflict. Для отмены вызвать pfkit_control с новым ID и operation=cancel. Ограничения сеанса составляют 1024 запроса и 20 минут ожидания после загрузки. Длительная команда ограничена 45 секундами. В режиме управления сценарий не записывает сохранение.
+
+Новый протокол control v2 передаётся внутри Wire v1. Bridge проверяет сеанс, режим, профиль, область и состояние игры в игровом потоке. Смена области требует нового сеанса. При бое, паузе, диалоге или катсцене управление блокируется. Защита от повторов действует внутри одного процесса. Путь рассчитывает игра. Если прямой отрезок проходит ближе метра от центра закрытой двери, проверка консервативно отклоняет команду. Можно задать промежуточную точку для обхода. Непроходимая цель может привести к частичному перемещению, проверять path и remaining.
+
+Для завершения создать файл `New-Item -ItemType File "$dir/STOP"` и дождаться восстановления в первом терминале. Не прерывать восстановление. При аварии сверить run.json и [инструкцию Bridge](BRIDGE.md). Журнал actions.jsonl и снимки остаются локально в `$env:LOCALAPPDATA/PathfinderToolkit/Control/<session>`. Для проверки на исходной копии до найма Камелии запустить во втором терминале `./checks/ControlCheck.ps1 -Cave`. Проверка оставляет диалог открытым до завершения сеанса.

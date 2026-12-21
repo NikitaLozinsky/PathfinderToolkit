@@ -143,6 +143,7 @@ function view(id){
  if(!id){if(section==='romance')guide();else el(detail,'p','В этом разделе данных нет.');return}
  const r=R[id];
  el(detail,'div',(types[r.kind]||r.kind)+' · '+r.name,'label');el(detail,'h2',name(id));
+ if(r.recruitment)el(detail,'p',r.recruitment,'note');
  recordProgress(detail,id);
  if(r.unverified)el(detail,'p','Не удалось сверить исходный файл. Проверьте ревизию дампа.','note');
  if(r.kind==='Cue')el(detail,'p',r.speaker?'Говорящий · '+(units.has(r.speaker)?data.title+' / ':'')+name(r.speaker):'Говорящий явно не задан.','hint');
@@ -216,6 +217,11 @@ input.oninput=()=>{let first=draw();if(first){historyIds=[first];pos=0;view(firs
 $('select').onchange=()=>{draw();view(historyIds[pos])};
 $('#title').textContent=data.title;document.title=data.title+' · Досье спутника';$('#game').textContent=data.game==='KM'?'Pathfinder · Kingmaker':'Wrath of the Righteous';
 $('#revision').textContent='Версия '+data.revision.slice(0,8)+' · Данные игры со спойлерами. Проверка доступности частичная.';
+if(data.recruitmentIssue)el($('aside header'),'p',data.recruitmentIssue);
+if(S.recruitment){
+ sections.recruitment='Найм · технический паспорт';
+ descriptions.recruitment='MeetCamelia · WotR 2.7.0x · Разбор по дампу и коду, без проверки в игре. Нажмите на запись, чтобы увидеть поле, GUID и источник.';
+}
 for(const [key,text] of Object.entries(sections)){
  if(['locations','romance','dialogue','endings','units'].includes(key))el($('nav'),'div');
  const guided=key==='romance'&&steps.length;
@@ -225,6 +231,7 @@ if(data.portrait){
  const img=document.createElement('img');img.alt='';img.onerror=()=>img.remove();img.src='../portraits/'+data.token+'.png';$('#title').before(img)
 }
 if(hasSave()&&current.gender==='Female')$('select').selectedIndex=1;
-choose((hasSave()||location.hash==='#romance'||data.side||data.token==='Nyrissa')&&steps.length?'romance':S.quests.length?'quests':'speech');
+if(location.hash==='#recruitment'&&S.recruitment)choose('recruitment');
+else choose((hasSave()||location.hash==='#romance'||data.side||data.token==='Nyrissa')&&steps.length?'romance':S.quests.length?'quests':'speech');
 if((hasSave()||location.hash==='#romance')&&steps.length)document.body.classList.add('read');
 </script></html>

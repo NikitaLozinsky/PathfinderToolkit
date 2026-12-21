@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$Owner,
-    [Parameter(Mandatory)][string]$Output
+    [Parameter(Mandatory)][string]$Output,
+    [string]$RegistryDir = $PSScriptRoot
 )
 $ErrorActionPreference = 'Stop'
 
@@ -30,8 +31,8 @@ function Read-Registry([string]$File) {
     return $keys
 }
 
-$current = Read-Registry "$PSScriptRoot/blueprint-ids.json"
-$released = Read-Registry "$PSScriptRoot/blueprint-ids.released.json"
+$current = Read-Registry "$RegistryDir/blueprint-ids.json"
+$released = Read-Registry "$RegistryDir/blueprint-ids.released.json"
 foreach ($key in $released.Keys) {
     if (!$current.ContainsKey($key)) { throw "Released key missing: $key. Keep a retired record." }
     $old = $released[$key]

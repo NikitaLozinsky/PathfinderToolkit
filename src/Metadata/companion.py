@@ -4,6 +4,7 @@ from functools import lru_cache
 from collections import defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -119,6 +120,40 @@ def walk(starts, graph):
                 seen.add(i)
                 todo.append(i)
     return seen
+
+
+def camelia_recruitment(root, records):
+    # The annotations describe this particular script, including action order.
+    folder = "blueprints/World/Dialogs/c0/CavesUnderKenabres/MeetCamelia/"
+    notes = {
+        "AnswersList_0009": "Найм запускает завершение разговора. Data.Answers[3] предлагает вступить в отряд, а [4] ведёт к действию Recruit. Это альтернативные ответы, а не два обязательных шага.",
+        "Answer_0020": "Вопрос о присоединении. OnSelect.Actions пуст. DialogController записывает выбор в Player.Dialog.SelectedAnswers и переходит по NextCue.Cues[0] к Cue_0021.",
+        "Cue_0021": "Камелия соглашается. Answers[0] возвращает к AnswersList_0009. Состав группы ещё не изменился.",
+        "Answer_0022": "Завершение разговора. OnSelect.Actions пуст. DialogController.SelectNextCue читает NextCue.Cues[0] → Cue_0023.",
+        "Cue_0023": "Continue.Strategy = First. CueSelection.Select выбирает первый доступный узел. Если вопрос о найме уже задан, переход сразу к Cue_0026. Иначе сначала Cue_0024.",
+        "Cue_0024": "Conditions.Conditions[0] — AnswerSelected для Answer_0020 с Not=true и CurrentDialog=false. Проверяется история игрока. Если ответа в ней нет, звучит дополнительное приглашение. Continue.Cues[0] → Cue_0025.",
+        "Cue_0025": "Согласие по второму пути. Continue.Cues[0] → Cue_0026. Обе ветки сходятся до найма.",
+        "Cue_0026": "При смене CurrentCue DialogController запускает OnStop.Actions[0] — Recruit. Говорит Аневия. Цель задаёт Recruited[0].m_CompanionBlueprint. NPCUnit — UnitFromSpawner, AddToParty=true, MustBeInParty=false. DealDamage в OnRecruit относится к сцене.",
+        "Camelia_Companion": "Первичный найм. Recruit.SwitchToCompanion → GameHelper.RecruitNPC → EntityCreationController.RecruitNPC → Player.AddCompanion. Состояние InParty и запись в PartyCharacters. Для проверки экземпляра в party_state сопоставьте gameId и instance. Общий предмет Body.m_PrimaryHand — ColdIronRapier. Prefab и объект сцены требуют отдельной проверки.",
+    }
+    digest = hashlib.sha256()
+    result = {}
+    for name, note in notes.items():
+        base = "blueprints/Units/Companions/Camelia/" if name == "Camelia_Companion" else folder
+        file = base + name + ".jbp"
+        path = root / file
+        if not path.resolve().is_relative_to(root):
+            raise ValueError("outside dump")
+        raw = json.loads(path.read_bytes())
+        guid = raw["AssetId"]
+        row = records.get(guid, {})
+        if row.get("file") != file or row.get("unverified"):
+            raise ValueError(file)
+        digest.update(json.dumps(raw, sort_keys=True).encode())
+        result[guid] = note
+    if digest.hexdigest() != "7ede1f7abaed1525327581842c84a7b1cf7bccf986d8d4a3f0df2b335d459143":
+        raise ValueError("MeetCamelia")
+    return result
 
 
 def dossier(game, query):
@@ -331,9 +366,19 @@ def dossier(game, query):
         return priority,f,i
     if any(records[i].get("unverified") for i in evidence):
         raise ValueError(f"{token}: не удалось проверить первоисточники маршрута")
-    return dict(version=1,game=game,revision=revision,title=DISPLAY.get(token,title),token=token,
+    data = dict(version=1,game=game,revision=revision,title=DISPLAY.get(token,title),token=token,
                 guide=steps,side=token in SPECIAL and token!="Nyrissa",anchor=anchor,labels=labels,
                 sections={k:sorted(v,key=order) for k,v in sections.items()}, records=records)
+    if game == "WOTR" and token == "Camelia":
+        try:
+            notes = camelia_recruitment(root, records)
+        except (KeyError, ValueError, OSError) as error:
+            data["recruitmentIssue"] = f"Найм не подтверждён. Сверьте дамп MeetCamelia ({type(error).__name__})."
+        else:
+            data["sections"]["recruitment"] = list(notes)
+            for guid, note in notes.items():
+                records[guid]["recruitment"] = note
+    return data
 
 
 DIRECTORY = api.ROOT / "artifacts/companions"

@@ -101,7 +101,7 @@ foreach ($label in $labels.Keys) {
     $n = @($cards.Values | Where-Object Status -eq $label).Count
     $index += "| $($labels[$label]) $label | $n |"
 }
-$index += '', '## Открытые задачи по категориям', '', 'Прототип проверяется отдельно после ядра. Необязательные задачи брать только для конкретной потребности мода.', ''
+$index += '', '## Открытые задачи по категориям', '', 'Ядро и прототип спутника проверяются отдельно. Необязательные задачи брать только для конкретной потребности мода.', ''
 foreach ($group in $categories[0..1]) {
     $open = @($cards.Keys | Where-Object { !$cards[$_].Done -and $cards[$_].Category -eq $group })
     if (!$open.Count) {

@@ -25,9 +25,19 @@ for game,alias,anchor,quest,location in [
         return [(i,x) for i in groups[section] for x,rel,_,c in records[i].get("links",[]) if rel=="action" and c==op]
     assert any(records.get(x,{}).get("title")==location for i,x in actions("locations","UnlockLocation"))
     if game=="KM":
+        assert "recruitment" not in groups
         assert not groups["romance"]
         assert any(records.get(x,{}).get("name")=="AmiriPartFinished" for i,x in actions("references","UnlockFlag"))
     else:
+        menu, invite, yes, leave, fork, ask, agree, stop, unit = groups["recruitment"]
+        assert unit == anchor and records[menu]["after"][3:5] == [invite, leave]
+        assert records[invite]["after"] == [yes] and records[yes]["after"] == [menu]
+        assert records[leave]["after"] == [fork] and records[fork]["after"] == [ask, stop]
+        assert records[ask]["after"] == [agree] and records[agree]["after"] == [stop]
+        assert any(x == invite and op == "AnswerSelected" for x,_,_,op in records[ask]["links"])
+        assert any(x == unit and path == "$.Data.OnStop.Actions[0].Recruited[0].m_CompanionBlueprint"
+                   for x,_,path,_ in records[stop]["links"])
+        assert all(records[x]["recruitment"] for x in groups["recruitment"])
         starts = [(records[i]["name"],records[x]["name"]) for i,x in actions("romance","StartEtude") if x in records]
         for answer in ("Answer_0070","Answer_0072"):
             assert (answer,"CamelliaRomance_PreStart") in starts

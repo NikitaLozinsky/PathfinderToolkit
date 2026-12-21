@@ -48,6 +48,7 @@ internal static class AreaProbe
                     }
                     var position = unit.Position;
                     rows.Add(new AreaUnit {
+                        originalGuid = unit.OriginalBlueprint?.AssetGuid.ToString(),
                         guid = unit.Blueprint.AssetGuid.ToString(), instance = unit.UniqueId,
                         x = position.x, y = position.y, z = position.z,
                         orientation = unit.Orientation, active = unit.IsInGame,

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Managed>$(WOTR_PATH)\Wrath_Data\Managed</Managed>
+    <AssemblyName>PathfinderTestCompanion</AssemblyName>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(Managed)\UnityModManager\0Harmony.dll;$(Managed)\UnityModManager\UnityModManager.dll;$(Managed)\Assembly-CSharp.dll;$(Managed)\Owlcat.SharedTypes.dll;$(Managed)\UnityEngine.CoreModule.dll;$(Managed)\UnityEngine.dll" Private="false" />
+    <None Update="Info.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="ValidateBlueprintIds" BeforeTargets="CoreCompile">
+    <Exec Command="pwsh -NoProfile -File &quot;$(MSBuildProjectDirectory)/../Token/ValidateBlueprintIds.ps1&quot; -RegistryDir &quot;$(MSBuildProjectDirectory)&quot; -Owner &quot;$(AssemblyName)&quot; -Output &quot;$(IntermediateOutputPath)BlueprintIds.g.cs&quot;" WorkingDirectory="$(MSBuildProjectDirectory)" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)BlueprintIds.g.cs" />
+    </ItemGroup>
+  </Target>
+</Project>
