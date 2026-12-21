@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "owner": "PathfinderTestCompanion",
+  "release": "0.1.0",
+  "objects": [
+    {
+      "key": "MeetingNpc",
+      "guid": "9d0e8767d8ae4536b0667a9cb71644bc",
+      "names": [
+        "PathfinderTestCompanion_MeetingNpc"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Companion",
+      "guid": "4000eeeec53b4122aa8e8b893e3ca048",
+      "names": [
+        "PathfinderTestCompanion_Companion"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Dialog",
+      "guid": "c3aadf871f4642918b3343fc02d4b39c",
+      "names": [
+        "PathfinderTestCompanion_Dialog"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Greeting",
+      "guid": "f3439db45d5a40d69823866cfabb5671",
+      "names": [
+        "PathfinderTestCompanion_Greeting"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Join",
+      "guid": "d71b314045de4a889dc12d057910f6a9",
+      "names": [
+        "PathfinderTestCompanion_Join"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Decline",
+      "guid": "c990f2d0a96d4c6c887925c895c9c800",
+      "names": [
+        "PathfinderTestCompanion_Decline"
+      ],
+      "retired": false
+    }
+  ]
+}

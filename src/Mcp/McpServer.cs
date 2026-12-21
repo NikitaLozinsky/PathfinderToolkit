@@ -181,6 +181,7 @@ public sealed class McpServer
 
     public static object[] BuildToolDefinitions() =>
     [
+        .. GameControl.Tools(),
         new
         {
             name = "pfkit_blueprints",

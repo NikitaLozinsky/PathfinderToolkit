@@ -1,10 +1,29 @@
 param([Parameter(Mandatory)][string]$SaveId, [switch]$ReadOnly, [switch]$AreaUnits,
     [string]$TokenAttempt, [string]$StaleAttempt, [switch]$BuildOnly, [switch]$Visuals,
     [object]$RecipePlan, [object]$RecipeReport, [string]$RecipeDir, [datetime]$RecipeDeadline,
-    [string]$Evidence, [switch]$Control, [ValidateSet(1,2)][int]$ExpectedCount=1, [switch]$PartyState)
+    [string]$Evidence, [switch]$Control, [ValidateSet(1,2)][int]$ExpectedCount=1, [switch]$PartyState,
+    [ValidateSet('route','lab')][string]$Drive, [switch]$WithSentry, [switch]$RecruitmentSnapshot, [switch]$CompanionTest,
+    [ValidateSet('Meeting','Join','Decline','Full')][string]$Choice='Meeting')
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Saves.ps1"
 . "$PSScriptRoot/TokenGate.ps1"
+$recruit=$Choice -ne 'Meeting'
+if ($recruit -and !$CompanionTest) {throw 'Choice requires CompanionTest'}
+if ($CompanionTest) {
+    $registry=Get-Content "$PSScriptRoot/../src/TestCompanion/blueprint-ids.json" -Raw | ConvertFrom-Json
+    $meetingGuid=($registry.objects | Where-Object key -ceq MeetingNpc).guid
+    if ($meetingGuid -cnotmatch '^[0-9a-f]{32}$') {throw 'Missing MeetingNpc'}
+    if ($ReadOnly -or $AreaUnits -or $PartyState -or $RecruitmentSnapshot -or $RecipePlan -or $TokenAttempt -or $Evidence -or $Control -or $Visuals) {
+        throw 'CompanionTest requires a standalone save cycle'
+    }
+    . "$PSScriptRoot/AreaUnits.ps1"
+    if ($recruit) { . "$PSScriptRoot/CompanionChoice.ps1" }
+}
+if ($RecruitmentSnapshot) {
+    if ($PartyState) {throw 'Choose one snapshot mode'}
+    $PartyState=$true
+    . "$PSScriptRoot/AreaUnits.ps1"
+}
 if ($PartyState -and (!$ReadOnly -or $AreaUnits -or $RecipePlan -or $TokenAttempt -or $Evidence -or $Visuals -or $Control)) {
     throw 'PartyState requires an isolated read-only cycle'
 }
@@ -26,7 +45,12 @@ if ($RecipePlan) {
     Test-RecipeDeadline
 }
 $bridge=Join-Path $PSScriptRoot 'Bridge.ps1'
-$options=@{}
+$options=@{CompanionTest=$CompanionTest}
+if ($Drive) {
+    if (!$ReadOnly -or $TokenAttempt -or $AreaUnits -or $PartyState -or $RecipePlan -or $Control -or $Evidence -or $CompanionTest) {throw 'Drive requires a dedicated read-only session'}
+    $options.Drive=$Drive
+    $options.CompanionTest=$WithSentry
+}
 if ($Visuals) {
     if (!$ReadOnly -or !$Evidence -or !$TokenAttempt) {throw 'Visuals requires a read-only token scenario'}
     $options=@{Assets=$true; OmmSourceDir="$(Split-Path $PSScriptRoot)/artifacts/token-omm/stage"; OmmModName='PathfinderTokenAssets'}
@@ -85,6 +109,14 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
     if ($RecipePlan) {Test-RecipeDeadline}
     $base=Get-SlotInfo (Join-Path $library "$Id.zks") -WithPlayer
     if ($base.status -ne 'indexed' -or $base.id -ne $Id -or $base.Type -ne 'Manual') {throw 'Invalid source'}
+    if ($recruit) {
+        $full=$Choice -eq 'Full'
+        $area=if ($full) {'8217b05e37078414981d994151f0ffb1'} else {'bad465e5404604346bdf71ef50b3299a'}
+        if ($base.area -cne $area -or ($base.party.Count -eq 6) -ne $full) {throw 'Wrong meeting area or group size'}
+        $options.Story=$true
+        $options.OpenMeeting=$Write -or $declined
+        $options.FullParty=$full
+    }
     & $bridge start -SaveId $Id -TokenAttempt $TokenAttempt -StaleAttempt $StaleAttempt @options | Out-Host
     $run=Get-Content $journal -Raw|ConvertFrom-Json
     $profile=Join-Path $profileRoot $run.key
@@ -129,7 +161,32 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
             return
         }
         Assert-Player $base $player
-        if ($PartyState) {
+        if ($Drive) {
+            $dir=Join-Path (Split-Path $journal) $run.key
+            $player | ConvertTo-Json -Depth 8 | Set-Content "$dir/ready.json"
+            Write-Host "Control $Drive session=$($run.key) area=$($player.area)"
+            $deadline=[datetime]::UtcNow.AddMinutes(20)
+            while (!(Test-Path "$dir/STOP") -and [datetime]::UtcNow -lt $deadline) {
+                if (!(Get-Process -Id $run.process -ErrorAction SilentlyContinue)) {break}
+                Start-Sleep -Seconds 1
+            }
+            return
+        }
+        if ($recruit) {
+            Test-CompanionChoice
+        } elseif ($CompanionTest) {
+            Start-Sleep -Seconds 3
+            $scene=Test-AreaUnits $run $player -SnapshotOnly
+            $scene | ConvertTo-Json -Depth 8 | Set-Content "$(Split-Path $journal)/$($run.key)/area-state.json"
+            $units=@($scene.items | Where-Object originalGuid -ceq $meetingGuid)
+            if ($units.Count -ne 1 -or !$units[0].active -or $units[0].playerFaction -or $units[0].guid -cne $meetingGuid) {
+                throw "Expected one active meeting NPC, found $($units.Count). Inspect $($run.key)"
+            }
+            if ($Write) {$script:meetingInstance=$units[0].instance}
+            elseif ($units[0].instance -cne $script:meetingInstance) {throw 'Meeting NPC recreated'}
+            Write-Host "Verified meeting NPC $($units[0].instance) session $($run.key)"
+        }
+        if ($PartyState -or $recruit) {
             for ($i=0; $i -lt 15; $i++) {
                 Start-Sleep -Seconds 1
                 $snapshot=Send-Command party_state
@@ -148,7 +205,8 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
             $active=@($rows | Where-Object role -in 'hero','party')
             $reserve=@($rows | Where-Object role -eq 'reserve')
             $expected=($base.party | Sort-Object) -join ','
-            if (!$reserve.Count -or $active.Count -lt 2 -or (($active.instance | Sort-Object) -join ',') -cne $expected -or
+            if (!$RecruitmentSnapshot -and !$recruit -and (!$reserve.Count -or $active.Count -lt 2)) {throw 'Expected active and reserve companions'}
+            if ((($active.instance | Sort-Object) -join ',') -cne $expected -or
                 (($rows | Where-Object role -eq 'hero').instance -join ',') -cne $base.heroId -or
                 ($rows.instance | Sort-Object -Unique).Count -ne $rows.Count) {throw 'Invalid party or reserve'}
             if ((($snapshot.portraits | Sort-Object) -join ',') -cne $expected) {throw 'HUD mismatch'}
@@ -159,7 +217,11 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
                 }
             }
             Write-Host "Verified $($active.Count) portraits and $($reserve.Count) reserve members"
-            return
+            if ($RecruitmentSnapshot) {
+                Test-AreaUnits $run $player -SnapshotOnly | ConvertTo-Json -Depth 8 | Set-Content (Join-Path (Split-Path $report) 'area-state.json')
+            }
+            if (!$recruit) {return}
+            Test-CompanionRoster $snapshot
         }
         if ($AreaUnits) {
             Test-AreaUnits $run $player $previousHandle
@@ -185,7 +247,7 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
                 $scene.assetDetail -notmatch 'baseMap=ExplorerToken_Albedo:512x512;' -or
                 $scene.assetDetail -notmatch 'magenta=0$') {throw "Scene failed: $($scene.assetDetail)"}
         }
-        Write-Host "Verified party=$($player.party.Count) money=$($player.money)"
+        Write-Host "Verified party=$($base.party.Count) money=$($player.money)"
         if ($Evidence) {Test-TokenPhase $phase $profile}
         if (!$Write -and !$Control) {return}
         $startedWrite=$true
@@ -197,7 +259,7 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
         if ((Get-FileHash "$profile/Manual_1_PFKIT.zks").Hash -ne $Id) {throw 'Source changed'}
         if ($Control) {return}
         $new=Import-TestCopy (Join-Path $profile $saved.output)
-        if (!$TokenAttempt) {$base.Money=[long]$base.Money+1}
+        if (!$TokenAttempt -and !$recruit) {$base.Money=[long]$base.Money+1}
         Assert-Player $base $saved
         if ($new.money -ne $base.Money -or $new.id -eq $Id) {throw 'Invalid persisted state'}
         if ($Evidence) {$new.id | Set-Content "$Evidence/result.id"}
@@ -214,8 +276,11 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
             } while ($true)
         }
         if ($RecipePlan -and (Get-Content $journal -Raw|ConvertFrom-Json).key -cne $run.key) {throw 'Bridge session changed'}
-        & $bridge stop | Out-Host
+        if (!$Drive -or (Get-Process -Id $run.process -ErrorAction SilentlyContinue)) { & $bridge stop | Out-Host }
         & $bridge restore | Where-Object {$_ -is [string]} | Out-Host
+        if ($recruit) {
+            Assert-CompanionLog "$(Split-Path $journal)/$($run.key)/GameLogFull.txt" ($Write -and !$declined)
+        }
     }
 }
 if ($BuildOnly) {$ReadOnly=$true}

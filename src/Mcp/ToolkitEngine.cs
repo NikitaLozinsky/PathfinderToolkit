@@ -100,6 +100,7 @@ public sealed class ToolkitEngine
             JsonElement obj = EnsureObjectOrEmpty(arguments);
             object data = toolName switch
             {
+                _ when GameControl.Supports(toolName) => GameControl.Invoke(_repoRoot, toolName, obj),
                 "pfkit_search" => Search(obj, token),
                 "pfkit_blueprints" => Blueprints(obj, token),
                 "pfkit_status" => HandleStatus(obj),

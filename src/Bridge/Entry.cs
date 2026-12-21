@@ -48,6 +48,9 @@ public static class Entry
             return true;
         }
         SaveProfile.Initialize(session);
+#if !KINGMAKER
+        Control.Initialize(session);
+#endif
         var dll = typeof(Entry).Assembly;
         string hash;
         using (var sha = SHA256.Create())
@@ -119,6 +122,9 @@ public static class Entry
     {
         string failure = Interlocked.Exchange(ref error,null);
         if (failure != null) mod.Logger.Error(failure);
+#if !KINGMAKER
+        Control.Tick();
+#endif
         var job = Interlocked.Exchange(ref pending,null);
         if (job == null) return;
         var r = job.Reply;

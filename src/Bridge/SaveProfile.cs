@@ -197,6 +197,7 @@ internal static partial class SaveProfile
         if (r.command!="save") return true;
         if (!manager.IsSaveAllowed() ||
 #else
+        if (r.command=="control") { Control.Handle(r,arg,expected); return true; }
         if (r.command=="area_units") { AreaProbe.Read(r, arg); return true; }
         if (r.command=="party_state") { PartyProbe.Read(r); return true; }
         TokenProbe.Observe(r, root);
