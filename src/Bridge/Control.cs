@@ -15,6 +15,7 @@ internal static partial class Control
     {
         public string Id, Request, Result;
         public JObject Args;
+        public bool LongAction;
         public void Finish(string status, object data=null)
         {
             Result=JsonConvert.SerializeObject(new {actionId=Id,status,data});
@@ -52,11 +53,12 @@ internal static partial class Control
         if (mode==null || !r.isolated || p==null || p.Length!=5 || p[0]!="2" || p[1]!=mode || p[2]!=profile || raw.Length>2300) return;
         var args=JObject.Parse(p[4]);
         var id=(string)args["actionId"];
-        if ((string)args["session"]!=owner || (string)args["area"]!=r.area || !Guid.TryParseExact(id,"N",out _)) return;
+        if ((string)args["session"]!=owner || !Guid.TryParseExact(id,"N",out _)) return;
         if (Actions.TryGetValue(id,out var previous)) {
             r.control=previous.Request==raw ? previous.Result : "{\"status\":\"id_conflict\"}";
             return;
         }
+        if ((string)args["area"]!=r.area) return;
         if (Actions.Count>=1024) {r.control="{\"status\":\"session_limit\"}";return;}
         var game=Game.Instance;
         scene ??= game.LoadedAreaState;
@@ -74,6 +76,11 @@ internal static partial class Control
             Stop("cancelled");
             job.Finish("ok");
         }
+        else if (p[3] is "rest" or "cancel_camp" && active==null && ManagingCamp(game))
+            Start(job,p[3]);
+        else if (StoryProbe.IsStoryCommand(p[3]) && active==null &&
+                 (reason==null || (reason=="mode_Dialog" && p[3]!="dialog_open")))
+            Start(job,p[3]);
         else if (reason!=null || active!=null) job.Finish("blocked",reason ?? "busy");
         else Start(job,p[3]);
         r.control=job.Result;
@@ -88,7 +95,7 @@ internal static partial class Control
         active=job;
         step=next;
         cleanup=reset;
-        deadline=Time.realtimeSinceStartup+45;
+        deadline=Time.realtimeSinceStartup+(job.LongAction ? 180 : 45);
         job.Result=JsonConvert.SerializeObject(new {status="running",actionId=job.Id});
     }
 
@@ -96,6 +103,9 @@ internal static partial class Control
     {
         try {
             if (command is "move_to" or "move_to_unit" or "interact") Move(job,command);
+            else if (StoryProbe.IsStoryCommand(command)) DialogAction(job,command);
+            else if (command is "area_exits" or "area_enter" or "area_return") Travel(job,command);
+            else if (command is "camp" or "rest" or "cancel_camp") Camp(job,command);
             else CameraAction(job,command);
         }
         catch (Exception ex) {
@@ -121,6 +131,11 @@ internal static partial class Control
     {
         if (active==null) return;
         try {
+            if (active.LongAction) {
+                if (Time.realtimeSinceStartup>deadline) Stop("timeout");
+                else if (step()) Stop(null);
+                return;
+            }
             string reason=Blocked(Game.Instance);
             if (reason=="mode_Dialog" && awaitingDialog) reason=null;
             if (reason!=null || Time.realtimeSinceStartup>deadline) Stop(reason ?? "timeout");

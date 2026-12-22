@@ -5,6 +5,16 @@ using System.Text.Json;
 
 try
 {
+    if (args is ["--references", var file])
+    {
+        using var mod = ModuleDefMD.Load(File.ReadAllBytes(file));
+        Console.WriteLine(JsonSerializer.Serialize(mod.GetMemberRefs().Select(m => new {
+            assembly = m.DeclaringType?.DefinitionAssembly?.Name.String,
+            owner = m.DeclaringType?.FullName, name = m.Name.String,
+            signature = m.FullName, token = m.MDToken.ToString()
+        })));
+        return 0;
+    }
     foreach (var path in args)
     {
         var bytes = File.ReadAllBytes(path);
