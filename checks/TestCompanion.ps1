@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][ValidatePattern('^[A-F0-9]{64}$')][string]$SaveId, [switch]$Drive,
+param([Parameter(Mandatory)][ValidatePattern('^[A-F0-9]{64}$')][string]$SaveId, [string]$CancelFile, [switch]$Drive,
     [ValidateSet('Meeting','Join','Decline','Full')][string]$Choice='Meeting')
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
@@ -19,7 +19,7 @@ try {
     if ($Drive) {
         & "$PSScriptRoot/SaveCycle.ps1" -SaveId $SaveId -ReadOnly -Drive lab -WithSentry
     } else {
-        & "$PSScriptRoot/SaveCycle.ps1" -SaveId $SaveId -CompanionTest -Choice $Choice
+        & "$PSScriptRoot/SaveCycle.ps1" -SaveId $SaveId -CompanionTest -Choice $Choice -CancelFile $CancelFile
     }
 } finally {
     if ((Get-Process Wrath -ErrorAction SilentlyContinue) -or (Test-Path "$root/artifacts/bridge/run.json")) {

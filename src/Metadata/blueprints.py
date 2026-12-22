@@ -212,7 +212,7 @@ def build(game, cancel=None):
         return dict(meta, state="current")
 
 
-def objects(db, action, term, offset, limit):
+def objects(db, action, term, offset, limit, kind=None):
     order = "id"
     if action == "get" or GUID.fullmatch(term):
         condition = "guid=?"
@@ -228,6 +228,9 @@ def objects(db, action, term, offset, limit):
             select object_id from strings where instr(fold(coalesce(ru,'')),?1)
             or instr(fold(coalesce(en,'')),?1) or instr(fold(coalesce(embedded,'')),?1))"""
         params = (term.casefold(),)
+    if kind:
+        condition = f"({condition}) and kind=?2"
+        params += (kind,)
     rows = db.execute(f"""select id,guid,path,name,kind,
         (select count(*) from objects x where x.guid=o.guid) as definitions
         from objects o where {condition} order by {order} limit ? offset ?""", (*params, limit + 1, offset))
@@ -280,7 +283,7 @@ def neighbors(db, guid, direction, depth, candidates, offset, limit):
 
 
 def query(game, action, term, *, direction="out", depth=1, candidates=False, limit=20, cursor=None,
-          revision=None):
+          revision=None, kind=None):
     if game not in ("WOTR", "KM") or action not in ("search", "get", "refs"):
         raise ValueError("invalid game or operation")
     if not term.strip() or len(term) > 256 or (action != "search" and not GUID.fullmatch(term)):
@@ -300,6 +303,8 @@ def query(game, action, term, *, direction="out", depth=1, candidates=False, lim
         if revision is not None and revision != meta["revision"]:
             raise ValueError("stale revision")
         scope = [game, meta["revision"], action, term, direction, depth, candidates]
+        if kind:
+            scope.append(kind)
         token = hashlib.sha256(json.dumps(scope).encode()).hexdigest()
         offset = 0
         if cursor is not None:
@@ -310,7 +315,7 @@ def query(game, action, term, *, direction="out", depth=1, candidates=False, lim
         if action == "refs":
             rows, truncated = neighbors(db, term.lower(), direction, depth, candidates, offset, limit)
         else:
-            rows = objects(db, action, term, offset, limit)
+            rows = objects(db, action, term, offset, limit, kind)
         more = len(rows) > limit
         return dict(meta, action=action, items=rows[:limit], truncated=truncated or more,
                     next_cursor=f"{token}:{offset + limit}" if more else None)

@@ -169,9 +169,14 @@ if ($Action -in 'start','ordinary') {
         Start-Sleep -Milliseconds 400
         $proc=Get-Process $processName -ErrorAction SilentlyContinue
         if ([datetime]::UtcNow -gt $deadline) {throw 'Steam launch timeout'}
-    } until ($proc)
-    if (@($proc).Count -ne 1 -or $proc.Path -ne $game) {throw 'Unexpected game process'}
-    $identity=Get-CimInstance Win32_Process -Filter "ProcessId=$($proc.Id)"
+        # Steam may replace a bootstrap process before its image path is readable.
+        if (@($proc).Count -gt 1) {throw 'Unexpected game process'}
+        $identity=$null
+        if ($proc -and $proc.Path) {
+            if ($proc.Path -ne $game) {throw 'Unexpected game process'}
+            $identity=Get-CimInstance Win32_Process -Filter "ProcessId=$($proc.Id)"
+        }
+    } until ($identity.CommandLine -and !$proc.HasExited)
     if ($TokenAttempt -and !$identity.CommandLine.Contains("-pftoken=$($expected.mvid)")) {throw 'Missing token gate'}
     if ($identity.ParentProcessId -ne $steam.Id -or (!$run.ordinary -and !$identity.CommandLine.Contains("-pfkit=$key"))) {
         throw 'Steam session mismatch'

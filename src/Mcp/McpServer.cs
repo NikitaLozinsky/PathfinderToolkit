@@ -262,7 +262,7 @@ public sealed class McpServer
         new
         {
             name = "pfkit_run",
-            description = "Run token or a verified read-only WotR recipe. Use preview with recipe to validate without starting WotR. Returns runId. Supply a unique requestKey and reuse it on reconnect. Only one run at a time.",
+            description = "Run token, modcheck (WotR Token v1 with static and log checks), or a verified read-only WotR recipe. Use preview with recipe to validate without starting WotR. Returns runId. Supply a unique requestKey and reuse it on reconnect. Only one run at a time.",
             annotations = new { readOnlyHint = false, destructiveHint = false, idempotentHint = false, openWorldHint = false },
             inputSchema = new
             {
@@ -274,7 +274,7 @@ public sealed class McpServer
                 @else = new { properties = new { recipeId = false, version = false, revision = false, values = false, timeoutSeconds = false, preview = false } },
                 properties = new
                 {
-                    scenario = new { type = "string", @enum = new[] { "token", "recipe" } },
+                    scenario = new { type = "string", @enum = new[] { "token", "modcheck", "modcheck-story", "modcheck-companion", "recipe" } },
                     recipeId = new { type = "string", description = "Local id from pfkit_list.recipes." },
                     version = new { type = "integer", @const = 1 },
                     revision = new { type = "string", pattern = "^[A-F0-9]{64}$" },

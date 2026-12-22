@@ -32,7 +32,7 @@ public sealed class ToolkitEngine
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     };
 
-    private static readonly HashSet<string> KnownScenarios = new(StringComparer.Ordinal) { "token", "recipe" };
+    private static readonly HashSet<string> KnownScenarios = new(StringComparer.Ordinal) { "token", "modcheck", "modcheck-story", "modcheck-companion", "recipe" };
 
     private readonly string _repoRoot;
     private readonly string _artifactsDir;
@@ -273,6 +273,24 @@ public sealed class ToolkitEngine
         {
             new
             {
+                id = "modcheck",
+                script = "checks/RunToken.ps1",
+                description = "WotR PathfinderToken v1: static checks, isolated control, grant, reload and log diagnostics."
+            },
+            new
+            {
+                id = "modcheck-story",
+                script = "checks/RunToken.ps1",
+                description = "Token checks followed by the separate Arueshalae Story scenario on a compatible copy."
+            },
+            new
+            {
+                id = "modcheck-companion",
+                script = "checks/RunToken.ps1",
+                description = "Token checks followed by the optional PathfinderTestCompanion meeting on a compatible copy."
+            },
+            new
+            {
                 id = "token",
                 script = "checks/RunToken.ps1",
                 description = "Build, deploy, inspect (ruRU/enGB), cold-reload, screenshot, and package PathfinderToken."
@@ -324,7 +342,7 @@ public sealed class ToolkitEngine
 
         string scenario = GetRequiredString(args, "scenario");
         if (!KnownScenarios.Contains(scenario))
-            throw new ToolkitErrorException("unknown_scenario", $"Unknown scenario: {scenario}. Allowed: token, recipe.");
+            throw new ToolkitErrorException("unknown_scenario", $"Unknown scenario: {scenario}. Allowed: token, modcheck, modcheck-story, modcheck-companion, recipe.");
 
         string saveId = PathGuard.ValidateSaveId(GetRequiredString(args, "saveId"));
         JsonElement request = default;
@@ -438,7 +456,7 @@ public sealed class ToolkitEngine
             launchMarker = PathGuard.ResolveInside(scenarioDir, "registered");
             if (plan is not null)
                 File.WriteAllText(PathGuard.ResolveInside(scenarioDir, "request.json"), request.GetRawText());
-            var (pid, startTicks) = StartRunnerProcess(scriptPath, saveId, maxAttempts, negative, runId, logPath, launchMarker, plan?.Fingerprint());
+            var (pid, startTicks) = StartRunnerProcess(scriptPath, saveId, maxAttempts, negative, runId, logPath, launchMarker, plan?.Fingerprint(), scenario);
 
             string now = DateTime.UtcNow.ToString("O");
             var record = new RunRecord
@@ -622,6 +640,7 @@ public sealed class ToolkitEngine
         JsonNode? checksNode = null;
         string? resultSave = null;
         string? packageHash = null;
+        JsonNode? validation = null;
         string? error = requestedAttempt is null ? rec?.error : null;
         int? actual = null;
         int? seconds = null;
@@ -645,6 +664,8 @@ public sealed class ToolkitEngine
             resultSave = GetJsonString(rep, "resultSave");
             packageHash = GetJsonString(rep, "packageHash");
 
+            if (rep.TryGetProperty("validation", out var validationData))
+                validation = JsonNode.Parse(validationData.GetRawText());
             if (rep.TryGetProperty("build", out var b))
                 build = JsonNode.Parse(b.GetRawText());
             if (rep.TryGetProperty("negative", out var neg))
@@ -696,6 +717,7 @@ public sealed class ToolkitEngine
             seconds,
             cleanup,
             build,
+            validation,
             resultSave,
             packageHash,
             negative = negativeNode,
@@ -707,7 +729,7 @@ public sealed class ToolkitEngine
         };
     }
 
-    private (int Pid, long StartTicks) StartRunnerProcess(string scriptPath, string saveId, int maxAttempts, bool negative, string runId, string logPath, string launchMarker, string? fingerprint)
+    private (int Pid, long StartTicks) StartRunnerProcess(string scriptPath, string saveId, int maxAttempts, bool negative, string runId, string logPath, string launchMarker, string? fingerprint, string scenario)
     {
         static string PsQuote(string s) => "'" + s.Replace("'", "''") + "'";
         var sb = new StringBuilder();
@@ -718,6 +740,13 @@ public sealed class ToolkitEngine
           .Append(" -SaveId ").Append(PsQuote(saveId))
           .Append(" -MaxAttempts ").Append(maxAttempts)
           .Append(" -ScenarioId ").Append(PsQuote(runId));
+        sb.Append(scenario switch
+        {
+            "modcheck" => " -ModCheck",
+            "modcheck-story" => " -ModCheck -Extra Story",
+            "modcheck-companion" => " -ModCheck -Extra Companion",
+            _ => ""
+        });
         if (fingerprint is not null) sb.Append(" -Fingerprint ").Append(PsQuote(fingerprint));
         if (negative)
             sb.Append(" -Negative");

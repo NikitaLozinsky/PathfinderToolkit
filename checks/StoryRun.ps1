@@ -1,5 +1,6 @@
 param(
     [Parameter(Mandatory)][ValidatePattern('^[A-F0-9]{64}$')][string]$SaveId,
+    [string]$CancelFile,
     [string]$ExpectedGameVersion = '2.7.0x'
 )
 $ErrorActionPreference = 'Stop'
@@ -85,6 +86,7 @@ if (!($preflightBadHash.issues | Where-Object { $_.code -eq 'base_save_hash_mism
 Write-Host 'PASS preflight (valid, incompatible version rejected, base hash mismatch rejected)'
 
 function Send-StoryCmd([string]$Action, [string]$Arg = '') {
+    if ($CancelFile -and !$startedWrite -and (Test-Path -LiteralPath $CancelFile)) {throw 'CANCELLED'}
     $raw = if ($Arg) { & $bridge $Action -Arg $Arg } else { & $bridge $Action }
     $r = $raw | ConvertFrom-Json -Depth 12
     if (!$r.state) { throw "Missing reply for $Action" }
@@ -123,6 +125,7 @@ function Invoke-StorySession([string]$Label, [string]$InputSaveId, [scriptblock]
     $baseInfo = Get-SlotInfo (Join-Path $library "$InputSaveId.zks") -WithPlayer
     if ($baseInfo.status -ne 'indexed' -or $baseInfo.id -cne $InputSaveId -or
         $baseInfo.Type -ne 'Manual' -or $baseInfo.CompatibilityVersion -ne 2) { throw "Invalid base save $InputSaveId" }
+    if ($CancelFile -and (Test-Path -LiteralPath $CancelFile)) {throw 'CANCELLED'}
     & $bridge start -SaveId $InputSaveId -Story | Out-Host
     $run = Get-Content $journal -Raw | ConvertFrom-Json
     $profile = Join-Path $profileRoot $run.key

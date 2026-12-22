@@ -52,14 +52,14 @@ The toolkit is designed for Windows and your own legally installed games. All ga
 
 ### Roadmap
 
-**23 stages · 81 of 135 tasks complete** · [Full roadmap](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Tasks and dependencies](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
+**23 stages · 85 of 135 tasks complete** · [Full roadmap](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Tasks and dependencies](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
 
 | Track | Progress | Outcome |
 |---|---:|---|
 | Existing tools | 60/60 | Bridge, saves, companion guide and automation |
 | **Toolkit core** | **7/7** | Blueprint search, GUID registry, party and area snapshots |
 | Companion prototype | 4/4 | Tested recruitment, refusal and a full party in WotR. The Sentry joins the reserve when all six slots are occupied. |
-| Optional work | 10/64 | [WotR controls](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) include movement, dialogue choices, travel, camping, camera angles and screenshots. |
+| Optional work | 14/64 | [WotR controls](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) include movement, dialogue choices, travel, camping, camera angles and screenshots. |
 
 ### Features
 
@@ -74,6 +74,31 @@ The toolkit is designed for Windows and your own legally installed games. All ga
 | WotR story tests | Find dialogue conditions, select a suitable save copy, validate a recipe and compare branch outcomes. |
 | Kingmaker | Dedicated Bridge adapter. A prologue objective has been completed and verified in an isolated profile, including a cold reload. |
 | WotR assets | Generate a model, texture and icon in Blender, build an OMM package in Unity, and check materials and the model in the game. |
+
+### Local blueprint browser
+
+Find a blueprint by its internal name, translated text or GUID in Wrath of the Righteous or Kingmaker. The browser, CLI and MCP read the same local index. You can explore both games with Steam closed.
+
+1. [Build the index for your game](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/BLUEPRINTS.md#локальный-индекс) with Python 3.13 on Windows.
+2. Double-click `Pathfinder Blueprints.pyw` in File Explorer. The read-only interface is in Russian.
+3. Press `/` to search, filter by type and use `F3` or `Shift + F3` to move between highlighted matches.
+
+![Searching the WotR dump for the Russian translation of Bless](media/blueprints-search.png)
+
+<details>
+<summary>Follow a reference back to the field that applies a buff</summary>
+
+Open <code>BlindVictimBuff</code> and select <strong>Входящие</strong> (incoming links). Select <code>BlindVictim</code> to expand the ability’s action tree at <code>m_Buff</code>. Use Alt + ← or → to navigate the history.
+
+![The highlighted m_Buff field in the BlindVictim ability](media/blueprints-field.png)
+
+</details>
+
+The browser remembers the theme and accent colour. It starts in dark mode with green accents. Switch to light mode or purple accents independently. Close the tab to stop the local server.
+
+### Check a WotR mod through MCP
+
+Run `pfkit_run` with `scenario="modcheck"` and a verified manual save copy. The [PathfinderToken test profile](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MODCHECK.md) checks the package, compares the loaded module with the build, grants the item twice and verifies that exactly one survives a cold reload. Inspect `pfkit_report` for the failing step, log differences and cleanup status. Kingmaker supports offline package checks and log analysis.
 
 ### Controlling WotR through MCP
 
@@ -277,14 +302,14 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 
 ### План разработки
 
-**23 этапа · 81 из 135 задач выполнены** · [Полная дорожная карта](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Карточки и зависимости](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
+**23 этапа · 85 из 135 задач выполнены** · [Полная дорожная карта](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Карточки и зависимости](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
 
 | Направление | Прогресс | Результат |
 |---|---:|---|
 | Готовые инструменты | 60/60 | Bridge, сохранения, справочник и автоматизация |
 | **Ядро Toolkit** | **7/7** | Поиск блюпринтов, реестр GUID, снимки группы и области |
 | Прототип спутника | 4/4 | В WotR проверены найм, отказ и полная группа. Если все шесть мест заняты, Дозорный уходит в резерв. |
-| По мере необходимости | 10/64 | [Управление WotR](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) включает движение, выбор ответов, переходы и отдых, ракурсы камеры и снимки. |
+| По мере необходимости | 14/64 | [Управление WotR](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) включает движение, выбор ответов, переходы и отдых, ракурсы камеры и снимки. |
 
 ### Возможности
 
@@ -299,6 +324,31 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 | Сюжетные тесты WotR | Поиск диалоговых условий, подбор копии сохранения, проверка рецепта и сравнение результатов веток. |
 | Kingmaker | Отдельный адаптер Bridge. Проверено завершение цели пролога в изолированном профиле с последующей холодной загрузкой. |
 | Ассеты WotR | Генерация модели, текстуры и иконки в Blender, сборка OMM-пакета в Unity, проверка материалов и модели в игре. |
+
+### Локальный браузер блюпринтов
+
+Найдите блюпринт по техническому имени, переводу или GUID в Wrath of the Righteous и Kingmaker. Браузер, CLI и MCP читают один и тот же локальный индекс. Игру и Steam можно оставить закрытыми.
+
+1. [Соберите индекс выбранной игры](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/BLUEPRINTS.md#локальный-индекс) под Windows с Python 3.13.
+2. В Проводнике дважды щёлкните `Pathfinder Blueprints.pyw` в корне проекта.
+3. Нажмите `/` для поиска и при необходимости выберите тип объекта. Клавиши `F3` и `Shift + F3` перемещают между подсвеченными совпадениями.
+
+![Поиск по слову «Благословение» в переводах WotR](media/blueprints-search.png)
+
+<details>
+<summary>Как найти поле способности, которое накладывает бафф</summary>
+
+Откройте <code>BlindVictimBuff</code> и нажмите <strong>Входящие</strong>. Выберите способность <code>BlindVictim</code>. Браузер раскроет дерево действий и выделит поле <code>m_Buff</code>. Для перехода по истории используйте Alt + ← или →.
+
+![Поле m_Buff в дереве действий способности BlindVictim](media/blueprints-field.png)
+
+</details>
+
+По умолчанию включена тёмная тема с зелёным акцентом. Светлую тему и фиолетовый акцент можно выбрать независимо. Браузер запоминает настройки. Для завершения работы локального сервера закройте вкладку.
+
+### Проверка мода WotR через MCP
+
+Передайте в `pfkit_run` параметр `scenario="modcheck"` и ID проверенной копии ручного сохранения. [Тестовый профиль PathfinderToken](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MODCHECK.md) проверяет пакет, сверяет загруженный модуль со сборкой, дважды выдаёт предмет и после перезапуска игры проверяет, что остался ровно один экземпляр. В `pfkit_report` видны шаг сбоя, отличия в логах и результат очистки. Для Kingmaker доступны статическая проверка пакета и разбор логов.
 
 ### Управление WotR через MCP
 
