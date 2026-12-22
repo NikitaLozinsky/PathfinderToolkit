@@ -16,6 +16,32 @@ import blueprints as bp
 
 
 class IndexTests(unittest.TestCase):
+    def test_deleted_target_after_cancel(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp) / "blueprints"
+            root.mkdir()
+            a, b = "1" * 32, "2" * 32
+            for guid, target in [(a, "!bp_" + b), (b, None)]:
+                (root / (guid + ".jbp")).write_text(json.dumps({"AssetId": guid,
+                    "Data": {"$type": "demo, BlueprintBuff", "Target": target}}))
+            with patch.dict(os.environ, WOTR_BLUEPRINTS=temp), patch.object(bp, "CACHE", Path(temp) / "cache"):
+                revision = bp.build("WOTR")["revision"]
+                (root / (b + ".jbp")).unlink()
+                calls = 0
+
+                def cancel():
+                    nonlocal calls
+                    calls += 1
+                    return calls == 3  # After both scans, before replacing the snapshot.
+
+                with self.assertRaises(KeyboardInterrupt):
+                    bp.build("WOTR", cancel)
+                self.assertEqual(bp.status("WOTR")["revision"], revision)
+                self.assertEqual(bp.query("WOTR", "refs", a)["items"][0]["state"], "resolved")
+                self.assertEqual(bp.status("WOTR", True)["state"], "stale")
+                self.assertNotEqual(bp.build("WOTR")["revision"], revision)
+                self.assertEqual(bp.query("WOTR", "refs", a)["items"][0]["state"], "missing")
+
     def test_graph(self):
         with TemporaryDirectory() as directory:
             base = Path(directory)
@@ -28,6 +54,11 @@ class IndexTests(unittest.TestCase):
                 (root / (key[0] + ".jbp")).write_text(json.dumps({"AssetId": key, "Data": data}))
             with patch.dict(os.environ, WOTR_BLUEPRINTS=directory), patch.object(bp, "CACHE", base / "cache"):
                 bp.build("WOTR")
+                filtered = bp.query("WOTR", "search", "Buff", kind="BlueprintBuff", limit=1)
+                self.assertEqual(len(filtered["items"]), 1)
+                self.assertEqual(bp.query("WOTR", "search", a, kind="BlueprintAbility")["items"], [])
+                with self.assertRaisesRegex(ValueError, "cursor"):
+                    bp.query("WOTR", "search", "Buff", cursor=filtered["next_cursor"])
                 graph = bp.query("WOTR", "refs", a, depth=5)
                 self.assertEqual(len(graph["items"]), 6)
                 self.assertFalse(graph["truncated"])
