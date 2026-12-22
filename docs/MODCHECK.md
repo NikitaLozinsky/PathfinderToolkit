@@ -25,3 +25,24 @@ JSON содержит команду повторения, ревизию, пу�
 Проверяются совпадение манифестов по Id, Version, AssemblyName и Requirements, копии исходных файлов Blueprints, файлы .jbp WotR и Blueprints/**/*.json KM, явные ссылки !bp_ и Blueprint:, ключи m_Key, stringkey и строки KM. Достаточно одного непустого перевода из переданных словарей или индекса строк. Наличие перевода для каждого языка отдельно не проверяется.
 
 Проверка основной DLL сопоставляет прямые ссылки на члены индексированных сборок по владельцу и сигнатуре. Возможны расхождения для наследования, перенаправленных типов и обобщений. Рефлексия, Harmony-цели по строкам, сторонние DLL вне Managed, динамическое создание объектов и локализация из C# требуют отдельной проверки. Сборка UMM и исходный код не доказывают успешную загрузку в игре.
+
+## Единый прогон модификации
+
+Сценарий MCP `modcheck` проверяет WotR PathfinderToken v1 на ручной копии из [библиотеки](SAVES.md). Нужны Release-сборка MCP, Debug-сборка Metadata, локальные индексы API и блюпринтов WotR, Python 3.13 и PowerShell 7. Запуск через сервер или его CLI использует один исполнитель.
+
+```powershell
+dotnet build src/Metadata
+dotnet build src/Mcp -c Release
+$mcp = 'src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll'
+$request = @{scenario='modcheck';saveId=$SaveId;owner='quality';requestKey=[guid]::NewGuid().ToString('N')}
+$run = dotnet $mcp --repo $PWD cli pfkit_run ($request | ConvertTo-Json -Compress) | ConvertFrom-Json
+if (!$run.ok) {throw $run.error.message}
+$query = @{runId=$run.data.runId}
+dotnet $mcp --repo $PWD cli pfkit_report ($query | ConvertTo-Json -Compress)
+```
+
+Подставьте SHA-256 выбранной копии в $SaveId. Сохраните запрос и runId. Для ожидания используйте pfkit_wait, для отмены pfkit_cancel с теми же runId и owner. После отключения повторите запрос с исходным requestKey. Новый ключ создаёт новый запуск. Перед повтором проверьте cleanup и отсутствие незавершённой записи в Bridge.
+
+Порядок проверки — сборка снимка, статический анализ пакета, контроль без мода, выдача жетона и проверка после холодной загрузки. Статусы fail и review останавливают запуск. Проверка использует текущую ревизию индекса. Для проверки свежести заранее выполните verify. Отчёт pfkit_report содержит build.dllSha256, build.mvid и validation с версией профиля, шагом, результатом статики и наблюдениями по сеансам. При ошибке смотрите error и validation.step. В каталоге попытки хранятся static.json и отдельные *.logs.json. Новые группы диагностических сообщений требуют разбора. Результат подтверждают игровые проверки и сверка загруженного модуля.
+
+По явному выбору после Token выполняется отдельный сценарий на той же исходной копии. modcheck-story требует активной ветки романа Арушалай по [этапу 05](STORY.md). modcheck-companion собирает PathfinderTestCompanion и проверяет встречу в подходящей локации. Эти дополнительные запуски выполняются после снятия Token. Боевые сценарии этапа 10 пока недоступны. Для KM доступны отдельная статика и logcheck.py.

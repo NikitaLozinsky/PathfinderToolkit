@@ -112,6 +112,15 @@ function Write-ScenarioReport($Dir,$Report) {
     $Report|ConvertTo-Json -Depth 10|Set-Content "$Dir/report.json"
     $m=Get-Content "$Dir/report.json" -Raw|ConvertFrom-Json
     $lines=@("# PathfinderToken · $($m.status)",'', "Запуск $($m.id) · $($m.seconds) с · [JSON](report.json)",'')
+    if ($m.validation) {
+        $v=$m.validation
+        $lines+="Профиль $($v.profile) v$($v.version) · шаг $($v.step) · очистка $($m.cleanup)"
+        if ($m.build) {$lines+="DLL SHA-256 $($m.build.dllSha256) · MVID $($m.build.mvid)"}
+        if ($v.static) {$lines+="[Статическая проверка](static.json) · $($v.static)"}
+        foreach ($item in $v.sessions) {
+            $lines+="[$($item.phase)]($($item.phase).logs.json) · новых групп $($item.newGroups) · MVID $($item.loadedMvid)"
+        }
+    }
     if ($m.plan) {$lines+="[План и исходники]($($m.plan))"}
     foreach ($phase in 'control','grant','reload') {
         $journal=$m."$($phase)Journal"
@@ -135,4 +144,15 @@ function Write-ScenarioReport($Dir,$Report) {
     if ($m.packageHash) {$lines+=@('','[Тестовый пакет](PathfinderToken.zip) · Регистрация только в тестовом профиле.')}
     if (Test-Path "$Dir/inventory.png") {$lines+=@('','![Инвентарь](inventory.png)')}
     $lines|Set-Content "$Dir/report.md"
+}
+
+function Get-TokenDiagnostics($Report, [ValidateSet(1,2)][int]$Session=1) {
+    $keys = @($Report.sessions[0].key, $Report.sessions[$Session].key)
+    foreach ($key in $keys) {
+        if ($key -cnotmatch '^[a-f0-9]{32}$') {throw 'Invalid session key'}
+    }
+    $root = Split-Path $PSScriptRoot
+    $result = py -B "$root/src/Metadata/logcheck.py" WOTR "$root/artifacts/bridge/$($keys[1])" --baseline "$root/artifacts/bridge/$($keys[0])"
+    if ($LASTEXITCODE) {throw 'Session diagnostics failed'}
+    $result | ConvertFrom-Json -Depth 16
 }

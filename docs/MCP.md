@@ -2,6 +2,8 @@
 
 # Локальный MCP-интерфейс PathfinderToolkit
 
+[Единая проверка WotR](MODCHECK.md) доступна через pfkit_run с выбором modcheck, modcheck-story или modcheck-companion. Результат в pfkit_report.validation.
+
 Сервер `src/Mcp` (`PathfinderMcp`) предоставляет локальный транспорт **MCP stdio (JSON-RPC 2.0)** и эквивалентный локальный CLI-режим для [сценария жетона](../checks/RunToken.ps1), [рецептов WotR](../checks/RunRecipe.ps1) и каталога [artifacts/saves](../docs/SAVES.md). Диагностика пишется только в `stderr`; `stdout` в режиме `stdio` зарезервирован исключительно под фреймы JSON-RPC 2.0.
 
 Для pfkit_search требуется py -3.13. Результат в structuredContent.data совпадает с JSON команды Client search. Допускается до восьми одновременных запросов поиска. Тайм-аут 10 секунд. Уведомление notifications/cancelled с requestId останавливает поиск. При EOF сервер завершает оставшиеся поиски. Инструмент не принимает пути, команды и параметры игровых прогонов. pfkit_blueprints использует тот же лимит параллельных запросов и тайм-аут.
@@ -29,7 +31,7 @@ dotnet src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll test
 
 ## Рецепты проверки WotR
 
-В pfkit_list поле recipes содержит ID, адаптер, версию, SHA256 ревизии и упорядоченные шаги. В parameters перечислены все обязательные ключи values, их типы и ограничения. Поле equals связывает шаг assert с ключом. Рецепты v1 только читают ручную копию основной кампании WotR. Допустимое время в секундах указано в timeoutSeconds. Передай в pfkit_run поля [запроса v1](../recipes/request.schema.json) и scenario со значением recipe. Задай preview равным true для просмотра. Это не запускает Steam и не занимает requestKey. Убери preview для запуска. Поле negative применяется только к token. У рецептов для отрицательного теста измени ожидаемое значение с новым ключом.
+В pfkit_list поле recipes содержит ID, адаптер, версию, SHA256 ревизии и упорядоченные шаги. В parameters перечислены все обязательные ключи values, их типы и ограничения. Поле equals связывает шаг assert с ключом. Рецепты v1 только читают ручную копию основной кампании WotR. Допустимое время в секундах указано в timeoutSeconds. Передай в pfkit_run поля [запроса v1](../recipes/request.schema.json) и scenario со значением recipe. Задай preview равным true для просмотра. Это не запускает Steam и не занимает requestKey. Убери preview для запуска. Поле negative применимо к token и профилям modcheck. У рецептов для отрицательного теста измени ожидаемое значение с новым ключом.
 
 [Пример вызова и повторение проверки](RECIPES.md). Сервер запускает только установленный исполнитель по ID. На повторном запросе ключ связывает владельца, сценарий, копию, лимит попыток и все параметры рецепта. При переподключении повторно передай их без изменений. После редактирования каталога принятый запрос возвращает тот же runId. Другие параметры с прежним ключом дают conflict.
 
@@ -45,7 +47,7 @@ dotnet src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll test
 | `pfkit_search` | [Локальный поиск](DISCOVERY.md) без игрового сеанса | `readOnly`, `idempotent` | `game` (KM или WOTR), `query` (1–256) | `source` (по умолчанию all), `limit` (1–20 на источник) |
 | `pfkit_status` | Состояние игры, моста и текущего/указанного прогона | `readOnly`, `idempotent` | — | `runId` (`^[a-f0-9]{32}$`) |
 | `pfkit_list` | Сценарии, рецепты с параметрами и проверенные копии из `artifacts/saves` | `readOnly`, `idempotent` | — | `limit` (`1..100`, по умолч. `20`), `offset` (`>=0`, по умолч. `0`) |
-| `pfkit_run` | Запуск известного сценария через внешний исполнитель | `openWorld: false` | `scenario` (`"token"` или `"recipe"`), `saveId` (`^[A-F0-9]{64}$`), для recipe также `recipeId`, `version`, `revision`, `values`, `timeoutSeconds` | `preview` (только recipe), `maxAttempts` (`1..2`, по умолч. `1`), `negative` (только token), `requestKey` (`^[a-zA-Z0-9._-]{1,64}$`), `owner` (`^[a-zA-Z0-9._-]{1,64}$`) |
+| `pfkit_run` | Запуск известного сценария через внешний исполнитель | `openWorld: false` | `scenario` (token, recipe или один из профилей [modcheck](MODCHECK.md)), `saveId` (`^[A-F0-9]{64}$`), для recipe также `recipeId`, `version`, `revision`, `values`, `timeoutSeconds` | `preview` (только recipe), `maxAttempts` (`1..2`, по умолч. `1`), `negative` (token и modcheck), `requestKey` (`^[a-zA-Z0-9._-]{1,64}$`), `owner` (`^[a-zA-Z0-9._-]{1,64}$`) |
 | `pfkit_wait` | Ограниченное ожидание прогресса или завершения прогона | `readOnly`, `idempotent` | `runId` (`^[a-f0-9]{32}$`) | `timeoutSeconds` (`1..30`, по умолч. `5`) |
 | `pfkit_cancel` | Безопасная отмена прогона через маркер `CANCEL` | `idempotent` | `runId` (`^[a-f0-9]{32}$`) | `owner` (`^[a-zA-Z0-9._-]{1,64}$`) |
 | `pfkit_report` | Компактный отчёт по завершённому или прерванному прогону | `readOnly`, `idempotent` | `runId` (`^[a-f0-9]{32}$`) | `attempt` (`1..2`, по умолч. последняя) |
@@ -58,7 +60,7 @@ dotnet src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll test
 
 Коды ошибок (`error.code`):
 - `invalid_arguments` — неизвестное поле, неверный тип, диапазон или формат (`saveId`, `runId`, `requestKey`, `owner`, `timeoutSeconds`, `limit`, `offset`);
-- `unknown_scenario` — сценарий вне белого списка (`token` или `recipe`);
+- `unknown_scenario` — сценарий вне белого списка (token, recipe и профили modcheck);
 - `not_found` — отсутствующий `saveId` в `artifacts/saves` или неизвестный `runId`;
 - `invalid_save` — содержимое копии не совпадает с ID или архив не прошёл проверку. Повтори [импорт копии](SAVES.md).
 - `invalid_registry` — повреждён реестр `artifacts/mcp/runs.json`. Перед восстановлением проверь активные процессы и журнал моста. Не стирай реестр ради повторного запуска.
