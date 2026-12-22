@@ -52,14 +52,14 @@ The toolkit is designed for Windows and your own legally installed games. All ga
 
 ### Roadmap
 
-**23 stages · 76 of 133 tasks complete** · [Full roadmap](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Tasks and dependencies](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
+**23 stages · 81 of 135 tasks complete** · [Full roadmap](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Tasks and dependencies](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
 
 | Track | Progress | Outcome |
 |---|---:|---|
 | Existing tools | 60/60 | Bridge, saves, companion guide and automation |
 | **Toolkit core** | **7/7** | Blueprint search, GUID registry, party and area snapshots |
 | Companion prototype | 4/4 | Tested recruitment, refusal and a full party in WotR. The Sentry joins the reserve when all six slots are occupied. |
-| Optional work | 5/62 | [WotR controls](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) include movement, dialogue interaction, camera angles and screenshots. |
+| Optional work | 10/64 | [WotR controls](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) include movement, dialogue choices, travel, camping, camera angles and screenshots. |
 
 ### Features
 
@@ -77,7 +77,9 @@ The toolkit is designed for Windows and your own legally installed games. All ga
 
 ### Controlling WotR through MCP
 
-The current branches add ten MCP tools for isolated WotR sessions. The release badge still points to v0.9.0. Build from the branch to use these controls.
+**20 control tools** let an agent drive an isolated WotR session. The MCP server sends requests through a local named pipe to PathfinderBridge, a Unity Mod Manager mod. Bridge calls the game’s own controllers on Unity’s main thread and returns structured JSON. Routine actions need no screen recognition, mouse or keyboard input.
+
+Build from `master` or `dev` for these controls. Release v0.9.0 predates them.
 
 | Goal | Tools |
 | --- | --- |
@@ -85,6 +87,9 @@ The current branches add ten MCP tools for isolated WotR sessions. The release b
 | Frame a character and restore the original view | `camera_focus`, `camera_rotate`, `camera_zoom`, `camera_reset` |
 | Capture a single PNG or a series from up to 12 angles | `screenshot`, `screenshot_turntable` |
 | Walk to a point or character and start a conversation | `move_to`, `move_to_unit`, `interact` |
+| List local exits and travel to the next area and back | `area_exits`, `area_enter`, `area_return` |
+| Prepare a camp, rest or cancel before sleep | `camp`, `rest`, `cancel_camp` |
+| Check available answers, choose one and confirm the next cue | `dialog_state`, `dialog_select`, `dialog_close`, `dialog_open` (lab) |
 
 After the [build](#quick-start), close WotR and use the SHA-256 ID of an imported manual save. Run this command in a separate PowerShell terminal.
 
@@ -92,9 +97,11 @@ After the [build](#quick-start), close WotR and use the SHA-256 ID of an importe
 ./checks/SaveCycle.ps1 -SaveId $saveId -ReadOnly -Drive route
 ```
 
-Pass the printed `session` and `area` to MCP. Give each action a new `actionId` and reuse it when polling or reconnecting. Movement uses the game's pathfinding and is limited to 40 metres per command. A closed door on the direct approach can block the request. See the [control guide](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) for arguments, cancellation and shutdown.
+Pass the printed `session` and `area` to MCP. Give each action a new `actionId` and reuse it when polling or reconnecting. After a confirmed transition, use the returned `area` for new requests. A single `move_to` or `move_to_unit` command covers up to 40 metres. A closed door on the direct approach can block the request. See the [control guide](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) for arguments, cancellation and shutdown.
 
-The [Sentry prototype](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/TEST_COMPANION.md) is a separate test mod. In five live control sessions we checked camera restoration, movement cancellation, conversations and blocked destinations. The recruitment tests also covered refusal and a full party. After a restart, the Sentry kept his equipment in the party or reserve.
+**Verified in WotR 2.7.0x.** Two save copies reached different dialogue outcomes with Arueshalae. Reconnecting after a choice did not repeat it. The party also travelled between two floors of Drezen Citadel and back, cancelled a camp and completed nine hours of rest. Global map travel is outside this workflow. If the game pauses after loading, resume it before the next action.
+
+The [Sentry prototype](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/TEST_COMPANION.md) is a separate test mod. Earlier live sessions verified camera restoration, movement cancellation, conversations and blocked destinations. The recruitment tests also covered refusal and a full party. After a restart, the Sentry kept his equipment in the party or reserve.
 
 ### Companion chronicle
 
@@ -238,7 +245,7 @@ Reports and the package are in `artifacts/scenario/`. If a run fails, check the 
 | Stage 08 (v0.8.0) | Seven successful acceptance cases, including the expected refusal and cancellation, across nine separate game processes. |
 | Isolation | Verification of original saves, the cloud manifest and protected files. Temporary test mods were removed on completion. |
 
-Blueprint formats and the stable blueprint identifier registry have been verified. Local SQLite snapshots are available for both games. The CLI and MCP tool `pfkit_blueprints` support blueprint search and reference traversal in both directions. **Toolkit core complete (7/7).** The WotR Bridge captures units in the loaded area. The [party_state command](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/14.1.2.md) reports active and reserve companions, their equipment and the party portraits shown on PC. The [companion prototype](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/18.2.1.md) passed all three restart tests. The same character kept his equipment after recruitment. After refusal, the NPC offered both answers again. Other extensions are optional. Results depend on the game version and installed mod set. Back up your saves. Other mods may update their own caches, settings and logs during play.
+[Static mod checks](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MODCHECK.md) check unpacked UMM packages for GUID collisions, missing references, translations, API signatures and dependency versions. Incomplete data is flagged for review. Blueprint formats and the stable blueprint identifier registry have been verified. Local SQLite snapshots are available for both games. The CLI and MCP tool `pfkit_blueprints` support blueprint search and reference traversal in both directions. **Toolkit core complete (7/7).** The WotR Bridge captures units in the loaded area. The [party_state command](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/14.1.2.md) reports active and reserve companions, their equipment and the party portraits shown on PC. The [companion prototype](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/18.2.1.md) passed all three restart tests. The same character kept his equipment after recruitment. After refusal, the NPC offered both answers again. Other extensions are optional. Results depend on the game version and installed mod set. Back up your saves. Other mods may update their own caches, settings and logs during play.
 
 ### Documentation and branches
 
@@ -270,14 +277,14 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 
 ### План разработки
 
-**23 этапа · 76 из 133 задач выполнены** · [Полная дорожная карта](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Карточки и зависимости](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
+**23 этапа · 81 из 135 задач выполнены** · [Полная дорожная карта](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Карточки и зависимости](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
 
 | Направление | Прогресс | Результат |
 |---|---:|---|
 | Готовые инструменты | 60/60 | Bridge, сохранения, справочник и автоматизация |
 | **Ядро Toolkit** | **7/7** | Поиск блюпринтов, реестр GUID, снимки группы и области |
 | Прототип спутника | 4/4 | В WotR проверены найм, отказ и полная группа. Если все шесть мест заняты, Дозорный уходит в резерв. |
-| По мере необходимости | 5/62 | [Управление WotR](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) включает движение, начало диалога, ракурсы камеры и снимки. |
+| По мере необходимости | 10/64 | [Управление WotR](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) включает движение, выбор ответов, переходы и отдых, ракурсы камеры и снимки. |
 
 ### Возможности
 
@@ -295,7 +302,9 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 
 ### Управление WotR через MCP
 
-В текущих ветках появились десять инструментов MCP для изолированных сеансов WotR. Бейдж релиза по-прежнему ведёт на v0.9.0. Для управления игрой соберите проект из исходников ветки.
+**20 инструментов управления** позволяют агенту работать в изолированном сеансе WotR. Сервер MCP передаёт запросы по локальному именованному каналу в PathfinderBridge, мод для Unity Mod Manager. Bridge вызывает игровые контроллеры в главном потоке Unity и возвращает структурированный JSON. Для штатных действий не нужны распознавание экрана, мышь и клавиатура.
+
+Для управления игрой соберите проект из `master` или `dev`. В релизе v0.9.0 этих команд ещё нет.
 
 | Задача | Инструменты |
 | --- | --- |
@@ -303,6 +312,9 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 | Навести камеру на персонажа и вернуть исходный ракурс | `camera_focus`, `camera_rotate`, `camera_zoom`, `camera_reset` |
 | Получить один PNG или серию снимков с 12 ракурсов максимум | `screenshot`, `screenshot_turntable` |
 | Дойти до точки или персонажа и начать разговор | `move_to`, `move_to_unit`, `interact` |
+| Найти местный выход, перейти в соседнюю область и вернуться | `area_exits`, `area_enter`, `area_return` |
+| Разбить лагерь, отдохнуть или отменить привал до сна | `camp`, `rest`, `cancel_camp` |
+| Проверить доступные ответы, выбрать один и сверить следующую реплику | `dialog_state`, `dialog_select`, `dialog_close`, `dialog_open` (lab) |
 
 После [сборки](#быстрый-старт) закройте WotR и возьмите SHA-256 импортированной копии ручного сохранения. Выполните команду в отдельном терминале PowerShell.
 
@@ -310,9 +322,11 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 ./checks/SaveCycle.ps1 -SaveId $saveId -ReadOnly -Drive route
 ```
 
-Передайте в MCP выведенные `session` и `area`. Каждому действию назначайте новый `actionId`. При опросе или переподключении используйте прежний идентификатор. Герой движется по игровому маршруту до 40 метров за команду. Закрытая дверь на прямом пути может заблокировать запрос. Аргументы, отмена и завершение сеанса описаны в [инструкции](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md).
+Передайте в MCP выведенные `session` и `area`. Каждому действию назначайте новый `actionId`. При опросе или переподключении используйте прежний идентификатор. После подтверждённого перехода берите новую `area` из результата. Команды `move_to` и `move_to_unit` ограничены 40 метрами за шаг. Закрытая дверь на прямом пути может заблокировать запрос. Аргументы, отмена и завершение сеанса описаны в [инструкции](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md).
 
-[Прототип Дозорного](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/TEST_COMPANION.md) реализован отдельным тестовым модом. За пять игровых сеансов управления проверены возврат камеры, отмена движения, начало разговора и отказ для недоступных целей. В испытаниях найма также проверены отказ и полная группа. После перезапуска Дозорный сохранил экипировку в отряде и резерве.
+**Проверено в WotR 2.7.0x.** На двух копиях сохранения диалог с Арушалай завершился по-разному. После обрыва связи выбор не повторился. Группа прошла между двумя этажами цитадели Дрезена и вернулась, отменила один привал и отдохнула девять часов на следующем. Переходы по глобальной карте не поддерживаются. Если после загрузки игра встала на паузу, перед следующим действием снимите её вручную.
+
+[Прототип Дозорного](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/TEST_COMPANION.md) реализован отдельным тестовым модом. В предыдущих сеансах проверены возврат камеры, отмена движения, начало разговора и отказ для недоступных целей. В испытаниях найма также проверены отказ и полная группа. После перезапуска Дозорный сохранил экипировку в отряде и резерве.
 
 ### Летопись спутников
 
@@ -456,7 +470,7 @@ $copy = Import-TestCopy (Read-Host 'Full path to a manual WotR .zks')
 | Этап 08 (v0.8.0) | 7 успешных контрольных случаев, включая ожидаемые отказ и отмену, в 9 отдельных игровых процессах. |
 | Изоляция | Сверка исходных сохранений, облачного манифеста и защищённых файлов. Тестовые моды были удалены после завершения. |
 
-Форматы блюпринтов и реестр постоянных идентификаторов проверены. Для обеих игр доступны локальные снимки SQLite. В CLI и инструменте MCP `pfkit_blueprints` доступны поиск и переходы по ссылкам в обе стороны. **Ядро Toolkit готово (7/7).** Bridge WotR выдаёт снимок юнитов активной области. [Команда party_state](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/14.1.2.md) показывает спутников в группе и резерве, их экипировку и состав на панели портретов ПК. [Прототип спутника](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/18.2.1.md) прошёл все три проверки с перезапуском. Нанятый Дозорный сохранил свою экипировку. После отказа NPC снова предложил оба ответа. Остальные расширения необязательны. Результаты зависят от версии игры и установленного набора модов. Делайте резервные копии. Другие моды могут обновлять свои кэши, настройки и журналы во время игры.
+[Статическая проверка](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MODCHECK.md) распакованных UMM-пакетов выявляет конфликты GUID, отсутствующие ссылки и переводы, несовместимые сигнатуры API и версии зависимостей. Неполные данные требуют отдельной проверки. Форматы блюпринтов и реестр постоянных идентификаторов проверены. Для обеих игр доступны локальные снимки SQLite. В CLI и инструменте MCP `pfkit_blueprints` доступны поиск и переходы по ссылкам в обе стороны. **Ядро Toolkit готово (7/7).** Bridge WotR выдаёт снимок юнитов активной области. [Команда party_state](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/14.1.2.md) показывает спутников в группе и резерве, их экипировку и состав на панели портретов ПК. [Прототип спутника](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/18.2.1.md) прошёл все три проверки с перезапуском. Нанятый Дозорный сохранил свою экипировку. После отказа NPC снова предложил оба ответа. Остальные расширения необязательны. Результаты зависят от версии игры и установленного набора модов. Делайте резервные копии. Другие моды могут обновлять свои кэши, настройки и журналы во время игры.
 
 ### Документация и ветки
 

@@ -182,7 +182,8 @@ try {
     $toolNames=@($tools | ForEach-Object { $_.name })
     foreach ($expectedTool in 'pfkit_status','pfkit_list','pfkit_run','pfkit_wait','pfkit_cancel','pfkit_report','pfkit_search','pfkit_blueprints',
         'pfkit_control','camera_focus','camera_rotate','camera_zoom','camera_reset','screenshot','screenshot_turntable',
-        'move_to','move_to_unit','interact') {
+        'area_exits','area_enter','area_return','camp','rest','cancel_camp',
+        'move_to','move_to_unit','interact','dialog_open','dialog_state','dialog_select','dialog_close') {
         if ($expectedTool -notin $toolNames) {throw "Missing tool $expectedTool"}
     }
 
@@ -485,7 +486,7 @@ $tmpCfg = Join-Path $cfgTest 'mcp_config.json'
 $origHash = (Get-FileHash -LiteralPath $tmpCfg).Hash
 $installed = & "$PSScriptRoot/McpConfig.ps1" install -ConfigPath $tmpCfg -BackupDir "$cfgTest/backup"
 $parsedCfg = Get-Content -LiteralPath $tmpCfg -Raw | ConvertFrom-Json -AsHashtable
-if ($installed.protocolVersion -ne '2025-03-26' -or $installed.tools.Count -ne 18 -or
+if ($installed.protocolVersion -ne '2025-03-26' -or $installed.tools.Count -ne 28 -or
     !$parsedCfg.mcpServers.Contains('existing') -or !$parsedCfg.mcpServers.Contains('pathfinder-toolkit')) {
     throw 'McpConfig install/verify did not preserve existing entry or protocol check failed'
 }

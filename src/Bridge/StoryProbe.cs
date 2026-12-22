@@ -17,6 +17,10 @@ internal static class StoryProbe
     internal static bool IsStoryCommand(string cmd) =>
         cmd == "dialog_open" || cmd == "dialog_state" || cmd == "dialog_select" || cmd == "dialog_close";
 
+    internal static bool Available(BlueprintAnswer a) =>
+        a != null && a.CanShow() && a.CanSelect() &&
+        a.CharacterSelection.SelectionType != Kingmaker.DialogSystem.CharacterSelection.Type.Manual;
+
     internal static void Observe(Wire r, string arg)
     {
         if (!IsStoryCommand(r.command)) return;
@@ -89,7 +93,7 @@ internal static class StoryProbe
             }
             var answer = dc.Answers?.FirstOrDefault(a =>
                 a != null && string.Equals(a.AssetGuid.ToString(), targetGuid, StringComparison.OrdinalIgnoreCase));
-            if (answer == null || !answer.CanShow() || !answer.CanSelect())
+            if (!Available(answer))
             {
                 FillDialogState(r, dc, player, null);
                 r.state = "blocked";

@@ -32,6 +32,14 @@ if ($km) {
     $work=Join-Path $repo 'artifacts/bridge'
     $bin=Join-Path $repo 'src/Bridge/bin/Release/net48'
 }
+if ($env:PFKIT_BASELINE_BRIDGE) {
+    $baseline=(Resolve-Path -LiteralPath $env:PFKIT_BASELINE_BRIDGE).Path
+    $manifest=Get-Content (Join-Path $baseline 'manifest.json') -Raw | ConvertFrom-Json -AsHashtable
+    foreach ($name in 'Info.json','PathfinderBridge.dll') {
+        if ((Get-FileHash (Join-Path $baseline "bridge/$name")).Hash -ne $manifest["files"]["bridge/$name"]) {throw 'Baseline bridge hash mismatch'}
+    }
+    $bin=Join-Path $baseline 'bridge'
+}
 $state=Join-Path $work 'run.json'
 $client=Join-Path $repo 'src/Client/bin/Release/net8.0-windows/Client.dll'
 $game=Join-Path $gameRoot "$processName.exe"
