@@ -1,6 +1,7 @@
+param([string]$McpDll)
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot
-$mcpDll=Join-Path $repo 'src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll'
+$mcpDll=if ($McpDll) { (Resolve-Path -LiteralPath $McpDll).Path } else { Join-Path $repo 'src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll' }
 $pwsh=(Get-Process -Id $PID).Path
 if (!(Test-Path -LiteralPath $mcpDll -PathType Leaf)) {
     dotnet build "$repo/PathfinderToolkit.slnx" -c Release --nologo | Out-Host
@@ -180,7 +181,7 @@ try {
     if ($ping.error) {throw 'Ping failed'}
     $tools=(Send-Mcp $client 'tools/list' @{}).result.tools
     $toolNames=@($tools | ForEach-Object { $_.name })
-    foreach ($expectedTool in 'pfkit_status','pfkit_list','pfkit_run','pfkit_wait','pfkit_cancel','pfkit_report','pfkit_search','pfkit_blueprints',
+    foreach ($expectedTool in 'pfkit_status','pfkit_list','pfkit_run','pfkit_wait','pfkit_cancel','pfkit_report','pfkit_search','pfkit_blueprints','pfkit_snapshot',
         'pfkit_control','camera_focus','camera_rotate','camera_zoom','camera_reset','screenshot','screenshot_turntable',
         'area_exits','area_enter','area_return','camp','rest','cancel_camp',
         'move_to','move_to_unit','interact','dialog_open','dialog_state','dialog_select','dialog_close') {
@@ -486,7 +487,7 @@ $tmpCfg = Join-Path $cfgTest 'mcp_config.json'
 $origHash = (Get-FileHash -LiteralPath $tmpCfg).Hash
 $installed = & "$PSScriptRoot/McpConfig.ps1" install -ConfigPath $tmpCfg -BackupDir "$cfgTest/backup"
 $parsedCfg = Get-Content -LiteralPath $tmpCfg -Raw | ConvertFrom-Json -AsHashtable
-if ($installed.protocolVersion -ne '2025-03-26' -or $installed.tools.Count -ne 28 -or
+if ($installed.protocolVersion -ne '2025-03-26' -or $installed.tools.Count -ne 29 -or
     !$parsedCfg.mcpServers.Contains('existing') -or !$parsedCfg.mcpServers.Contains('pathfinder-toolkit')) {
     throw 'McpConfig install/verify did not preserve existing entry or protocol check failed'
 }

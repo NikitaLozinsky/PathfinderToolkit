@@ -43,13 +43,20 @@ if (args is ["test"])
         Wire.ControlBlock(false,true,"Default",false,false)!="paused" ||
         Wire.ControlBlock(false,false,"Default",false,false)!=null || Wire.KmCommands.Contains("control"))
         throw new Exception("invalid drive guard");
+    var bpWire = JsonSerializer.Deserialize<Wire>("""
+        {"blueprint":{"guid":"b1cae77a29e4503438dc200b6b8a007e","found":true,"inPack":true,"provenance":"vanilla_pack","issues":[]}}
+        """);
+    if (bpWire.blueprint?.found != true || bpWire.blueprint.inPack != true ||
+        bpWire.blueprint.provenance != "vanilla_pack" ||
+        Wire.KmCommands.Contains("blueprint_state") || !Wire.WotrCommands.Contains("blueprint_state"))
+        throw new Exception("invalid blueprint snapshot contract");
     Console.WriteLine("PASS protocol session build and drive guards");
     return 0;
 }
 if (args.Length < 4 || (args[0] != "cancel" && !Wire.WotrCommands.Contains(args[0]) && !Wire.KmCommands.Contains(args[0]))
     || !int.TryParse(args[1], out var pid) || !Guid.TryParseExact(args[2],"N",out _))
 {
-    Console.Error.WriteLine("status|dismiss|cancel|load|save|inspect|control|grant|inventory|filter|capture|dialog_open|dialog_state|dialog_select|dialog_close|asset_probe|area_units|party_state|quest_complete|auto_check PID SESSION SHA256 [timeoutMs] [arg]");
+    Console.Error.WriteLine("status|dismiss|cancel|load|save|inspect|control|grant|inventory|filter|capture|dialog_open|dialog_state|dialog_select|dialog_close|asset_probe|area_units|party_state|blueprint_state|quest_complete|auto_check PID SESSION SHA256 [timeoutMs] [arg]");
     return 2;
 }
 int Fail(string state, string reason)
@@ -93,7 +100,7 @@ try
     response.Validate(id,pid,args[3]);
     if (response.adapter != adapter) return Fail("blocked","wrong_adapter");
     if (game.HasExited) return Fail("offline","exit");
-    if (args[0]=="control") Console.OutputEncoding=new System.Text.UTF8Encoding(false);
+    if (args[0]=="control" || args[0]=="blueprint_state") Console.OutputEncoding=new System.Text.UTF8Encoding(false);
     Console.WriteLine(line);
     return 0;
 }

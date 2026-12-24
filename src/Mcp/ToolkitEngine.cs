@@ -101,6 +101,7 @@ public sealed class ToolkitEngine
             object data = toolName switch
             {
                 _ when GameControl.Supports(toolName) => GameControl.Invoke(_repoRoot, toolName, obj),
+                "pfkit_snapshot" => SceneSnapshot.Invoke(_repoRoot, obj),
                 "pfkit_search" => Search(obj, token),
                 "pfkit_blueprints" => Blueprints(obj, token),
                 "pfkit_status" => HandleStatus(obj),
@@ -153,6 +154,19 @@ public sealed class ToolkitEngine
     private object Blueprints(JsonElement args, CancellationToken token)
     {
         string action = GetRequiredString(args, "action");
+        if (action == "project")
+        {
+            RejectUnknownProperties(args, "game", "action", "project", "guid", "limit");
+            string project = GetRequiredString(args, "project");
+            string guid = GetRequiredString(args, "guid");
+            int size = GetOptionalInt(args, "limit", 20, 1, 20);
+            if (GetRequiredString(args, "game") != "WOTR" ||
+                !Regex.IsMatch(project, @"\A[A-Za-z0-9_-][A-Za-z0-9_.-]{0,63}\z") || project.EndsWith('.') ||
+                guid.Length != 32 || !Guid.TryParseExact(guid, "N", out _))
+                throw new ToolkitErrorException("invalid_arguments", "Expected WOTR, src project name and GUID.");
+            PathGuard.ResolveInside(_repoRoot, "src", project);
+            return RunMetadata(["src/Metadata/project_links.py", "src/" + project, guid, "--limit", size.ToString()], token);
+        }
         if (action == "refs")
             RejectUnknownProperties(args, "game", "action", "guid", "direction", "depth", "candidates", "limit", "cursor", "revision");
         else
@@ -186,7 +200,8 @@ public sealed class ToolkitEngine
 
     private object RunMetadata(List<string> command, CancellationToken token)
     {
-        bool blueprints = command[0] == "src/Metadata/blueprints.py";
+        bool project = command[0] == "src/Metadata/project_links.py";
+        bool blueprints = project || command[0] == "src/Metadata/blueprints.py";
         var start = new ProcessStartInfo("py.exe")
         {
             UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true,
@@ -210,6 +225,8 @@ public sealed class ToolkitEngine
             worker.WaitForExit();
             Task.WaitAll(output, errors);
             deadline.Token.ThrowIfCancellationRequested();
+            if (project && worker.ExitCode != 0)
+                throw new ToolkitErrorException("project_unavailable", "Check the source directory, Info.json and registry.");
             if (blueprints && worker.ExitCode != 0)
                 throw worker.ExitCode switch
                 {

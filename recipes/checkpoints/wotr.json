@@ -1,0 +1,216 @@
+{
+  "schemaVersion": 1,
+  "game": "WOTR",
+  "campaign": "fd2e11ebb8a14d6599450fc27f03486a",
+  "checkpoints": [
+    {
+      "id": "before-sentry-recruitment",
+      "stage": "recruitment",
+      "title": "До найма Дозорного в пещерах под Кенабресом",
+      "chapter": 0,
+      "chapterLabel": "Пролог (Chapter 0)",
+      "mod": {
+        "id": "PathfinderTestCompanion",
+        "version": "0.1.0",
+        "required": true,
+        "note": "Требует активный тестовый мод PathfinderTestCompanion в изолированной сессии."
+      },
+      "quest": null,
+      "romance": null,
+      "area": {
+        "guid": "bad465e5404604346bdf71ef50b3299a",
+        "name": "Prologue_Caves_1"
+      },
+      "expectationSource": "src/TestCompanion/Entry.cs + src/TestCompanion/blueprint-ids.json + docs/TEST_COMPANION.md",
+      "driveMode": "lab",
+      "targetSpec": {
+        "schemaVersion": 1,
+        "campaign": "fd2e11ebb8a14d6599450fc27f03486a",
+        "targetAnswerGuid": "d71b314045de4a889dc12d057910f6a9",
+        "requiredConditions": [
+          {
+            "kind": "current_area_is",
+            "sourceType": "CheckpointArea",
+            "not": false,
+            "targetGuid": "bad465e5404604346bdf71ef50b3299a",
+            "targetName": "Prologue_Caves_1"
+          },
+          {
+            "kind": "answer_selected",
+            "sourceType": "CheckpointPrecondition",
+            "not": true,
+            "currentDialog": false,
+            "targetGuid": "d71b314045de4a889dc12d057910f6a9",
+            "targetName": "PathfinderTestCompanion_Join"
+          }
+        ],
+        "alternativeGroups": [],
+        "unknownConditions": [
+          {
+            "kind": "unknown",
+            "sourceType": "ModRuntimeState",
+            "not": false,
+            "targetName": "PathfinderTestCompanion@0.1.0",
+            "unknownReason": "Наличие и состояние тестового мода в памяти игры не проверяются по архиву .zks до запуска."
+          }
+        ],
+        "irreversiblePoints": [
+          {
+            "kind": "min_chapter",
+            "minChapter": 1,
+            "reason": "Глава >= 1: пролог в пещерах уже пройден."
+          },
+          {
+            "kind": "answer_selected",
+            "guid": "d71b314045de4a889dc12d057910f6a9",
+            "reason": "Ответ найма Дозорного (PathfinderTestCompanion_Join) уже выбран."
+          }
+        ]
+      }
+    },
+    {
+      "id": "before-arueshalae-romance-threshold",
+      "stage": "romance_threshold",
+      "title": "До порога романа Арушалай в Верхнем городе Алушинирры",
+      "chapter": 4,
+      "chapterLabel": "Акт 4 (Chapter 4)",
+      "mod": {
+        "id": null,
+        "version": null,
+        "required": false,
+        "note": "Ванильная развилка (без требований к авторскому моду)."
+      },
+      "quest": {
+        "guid": "a836a86056d777b418cf421aebbc6030",
+        "name": "ArueshalaeQ3_WhatYouDreamOf_Quest",
+        "expectedState": "NotCompleted"
+      },
+      "romance": {
+        "companion": "Arueshalae",
+        "etudeGuid": "d6a90c0f6536331498cafa1f3195d886",
+        "etudeName": "ArueshalaeRomance",
+        "expectedState": "Playing"
+      },
+      "area": {
+        "guid": "8217b05e37078414981d994151f0ffb1",
+        "name": "AlushinyrraHigherCity"
+      },
+      "expectationSource": "docs/STORY.md#05.2.2 + checks/DialogCheck.ps1 + WOTR_BLUEPRINTS",
+      "driveMode": "lab",
+      "targetSpec": {
+        "schemaVersion": 1,
+        "campaign": "fd2e11ebb8a14d6599450fc27f03486a",
+        "targetAnswerGuid": "110f4150cd4aeba469b20663a386d581",
+        "requiredConditions": [
+          {
+            "kind": "current_area_is",
+            "sourceType": "CheckpointArea",
+            "not": false,
+            "targetGuid": "8217b05e37078414981d994151f0ffb1",
+            "targetName": "AlushinyrraHigherCity"
+          },
+          {
+            "kind": "etude_status",
+            "sourceType": "Condition",
+            "not": false,
+            "targetGuid": "d6a90c0f6536331498cafa1f3195d886",
+            "targetName": "ArueshalaeRomance",
+            "etudeStates": ["Playing"]
+          },
+          {
+            "kind": "answer_selected",
+            "sourceType": "CheckpointPrecondition",
+            "not": true,
+            "currentDialog": false,
+            "targetGuid": "110f4150cd4aeba469b20663a386d581",
+            "targetName": "Answer_0237"
+          }
+        ],
+        "alternativeGroups": [],
+        "unknownConditions": [
+          {
+            "kind": "unknown",
+            "sourceType": "CompanionInParty",
+            "not": false,
+            "targetName": "Arueshalae_Companion",
+            "unknownReason": "Фактическое нахождение Арушалай в активной группе в сцене подтверждается после загрузки через party_state/area_units."
+          }
+        ],
+        "irreversiblePoints": [
+          {
+            "kind": "min_chapter",
+            "minChapter": 5,
+            "reason": "Глава >= 5: развилка 4-го акта в Алушинирре пройдена."
+          },
+          {
+            "kind": "answer_selected",
+            "guid": "110f4150cd4aeba469b20663a386d581",
+            "reason": "Целевой ответ Answer_0237 уже выбран."
+          },
+          {
+            "kind": "answer_selected",
+            "guid": "7cdc65d66f8eea045a6021406739f10d",
+            "reason": "Ответ разрыва романа Answer_0241 уже выбран."
+          },
+          {
+            "kind": "etude_completed",
+            "guid": "d6a90c0f6536331498cafa1f3195d886",
+            "reason": "Этюд ArueshalaeRomance уже завершён."
+          }
+        ]
+      }
+    },
+    {
+      "id": "before-threshold-finale",
+      "stage": "finale",
+      "title": "Перед финалом у Предела (Threshold)",
+      "chapter": 5,
+      "chapterLabel": "Акт 5–6 (Chapter >= 5)",
+      "mod": {
+        "id": null,
+        "version": null,
+        "required": false,
+        "note": "Ванильный финал кампании."
+      },
+      "quest": null,
+      "romance": null,
+      "area": {
+        "guid": "10c4b0e2af186ba46ab4d238d00a40a8",
+        "name": "ThresholdOutdoor"
+      },
+      "expectationSource": "WOTR_BLUEPRINTS (World/Etudes/Common/WrathOfTheRighteous/Chapter06_Extra/Threshold.jbp + World/Areas/Act_6_Threshold/ThresholdOutdoor/ThresholdOutdoor.jbp)",
+      "driveMode": "route",
+      "targetSpec": {
+        "schemaVersion": 1,
+        "campaign": "fd2e11ebb8a14d6599450fc27f03486a",
+        "targetAnswerGuid": null,
+        "requiredConditions": [
+          {
+            "kind": "etude_status",
+            "sourceType": "Condition",
+            "not": false,
+            "targetGuid": "207fad718f41237449b0acf414cc991a",
+            "targetName": "Threshold",
+            "etudeStates": ["Playing"]
+          },
+          {
+            "kind": "current_area_is",
+            "sourceType": "CheckpointArea",
+            "not": false,
+            "targetGuid": "10c4b0e2af186ba46ab4d238d00a40a8",
+            "targetName": "ThresholdOutdoor"
+          }
+        ],
+        "alternativeGroups": [],
+        "unknownConditions": [],
+        "irreversiblePoints": [
+          {
+            "kind": "etude_completed",
+            "guid": "207fad718f41237449b0acf414cc991a",
+            "reason": "Финальный этюд Threshold уже завершён."
+          }
+        ]
+      }
+    }
+  ]
+}

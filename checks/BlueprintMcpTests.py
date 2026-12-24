@@ -76,6 +76,16 @@ def state():
 
 before = state()
 with session(ROOT) as call:
+    target = "9d0e8767d8ae4536b0667a9cb71644bc"
+    request = dict(game="WOTR", action="project", project="TestCompanion", guid=target)
+    links = call(**request)
+    assert links == json.loads(subprocess.check_output([
+        sys.executable, SCRIPT.with_name("project_links.py"), ROOT / "src/TestCompanion", target]))
+    assert links["state"] == "runtime_candidate" and links["owner"] == "PathfinderTestCompanion"
+    assert any(i["path"] == "Entry.cs" and i["field"] == "Id_MeetingNpc" for i in links["items"])
+    assert any(i["role"] == "test" and i["path"] == "checks/CompanionChoice.ps1" for i in links["items"])
+    for change in (dict(game="KM"), dict(project="../Token"), dict(direction="in")):
+        call("invalid_arguments", **dict(request, **change))
     for game in ("KM", "WOTR"):
         found = compare(call, game, "search", "Благословение")
         assert found["items"]

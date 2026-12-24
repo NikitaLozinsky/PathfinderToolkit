@@ -144,6 +144,8 @@ public static class Entry
 #if !KINGMAKER
             if (AssetProbe.IsAssetCommand(r.command) && (r.state == "menu_ready" || r.state == "area_ready"))
                 AssetProbe.Observe(r, job.Arg);
+            if (r.command == "blueprint_state" && (r.state == "menu_ready" || r.state == "area_ready"))
+                BlueprintProbe.Read(r, job.Arg);
 #endif
         }
         catch (Exception e) { r.state="unknown"; r.reason=e.Message; mod.Logger.Error(e.ToString()); }
