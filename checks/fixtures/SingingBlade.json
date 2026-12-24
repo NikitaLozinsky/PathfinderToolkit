@@ -1,0 +1,187 @@
+{
+  "Info.json": {
+    "sha256": "741136e01797356b21b87f98abd760885de25bba0970f012ab1bbe2f88dc0674",
+    "Id": "SingingBlade",
+    "Version": "0.0.1",
+    "AssemblyName": "SingingBlade.dll",
+    "ManagerVersion": "0.32.4",
+    "Requirements": []
+  },
+  "SingingBlade.dll": {
+    "sha256": "1bdee52dcba681502d985375f80b43c7770f79c10f8a1d99582a2e9fc4f1aba5"
+  },
+  "Assets/Models/SingingBladeWeaponA.obj": {
+    "sha256": "a83128eca9f3d1605241228f591034647f95f75deb2d7ffd1f6a25abeece596b",
+    "counts": {
+      "v": 1810,
+      "vt": 1810,
+      "vn": 1810
+    },
+    "triangles": 3448,
+    "size": [
+      0.29560915,
+      1.0,
+      0.05318492
+    ],
+    "minimum": [
+      -0.14162028,
+      -0.14594929,
+      -0.02659246
+    ],
+    "maximum": [
+      0.15398887,
+      0.85405071,
+      0.02659246
+    ],
+    "grip": [
+      -0.00711194,
+      -0.02102659,
+      0.0
+    ]
+  },
+  "Assets/Models/SingingBladeWeaponA_Albedo.png": {
+    "sha256": "c2b92fda61582fce4222b393fdc0d2d951e17523de90b756c94359d24057bcdc",
+    "pixels": [
+      2048,
+      1024
+    ]
+  },
+  "Assets/Models/SingingBladeWeaponA_Normal.png": {
+    "sha256": "c27b97b4fcb13d32088477650d3722966b57724c47c7b74900f1c4691162401b",
+    "pixels": [
+      2048,
+      1024
+    ]
+  },
+  "Assets/Models/SingingBladeWeaponA_Mask.png": {
+    "sha256": "e9cb4fceb344a8b5a8ac145294f0c35bb4349e4ec5482bb5678ab685485e070e",
+    "pixels": [
+      2048,
+      1024
+    ]
+  },
+  "Assets/Models/SingingBladeWeaponB.obj": {
+    "sha256": "8b949a33db1efdceab315385d33443a468e00ca06e5fa9f43fc90fbc64d46a85",
+    "counts": {
+      "v": 1330,
+      "vt": 1330,
+      "vn": 1330
+    },
+    "triangles": 2488,
+    "size": [
+      0.29560915,
+      1.0,
+      0.05318492
+    ],
+    "minimum": [
+      -0.14162028,
+      -0.14594929,
+      -0.02659246
+    ],
+    "maximum": [
+      0.15398887,
+      0.85405071,
+      0.02659246
+    ],
+    "grip": [
+      -0.00711194,
+      -0.02102659,
+      0.0
+    ]
+  },
+  "Assets/Models/SingingBladeWeaponB_Albedo.png": {
+    "sha256": "8653c3f67a841aed2a87c0766aa290b01629517eabea9f9914e5e1ebb3403ee2",
+    "pixels": [
+      2048,
+      1024
+    ]
+  },
+  "Assets/Models/SingingBladeWeaponB_Normal.png": {
+    "sha256": "cbdfc325c802f1aca202da8aa48160463acf067cc9bc2f31b52aa82c1e24ded6",
+    "pixels": [
+      2048,
+      1024
+    ]
+  },
+  "Assets/Models/SingingBladeWeaponB_Mask.png": {
+    "sha256": "a7f5b35113bfde546db644e2b829e60d28116fc61aa823b390bb5c591870b428",
+    "pixels": [
+      2048,
+      1024
+    ]
+  },
+  "Assets/Models/SingingBladeBeltHilt.obj": {
+    "sha256": "f2b6a033f21d4108e25c62c6456502b83c2aa4a83993ecb32386649f1aa95d9f",
+    "counts": {
+      "v": 1378,
+      "vt": 1378,
+      "vn": 1378
+    },
+    "triangles": 2620,
+    "size": [
+      0.29560915,
+      0.36363636,
+      0.05318492
+    ],
+    "minimum": [
+      -0.14162028,
+      -0.14594929,
+      -0.02659246
+    ],
+    "maximum": [
+      0.15398887,
+      0.21768707,
+      0.02659246
+    ],
+    "grip": [
+      -0.00711194,
+      -0.02102659,
+      0.0
+    ]
+  },
+  "Assets/Models/SingingBladeSheath.obj": {
+    "sha256": "4e06b725d2cff96ab622d2bc7f3b5fc3b73532d812f1e593612a1e48f7599efe",
+    "counts": {
+      "v": 708,
+      "vt": 708,
+      "vn": 708
+    },
+    "triangles": 1388,
+    "size": [
+      0.24737168,
+      0.71985158,
+      0.04329004
+    ],
+    "minimum": [
+      -0.1546073,
+      0.13481756,
+      -0.02164502
+    ],
+    "maximum": [
+      0.09276438,
+      0.85466914,
+      0.02164502
+    ]
+  },
+  "Assets/Models/SingingBladeSheath_Albedo.png": {
+    "sha256": "1bfd2a7833d0c216c93742eb3c153b87e9ebb345308003e3daa2bdbcce9411e8",
+    "pixels": [
+      2048,
+      1024
+    ]
+  },
+  "Assets/Models/SingingBladeSheath_Normal.png": {
+    "sha256": "d9b89a4f9bcd91878236a5407161d214e3bc6215fa44f7a3fa1239d2d210302f",
+    "pixels": [
+      2048,
+      1024
+    ]
+  },
+  "Assets/Models/SingingBladeSheath_Mask.png": {
+    "sha256": "5d4d9f72c50c1a0235f1c93a90ac8a45b380308b5a7a45df626b29cebed57b74",
+    "pixels": [
+      2048,
+      1024
+    ]
+  }
+}

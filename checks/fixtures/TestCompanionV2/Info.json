@@ -1,0 +1,8 @@
+{
+  "Id": "PathfinderTestCompanion",
+  "DisplayName": "Pathfinder Test Companion",
+  "Version": "0.2.0",
+  "ManagerVersion": "0.32.4",
+  "AssemblyName": "PathfinderTestCompanion.dll",
+  "EntryMethod": "PathfinderTestCompanion.Entry.Load"
+}
