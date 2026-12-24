@@ -137,7 +137,7 @@ TokenTests.ps1 на временных копиях проверил запре�
   - Свежий клиент #2 (`mcpPid=17440`) переподключился по `run1`, подтвердил `owner=accept-client`, `pid=16960`, `runnerAlive=true`, идемпотентный повтор `requestKey` (`reused=true` без второго запуска), 23 ожидания `pfkit_wait` с `timedOut=true` без отмены и получил `status=passed` за 617 с (`attemptCount=1`, `newExceptionsCount=0`, `cleanup=true`, новый слот `local-save-018…`, `PathfinderToken.zip` SHA256 `03F28A13…`, `inventory.png` визуально подтверждён).
   - Второй запуск через MCP (`run2=local-run-019`, `runnerPid=22560`) отклонил отмену чужим клиентом `other-client` (`forbidden`), корректно отменился своим владельцем `accept-client` (`status=cancelled`, 65 с, `cleanup=true`). Свежий клиент #3 подтвердил отсутствие автовозобновления (`run1=passed`, `run2=cancelled`, `activeRun=null`, `gameRunning=false`, `bridgeActive=false`).
 - После завершения `Wrath.exe` закрыт, `run.json`, `Mods/PathfinderBridge`, `Mods/PathfinderToken` и их записи в `Params.xml` отсутствуют; Steam Cloud не изменён (ChangeNumber 336, 295 слотов).
-- Ограничения: `pathfinder-toolkit` подключён в локальный глобальный конфиг Antigravity и в проектный `.mcp.json` (для других клиентов, например Codex/Claude Desktop, можно применить `McpConfig.ps1` с их путём конфига). Следующие открытые шаги — [05.1.1](../tasks/05.1.1.md), [06.1.1](../tasks/06.1.1.md), [07.1.1](../tasks/07.1.1.md).
+- Ограничения: `pathfinder-toolkit` подключён в локальный глобальный конфиг Antigravity и в проектный `.mcp.json` (для других клиентов, например Codex, можно применить `McpConfig.ps1` с их путём конфига). Следующие открытые шаги — [05.1.1](../tasks/05.1.1.md), [06.1.1](../tasks/06.1.1.md), [07.1.1](../tasks/07.1.1.md).
 
 ## 2026-12-15 · 05.1.1–05.1.3 · Первая половина этапа 05 (разбор ветки, подбор сейва, валидация рецепта)
 
@@ -273,7 +273,7 @@ Fireball имеет один GUID и разные пути к списку за�
 
 - 11.2.1. После `dotnet build PathfinderToolkit.slnx -c Release` выполнены `py -3.13 checks/ApiCheck.py` и `py -3.13 checks/DiscoveryCheck.py --cli`. В обеих играх «Огненный шар» ведёт к 2d81362af43aeac4387a3d4fced489c3 с разными файлами. Контроль RuleAttackRoll вернул сигнатуру. Проверены входящие ссылки, страницы, пустой результат и недоступная сюжетная база.
 - 11.2.2. `py -3.13 checks/DiscoveryCheck.py` сравнил полные ответы CLI и MCP для трёх параллельных запросов в каждой игре. Исправлено наследование stdin при запуске Python. Проверены отказ для путей и неверных параметров, отмена и последующий запрос, 10-секундный тайм-аут на медленном тестовом обработчике, отключение и переподключение. `dotnet src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll test` и `./checks/McpTests.ps1` прошли, включая три прежних отчёта, установку и восстановление временной конфигурации.
-- 11.2.3. По инструкции из родительского AGENTS.md выполнены команды из памятки в AbilityPanelResize и SingingBlade. Оба проекта ориентированы на WOTR. Получены 14 результатов по тексту и 9 по классу в каждом каталоге. Контроль KM с --source libs вернул partial и missing. Проверен запуск CLI, отдельные сессии ИИ не создавались. Ссылки добавлены в общие AGENTS.md и CLAUDE.md, семь навыков и исходную памятку owlcat-modding. Исходные копии в artifacts/discovery-instructions.
+- 11.2.3. По инструкции из родительского AGENTS.md выполнены команды из памятки в AbilityPanelResize и SingingBlade. Оба проекта ориентированы на WOTR. Получены 14 результатов по тексту и 9 по классу в каждом каталоге. Контроль KM с --source libs вернул partial и missing. Проверен запуск CLI, отдельные сессии ИИ не создавались. Ссылки добавлены в общие AGENTS.md и CODEX.md, семь навыков и исходную памятку owlcat-modding. Исходные копии в artifacts/discovery-instructions.
 - 11.3.1. Для KM и WOTR выполнено `py -3.13 -B src/Metadata/refresh.py ИГРА --apply`. Снимки KM 59481c5e и WOTR e5a2429f, 64 009 и 110 401 ключ перевода, 46 314 и 106 314 сюжетных объектов. Повтор обеих сборок вернул пустой план. `py -3.13 -B checks/RefreshCheck.py` на временной копии KM проверил замену реальной реплики, пересборку двух зависимых баз и графов, чтение прежнего текста после имитации отмены, отказ при изменении входов, блокировку, повтор и восстановление предыдущей ревизии. Порядок сборки исправлен после проверки с переставленными зависимостями. Для больших деревьев отслеживаются путь, размер и время. Если внешние базы отстают от дампа или исходников, обновить соответствующий экспорт по карте и повторить --apply.
 
 Этап 11 завершён. Далее в очереди базы знаний — [12.1.1](../tasks/12.1.1.md).
@@ -575,3 +575,94 @@ pwsh -NoProfile -File checks/TokenTests.ps1
 
 Дополнительные Story и Companion подключены по выбору, совместный живой запуск с ними не проверялся. Этап 10 пока без готовых сценариев. Для KM доступны статический анализ и диагностика журналов.
 Контроль на отдельной ручной копии пролога WotR завершён passed, cleanup=true, validation.step=complete. В обоих запусках с модом MVID совпал. Количество жетонов 0/0/1/1/1/1. Хеши исходной копии и Params.xml сохранены. Расширенная диагностика выделила по две дополнительные группы сообщений на grant и reload. Проверка исключений TokenReport прошла.
+
+## 23.12.2026 · [14.1.3](../tasks/14.1.3.md) · Различия дампа и загруженного блюпринта
+
+Добавлена команда Bridge `blueprint_state` ([BlueprintProbe.cs](../src/Bridge/BlueprintProbe.cs), [Wire.cs](../src/Wire.cs), [Client](../src/Client/Program.cs), [Bridge.ps1](../checks/Bridge.ps1)) и инструмент сравнения [blueprint_diff.py](../src/Metadata/blueprint_diff.py). Сверены `BlueprintsCache`, `ResourcesLibrary`, `Json`, `FieldsContractResolver`, `GuidClassBinder`, `ReflectionBasedSerializer`, `LocalizedString` и `OwlcatModification` в `$env:WOTR_DECOMPILED`.
+
+- **Сборка и офлайн-проверки:** `dotnet build src/Bridge -c Release`, `dotnet build src/Kingmaker -c Release`, `dotnet build src/Client -c Release` (0 предупреждений, 0 ошибок), `dotnet src/Client/bin/Release/net8.0-windows/Client.dll test` и `py -3.13 -B checks/BlueprintDiffTests.py` прошли.
+- **Живая проверка в WotR 2.7.0x:** `./checks/BlueprintDiffLive.ps1 -SaveId <manual-prologue-copy> -TokenAttempt <verified-attempt>` (Bridge `0.2.0.0`, SHA-256 `DEF4A70E…`, индекс блюпринтов формата 2, ревизия `2861742a340c…`, `PID=43720`, кадры `1042–1121`, `area=bad465e5404604346bdf71ef50b3299a`):
+  - `not-a-guid` отклонён с `blocked/invalid_blueprint_request`.
+  - Контроль `Citrine` (`a51ba2a93e7d49247a2e03d069d8d9cf`): `status=unchanged`, 0 отличий после нормализации бинарного разворота `LocalizedString.Shared.stringkey → m_Key`, `inPack=true`, `attribution=vanilla`.
+  - Намеренный временный OMM-патч `PathfinderBlueprintDiffProbe` на `Bloodstone` (`5f5ae4248e3d2bb479007ac219a8e3c2`): `status=modified`, ровно 1 отличие `Data.m_Cost: 60 → 777`, `attribution=proven_omm_patch` (`PathfinderBlueprintDiffProbe`, `Bloodstone.patch.json`); выборка `--fields Data.m_Cost` вернула ту же запись.
+  - Новый объект в памяти `PathfinderToken` (`94c78aad3d124516bd300efd60b86fb2`): `status=runtime_only`, `inPack=false`, компонент `TokenVisualComponent`, `attribution=proven` по `component_type_assembly` (`PathfinderToken@0.1.0`).
+  - Живые правки без OMM-доказательств: `Bless` (`90e59f4a4ada87243b7b3535a06d0638`, 5 отличий, включая `AvailableMetamagic` и поля версии) и `WeaponFocus` (`1e1f627d26ad36f43bbd26cc2bf8ac7e`, 552 отличия полей, 1 добавленный компонент `$RecommendationNoFeatFromGroup`, 163 ссылки) получили `attribution=unknown` и пустой `attributedMods` при 43 активных UMM-модах в `sessionContext`.
+  - Несуществующий GUID (`00000000000000000000000000000001`): `found=false`, `status=missing_both`.
+  - Контрольный конфликт версии (`--expected-game-version 0.0.0-mismatch` на живом снимке `Citrine`): код выхода `2`, `status=conflict` (`game_version_mismatch`), поля/компоненты/ссылки остановлены.
+- **Изоляция и очистка:** оригиналы сохранений и манифест Steam Cloud не изменены (`change 336`, `295` слотов), `PathfinderBridge`, `PathfinderToken`, `Params.xml` и `OwlcatModificationManagerSettings.json` восстановлены, в `delta.csv` — 32 записи кэшей/настроек сторонних модов. Локальные снимки и отчёты сохранены в `artifacts/blueprint-diff/`.
+- **Ограничения:** только WotR; сериализация `Data` ограничена 2 МиБ; поля, отсутствующие в старом `.jbp`-дампе относительно сборки WotR 2.7.0x (например `IsDomainAbility`, `IgnoreCaster`, `null → []`), отображаются как отличия дампа и игры; UMM-изменения ванильных полей без модового типа/компонента или OMM-патча принципиально остаются `unknown`. Сборка `Mcp.csproj` при активной сессии `pathfinder-toolkit` не выполнялась, так как MCP не изменялся.
+
+## 23.12.2026 · [14.2.1](../tasks/14.2.1.md) · Этап 14 завершён (4/4)
+
+Добавлен read-only инструмент `pfkit_snapshot` ([SceneSnapshot.cs](../src/Mcp/SceneSnapshot.cs), [McpServer.cs](../src/Mcp/McpServer.cs), [ToolkitEngine.cs](../src/Mcp/ToolkitEngine.cs), [Program.cs](../src/Mcp/Program.cs)) с операциями `capture`, `get` и `compare`, общим контрактом для CLI и MCP (29 инструментов) и ограничением размера ответа `65 536` байт.
+
+- **Офлайн-проверки:** сборка `dotnet build src/Mcp/Mcp.csproj -c Release -o artifacts/mcp/staging` (0 предупреждений), `dotnet artifacts/mcp/staging/PathfinderMcp.dll test` (схема 29 инструментов, `path_violation`, паритет CLI/MCP, дифф найма/экипировки/частичного снимка и `stale`) и `./checks/McpTests.ps1 -McpDll artifacts/mcp/staging/PathfinderMcp.dll` прошли полностью.
+- **Живая приёмка в WotR 2.7.0x:** `./checks/SceneSnapshotLive.ps1 -SaveId <manual-prologue-copy> -McpDll artifacts/mcp/staging/PathfinderMcp.dll` поверх `TestCompanion.ps1 -Drive` (`PID=31568`, `area=bad465e5404604346bdf71ef50b3299a`):
+  - `Snap1` (MCP, кадры `1315/1330`, `party=1`, `units=21`) и `Snap2` (CLI) дали `partyDiff.changed=false` и `unitsDiff.changed=false` при побайтовом совпадении ответов CLI и MCP (команда чтения ничего не меняет).
+  - Выборочное чтение по `guids=[MeetingNpc]` вернуло ровно 1 запись (`7AA3`, `active=True`); живой `get` вернул `stale=false`, `areaMatches=true`, `currentFrame=1443`.
+  - После найма Дозорного через MCP (`move_to_unit` → `interact` → `dialog_state` → `dialog_select` Join) сравнение `Snap1 → Snap3` (CLI == MCP) зафиксировало `joined=Дозорный (7AF8)`, `portraitsAdded=1` и `despawned=1` (`7AA3`).
+  - После завершения через `STOP` и восстановления профиля `get` и `compare` через CLI и MCP совпали и пометили устаревшие данные (`live.stale=true`, `session_ended`, `before_stale`, `after_stale`).
+- **Изоляция и очистка:** оригиналы сохранений и Steam Cloud (`change 336`, `295` слотов) не изменены; `PathfinderBridge`, `PathfinderTestCompanion` и `Params.xml` восстановлены, в `delta.csv` — 29 записей сторонних модов.
+- **Ограничения:** только WotR; `src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll` во время сессии удерживалась запущенным MCP-сервером клиента, поэтому проверки выполнялись на сборке в `artifacts/mcp/staging/PathfinderMcp.dll` — после перезапуска MCP-клиента выполнить `dotnet build src/Mcp -c Release`. В живом прогоне проверен выход (`session_ended`), а ветки `bridge_disconnected` и `area_unloaded`/`area_changed` реализованы по контракту `status` Bridge и покрыты кодом оценки актуальности.
+
+## 23.12.2026 · [20.1.1](../tasks/20.1.1.md) · Каталог сюжетных контрольных точек
+
+Создан каталог [recipes/checkpoints/wotr.json](../recipes/checkpoints/wotr.json) (`schemaVersion=1`, 3 точки: `before-sentry-recruitment`, `before-arueshalae-romance-threshold`, `before-threshold-finale`) и CLI [src/Metadata/checkpoints.py](../src/Metadata/checkpoints.py) поверх `PathfinderStory.dll rank`.
+
+- **Автотесты:** `py -3.13 -B checks/CheckpointTests.py` прошёл на синтетических `.zks` (подбор до найма и до порога романа, исключение `past_irreversible_point`, `campaign_mismatch`, `incompatible_version`, отчёт о недостающих условиях при `no_base_found` и частичных `unknownConditions`).
+- **Проверка на реальных копиях (`artifacts/saves`, 25 файлов `.zks`, индекс блюпринтов формата 2):**
+  - `before-sentry-recruitment`: `6/25` кандидатов, 19 исключены (`past_irreversible_point`), `sat=2, mis=0, unk=1` (`ModRuntimeState` помечен как `partial`).
+  - `before-arueshalae-romance-threshold`: `15/25` кандидатов, 10 исключены (`past_irreversible_point`), `sat=3, mis=0, unk=1` (`CompanionInParty` помечен как `partial`).
+  - `before-threshold-finale`: `25/25` кандидатов, `sat=0, mis=2` — явно указано отсутствие этюда `Threshold` (`NotStarted`) и области `ThresholdOutdoor` (`8217b05e37078414981d994151f0ffb1` вместо `10c4b0e2af186ba46ab4d238d00a40a8`).
+- **Ограничения:** только WotR; наличие мода `PathfinderTestCompanion` в памяти и нахождение Арушалай в активной группе не проверяются по `.zks` до загрузки (`unknownConditions`); при `all`-ранжировании с множеством несовместимых копий финал возвращает частичных кандидатов с `gaps`, а `no_base_found` срабатывает при полном отсеве несовместимых слотов.
+
+## 23.12.2026 · [22.1.2](../tasks/22.1.2.md) · Пауза во время живой приёмки
+
+Подготовлен пакет B (`0.2.0`) в `checks/fixtures/TestCompanionV2`, пройдены офлайн-проверки `./checks/CompanionMigrationTests.ps1` (`PASS`: целостность эталона `22.1.1`, сборка `0.2.0`, `modcheck.py` 0 проблем, блокировка `Released identity changed: Companion` в MSBuild, сверка `RELEASED_CHANGED` и `RELEASED_MISSING`) и выполнены шаги 1–3 живого сценария `./checks/CompanionMigration.ps1` в WotR 2.7.0x (поимка сломанного GUID `4000eeee…`, миграция `0.1.0 → 0.2.0` с однократной записью `StateVersion=2`, экипировкой `RingOfProtection1` и очисткой удалённого `MeetingNpc`, а также первая холодная загрузка мигрированной копии с `Migration skipped`). По запросу пользователя проверка остановлена перед шагом 4 (вторая загрузка на `B` и откат к `A`); процесс игры остановлен, профиль и `Mods` восстановлены (`Originals unchanged. Cloud change 336, slots 295`), эталон проверен (`PASS baseline integrity`). Продолжено 24.12.2026.
+
+## 24.12.2026 · 13.1.4 · Связи исходников
+
+[Повторение](BLUEPRINT_IDS.md). WOTR, индекс 2, ревизия 2861742a340c…, PathfinderTestCompanion 0.1.0. CLI и MCP stdio совпали для MeetingNpc, включая Entry.cs и CompanionChoice.ps1. Поле Data.OnSelect.Actions[1].m_flag проверено в индексе WotR. На временных .jbp подтверждены связь ответа с флагом, broken после удаления, runtime_candidate по реестру, конфликт и неполные данные. Пройдены py -B checks/ProjectLinksTests.py, py -B checks/BlueprintMcpTests.py (78 вызовов), Release MCP, встроенный test и McpTests.ps1. Исправлен устаревший счётчик теста после добавления pfkit_snapshot. Поиск в коде текстовый, игру не запускали.
+
+## 24.12.2026 · 16.1.1 · Ресурсы SingingBlade
+
+Запустить из корня при заданном WOTR_PATH на Python 3.10+.
+
+~~~powershell
+py -B checks/BladeAssets.py
+py -B checks/BladeAssetsTests.py
+~~~
+
+SingingBlade 0.0.1, UMM 0.32.4 по Info.json. Установленная DLL совпала с локальной Release. [Эталон SHA-256](../checks/fixtures/SingingBlade.json) охватывает Info.json, DLL, четыре OBJ и девять PNG. Проверено наличие девяти прямых зависимостей DLL в Managed. Сверка строгая, любое изменение файла требует разбора.
+
+| OBJ | Размер X × Y × Z в единицах модели | Вершины | Треугольники |
+|---|---|---:|---:|
+| WeaponA | 0,29561 × 1 × 0,05318 | 1810 | 3448 |
+| WeaponB | 0,29561 × 1 × 0,05318 | 1330 | 2488 |
+| BeltHilt | 0,29561 × 0,36364 × 0,05318 | 1378 | 2620 |
+| Sheath | 0,24737 × 0,71985 × 0,04329 | 708 | 1388 |
+
+Продольная ось Y. Проверены конечность координат, диапазон UV, индексы треугольников и нормалей. Центр кольца хвата обеих версий и поясной рукояти (−0,007112, −0,021027, 0). По ModModels.cs (SHA-256 E5683B05829916345A50252A2A6DA626B3EF0E2E190A876B410F2591A192D902) смещение MainHand (0, −0,008, 0,004), IKLeft (0,018, −0,078, 0). Материал наследует шейдер шаблона FaithBearer. Отдельного .mat в комплекте нет, рецепт закреплён хешем DLL. Albedo (sRGB), Normal и Mask (linear) имеют размер 2048 × 1024, BeltHilt использует набор WeaponA.
+
+Обе команды прошли. На копиях распознаны удаление Mask, масштаб ×2, сдвиг зоны хвата по X на 0,01 при неизменных габаритах, неверный индекс UV и отсутствие зависимостей. Временный каталог удалён, повторная проверка оригиналов идентична. Проверка PNG ограничена заголовком и SHA-256. Игру не запускали. Загрузку шейдера и посадку на скелете предстоит проверить в игре.
+
+## 24.12.2026 · 12.2.2 · Источники Unity
+
+[Карта](UNITY_RESOURCES.md). py -B checks/UnityResourceSurvey.py успешно прочитал локальные данные обеих игр. Fireball в Kingmaker связан с UnityFS и внутренним путём через resource GUID. Найдены одноимённые префабы в разных пакетах. WotR GUID и fileID извлечены из .jbp, точное соответствие объекту пакета не установлено. Звук проверен на уровне наличия банков, привязка событий не подтверждена. Игра и распаковка не запускались.
+
+## 24.12.2026 · План этапа 23
+
+Добавлены [35 карточек](../stages/23-classes.md) лаборатории классов. Существующие задачи по прогрессиям, эффектам, боевым тестам и рецептам сохранены как зависимости. Реализация и игровые прогоны не начинались.
+
+## 24.12.2026 · [22.1.2](../tasks/22.1.2.md) · Переход между версиями и миграции
+
+Добавлены пакет B (`0.2.0`) фикстуры спутника в `checks/fixtures/TestCompanionV2`, офлайн-тесты `./checks/CompanionMigrationTests.ps1` и сквозной живой сценарий `./checks/CompanionMigration.ps1` ([инструкция](COMPANION_BASELINE.md)). До запуска закреплены версии (`WotR 2.7.0x`, `UMM 0.32.4`), SHA-256 архивного `PathfinderBridge.dll` (`301BB367…`), пакета A (`0.1.0`, MVID `0ece1b5d-c2ec-4c11-85ef-a1e05e234b86`), пакета B (`0.2.0`, MVID `94d57719-267f-4b1a-9878-c956bd7846e7`), негативной сборки со сломанным GUID (`f6c88015-d3f0-4eed-843d-f127192a8499`) и исходной копии `after` из `artifacts/baseline-22.1.1`.
+
+- **Офлайн-проверки (`./checks/CompanionMigrationTests.ps1`):** `PASS baseline integrity` и отказ на повреждённой копии эталона; чистая сборка `0.2.0` и `modcheck.py` (0 ошибок по 146 API-членам); блокировка подмены опубликованного `Companion` на этапе MSBuild (`Released identity changed: Companion`); обнаружение `RELEASED_CHANGED` и `RELEASED_MISSING` (`MeetingNpc`, `Decline`) через `modcheck.py --previous`.
+- **Живой сквозной прогон в WotR 2.7.0x (`./checks/CompanionMigration.ps1`, `local-run`):**
+  1. `01-broken-guid` (`PID=1240`): при загрузке копии `after` со сломанным GUID спутника пойман `Failed to load blueprint by guid 4000eeeec53b4122aa8e8b893e3ca048`, профиль восстановлен.
+  2. `02-upgrade-write` (`PID=23116`): копия `after` (`0.1.0`) обновлена на пакете B (`0.2.0`); Дозорный (`instance=7AF8`, `PathfinderTestCompanion_SentryV2`) остался в группе с мечом и доспехом `0.1.0`, получил `Ring1=RingOfProtection1` (`f333bf86cd122974792162cbcd27c9ed`), миграция сработала ровно один раз (`Migration applied: stateVersion 0 -> 2 ... ringEquipped=True, cleanedInspect=1`); записан новый слот `local-save`, в его `player.json` подтверждены `StateVersion=2` (`e8b14c2a7d934f06b5c1a9e2d4f80202`) и удаление устаревшей ссылки на `MeetingNpc` (`9d0e8767d8ae4536b0667a9cb71644bc`).
+  3. `03-reload-B-1` и `04-reload-B-2`: две независимые холодные загрузки нового слота на пакете B дали идентичный отпечаток состава и экипировки группы и по одной записи `Migration skipped: stateVersion=2 already current` без повторной выдачи и без ошибок `data.View is null`.
+  4. `05a-interrupted-B` и `05b-rollback-A` (`PID=17824`, `PID=19168`): при маркере отмены `CANCEL_B` сеанс прерван на `menu_ready` до загрузки/записи без автоповтора и с полным откатом профиля; последующая загрузка исходной копии `after` на эталонном пакете A (`0.1.0`) подтвердила `instance=7AF8`, пустой `Ring1` и сохранное снаряжение `0.1.0`.
+- **Изоляция и очистка:** во всех 6 запусках оригиналы сохранений и манифест Steam Cloud не изменены (`Cloud change 336, slots 295`), `PathfinderBridge` и `PathfinderTestCompanion` удалены из `Mods`, финальная сверка `VerifyCompanionBaseline.ps1` и SHA-256 исходной копии в `artifacts/saves` подтвердили `PASS baseline integrity`. Также пересобрана штатная `src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll`.
+- **Ограничения:** только WotR; обратная загрузка нового слота `0.2.0` на старом пакете `0.1.0` не поддерживается (откат выполняется строго к исходной копии сохранения до обновления); исторические ответы диалога, на которые уже ссылается `m_Dialog` в `player.json`, требуют сохранения десериализационной заглушки GUID в памяти. Следующий шаг этапа 22 — [22.2.1](../tasks/22.2.1.md).

@@ -195,3 +195,31 @@ Client companion читает текущий снимок discovery и лока�
 ## 13.3.3 · Проверка модификации
 
 [Профиль Token v1](docs/MODCHECK.md) вызывается через pfkit_run с scenario=modcheck. Для повторного запроса сохранить requestKey. Проверять status, cleanup, validation.step, build и фактический MVID. Сценарии modcheck-story и modcheck-companion добавляют самостоятельный запуск на той же базе. При неподтверждённой идентичности процесса или незавершённой записи сохранять журнал Bridge.
+
+## 14.1.3 · Снимок и сравнение блюпринта WotR
+
+Команда `blueprint_state` ([BlueprintProbe.cs](src/Bridge/BlueprintProbe.cs)) работает в изолированных сеансах WotR (`menu_ready`/`area_ready`) и использует безопасный `SerializationBinder` (фолбэк на `FullName, AssemblyName` для модовых типов без `[TypeId]`) и `SafeUnityObjectConverter` (сохраняет `unityObject`/`unityType`, если ресурс вне `AssetList`). Признак создания в памяти берётся из `BlueprintsCache.m_LoadedBlueprints` (`Offset == 0`). В [blueprint_diff.py](src/Metadata/blueprint_diff.py) нормализуются служебные поля редактора и бинарный разворот `LocalizedString.Shared.stringkey → m_Key`. Атрибуция допускается только по доказательствам среды выполнения (`omm_blueprint`, `omm_patch`, сборка модового типа/компонента/элемента); изменения ванильных полей без доказательств всегда помечаются `unknown`. [Инструкция и повторение](docs/BRIDGE.md).
+
+## Этап 14 завершён · 14.2.1 · `pfkit_snapshot`
+
+[Инструмент `pfkit_snapshot`](docs/MCP.md) ([SceneSnapshot.cs](src/Mcp/SceneSnapshot.cs)) работает одинаково через CLI и MCP (29 инструментов) в режиме только чтения (`capture`, `get`, `compare`) поверх `party_state`, `area_units` и `status`. Хранит снимки в `artifacts/bridge/<session>/snapshots/`, ограничивает ответ 64 КБ, помечает частичные данные (`partial`, `issues`) и устаревание (`live.stale`, `staleReasons`, `before_stale`/`after_stale`). После перезапуска активного MCP-клиента пересобрать `src/Mcp` в `Release`. Этап 14 закрыт полностью (4/4).
+
+## 20.1.1 · Каталог сюжетных контрольных точек
+
+Каталог контрольных точек WotR хранится в [recipes/checkpoints/wotr.json](recipes/checkpoints/wotr.json), а подбор и объяснение пробелов выполняет [src/Metadata/checkpoints.py](src/Metadata/checkpoints.py) поверх `PathfinderStory.dll rank` (только чтение `.zks`, без запуска игры). Непроверяемые по архиву условия (`ModRuntimeState`, `CompanionInParty`) всегда сохраняются в `unknownConditions` и не дают `exactMatch=true`. [Команды и приёмка](docs/STORY.md).
+
+### 13.1.4 · Связи проекта
+
+Для GUID используйте [project_links.py](docs/BLUEPRINT_IDS.md) или pfkit_blueprints с action=project. Строки кода и тесты требуют проверки. Подтверждённое поле .jbp имеет роль consumer.
+
+### 16.1.1 · Эталон SingingBlade
+
+[BladeAssets.py](checks/BladeAssets.py) сверяет установленный комплект с [фиксированным эталоном](checks/fixtures/SingingBlade.json) только для чтения. При смене экспорта повторно проверьте индексы кольца рукояти и ссылки DLL. Следующий шаг 16.1.2 — подтвердить иерархию и фактические привязки в WotR.
+
+### 12.2.2 · Источники Unity
+
+[Карта](docs/UNITY_RESOURCES.md) фиксирует границы поиска по GUID, fileID и имени. Для Kingmaker подтверждён путь эффекта через манифест. Для WotR требуется разбор содержимого UnityFS.
+
+### 22.1.2 · Переход между версиями и миграции
+
+Для проверки обновления спутника поверх `artifacts/baseline-22.1.1` использовать пакет B (`0.2.0`, `checks/fixtures/TestCompanionV2`), `./checks/CompanionMigrationTests.ps1` и `./checks/CompanionMigration.ps1` с `$env:PFKIT_BASELINE_BRIDGE` ([инструкция](docs/COMPANION_BASELINE.md)). В WotR `BlueprintConverter.ReadJson` прерывает загрузку `.zks`, если любой GUID из `player.json` или `party.json` отсутствует в `BlueprintsCache`: снятые ответы диалога (`Decline`) оставлять как десериализационные заглушки вне `Answers`, а удалённых из сцены юнитов (`MeetingNpc`) вычищать из `Player.InspectUnitsManager.m_UnitInfos` до сохранения нового слота. Однократность миграции контролировать версионным `BlueprintUnlockableFlag` (`StateVersion`), при прерывании не повторять запись автоматически и откатываться на пакет A с исходной копией `after`.

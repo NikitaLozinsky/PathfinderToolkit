@@ -46,10 +46,14 @@ foreach ($stage in $stages) {
         }
         $hint = ''
         if (!$done) {
-            $model = [regex]::Matches($body,'(?m)^\*\*Рекомендуемая модель\*\* — ([a-z0-9.-]+)\r?$')
-            $effort = [regex]::Matches($body,'(?m)^\*\*Уровень рассуждения\*\* — ([a-z]+)\r?$')
+            $model = [regex]::Matches($body,'(?m)^\*\*Рекомендуемая модель\*\* — ([a-z0-9.-]+(?: / [a-z0-9.-]+)?)\r?$')
+            $effort = [regex]::Matches($body,'(?m)^\*\*Уровень рассуждения\*\* — ([a-z]+(?: / [a-z]+)?)\r?$')
             if ($model.Count -ne 1 -or $effort.Count -ne 1) { throw "Missing or duplicate model or effort $id" }
-            $hint = "<br>$($model[0].Groups[1].Value) · $($effort[0].Groups[1].Value)"
+            $models = $model[0].Groups[1].Value -split ' / '
+            $efforts = $effort[0].Groups[1].Value -split ' / '
+            if ($models.Count -ne $efforts.Count) { throw "Model and effort count mismatch $id" }
+            $pairs = for ($i = 0; $i -lt $models.Count; $i++) { "$($models[$i]) · $($efforts[$i])" }
+            $hint = "<br>$($pairs -join ' / ')"
         }
         $cards[$id] = [pscustomobject]@{ Category=$group; Topic=$(if ($group -in $categories[0..1]) { $group } else { $topic }); Tier=$tier; Reason=$reason; Status=$status; Dependencies=$line; Done=$done; Needs=$refs; Name=$name; Path=$path; Body=$body; Hint=$hint }
         if ($done) { $count++ }

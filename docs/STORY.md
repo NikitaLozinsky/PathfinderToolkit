@@ -128,3 +128,18 @@ dotnet src/Story/bin/Release/net8.0-windows/PathfinderStory.dll test
 `header.Name`, `header.SystemSaveTime`, `header.GameSaveTime`, `player.RealTime`, `player.GameTime`, `Etude.AttachTime`, `QuestObjective.m_ObjectiveStartTime`, `Json.$id`, `Entity.UniqueId`, `Zip.EntryTimestamps`.
 
 Повторное применение рецепта `arueshalae-break-romance` на независимой копии базового сейва подтвердило `equal: true` (`0` расхождений из `4753` этюдов, `122` квестов, `673` целей и `3592` ответов). Смена `--game-version` и подмена `baseSave.saveId` останавливают выполнение на префлайте до первой записи.
+
+---
+
+## 20.1.1 · Каталог сюжетных контрольных точек (`checkpoints.py`)
+
+Версионированный каталог [recipes/checkpoints/wotr.json](../recipes/checkpoints/wotr.json) описывает контрольные точки WotR для стадий найма (`before-sentry-recruitment`), порога романа (`before-arueshalae-romance-threshold`) и финала (`before-threshold-finale`): главу, требования к моду, квест, этюд романа, область, источник ожиданий (`expectationSource`), режим прохождения (`driveMode`) и `targetSpec` для `PathfinderStory.dll rank`.
+
+```powershell
+py -3.13 -B src/Metadata/checkpoints.py list
+py -3.13 -B src/Metadata/checkpoints.py rank --all --limit 3
+py -3.13 -B src/Metadata/checkpoints.py rank before-arueshalae-romance-threshold --saves artifacts/saves
+py -3.13 -B checks/CheckpointTests.py
+```
+
+Инструмент [src/Metadata/checkpoints.py](../src/Metadata/checkpoints.py) переиспользует `PathfinderStory.dll rank` без изменения `.zks`-архивов, выводит причины исключения слотов (`past_irreversible_point`, `campaign_mismatch`, `incompatible_version`, `not_manual`, `invalid_save`), помечает непроверяемые по сохранению условия (`ModRuntimeState`, `CompanionInParty`) как частичные (`partial`) и перечисляет недостающие обязательные условия при `no_base_found` или несовпадениях в `gaps`.

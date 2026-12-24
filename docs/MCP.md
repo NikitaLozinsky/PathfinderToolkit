@@ -43,6 +43,7 @@ dotnet src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll test
 
 | Инструмент | Назначение | Аннотации | Обязательные параметры | Необязательные параметры |
 |---|---|---|---|---|
+| `pfkit_snapshot` | Снимки сцены и сравнение до/после (`capture`, `get`, `compare`) в WotR | `readOnly`, `idempotent` | `action`, `session` (плюс `snapshotId` для `get`, `before`/`after` для `compare`) | `afterSession`, `guids`, `instances`, `includeParty`, `includeArea`, `checkLive`, `limit` (`1..64`) |
 | `pfkit_blueprints` | [Снимки блюпринтов](BLUEPRINTS.md) | `readOnly`, `idempotent` | game, action, query или guid | limit, cursor, revision, для refs также direction, depth, candidates |
 | `pfkit_search` | [Локальный поиск](DISCOVERY.md) без игрового сеанса | `readOnly`, `idempotent` | `game` (KM или WOTR), `query` (1–256) | `source` (по умолчанию all), `limit` (1–20 на источник) |
 | `pfkit_status` | Состояние игры, моста и текущего/указанного прогона | `readOnly`, `idempotent` | — | `runId` (`^[a-f0-9]{32}$`) |
@@ -208,3 +209,16 @@ New-Item -ItemType File "$dir/STOP"
 ```
 
 Дождаться восстановления в первом терминале. При ошибке прекратить отправку действий и завершить сеанс через STOP. Тест берёт ближайший подходящий выход и сверяет обе области. Если маршрут прерывается сюжетной сценой, нужен другой выход или другое исходное сохранение.
+
+## Снимки сцены и сравнение (`pfkit_snapshot`)
+
+Инструмент `pfkit_snapshot` (CLI и MCP возвращают идентичный JSON) читает изолированный сеанс WotR без изменения игрового состояния, вызывая `party_state`, `area_units` и `status` через `Client.dll`.
+
+- `capture` сохраняет снимок в `artifacts/bridge/<session>/snapshots/<snapshotId>.json` с полями `protocolVersion`, `gameVersion`, `session`, `area`, `gameId`, `frames` (`party`, `area`), `partial`, `truncated`, `issues` и `live`. Фильтры `guids` и `instances` (до 32 элементов) ограничивают выборку объектов области, `limit` (`1..64`) и потолок ответа `65 536` байт ограничивают объём.
+- `get` повторно читает сохранённый снимок и при `checkLive=true` сверяет актуальность с активным `run.json`, процессом `Wrath.exe` и `status` Bridge. После выхода, смены сеанса, обрыва канала, выгрузки или смены области выставляются `live.stale=true` и причины `staleReasons` (`session_ended`, `session_replaced`, `game_exited`, `bridge_disconnected`, `area_unloaded`, `area_changed`, `save_changed`).
+- `compare` сравнивает два снимка (`before` и `after`, при необходимости между сеансами через `afterSession`) и выдаёт `partyDiff` (`joined`, `left`, `roleChanged`, `blueprintChanged`, `equipmentChanged`, `portraitsDiff`) и `unitsDiff` (`spawned`, `despawned`, `changedItems`, `unchangedCount`). Частичные и устаревшие снимки помечаются в `partial` и `warnings`.
+- Повторение живой приёмки (на изолированной копии пролога с наймом Дозорного): `./checks/SceneSnapshotLive.ps1 -SaveId $saveId`. При занятой активным сервером `PathfinderMcp.dll` можно передать `-McpDll <путь к копии>`.
+
+### Связи исходников WotR
+
+Для pfkit_blueprints передайте `{"game":"WOTR","action":"project","project":"TestCompanion","guid":"9d0e8767d8ae4536b0667a9cb71644bc"}`. project — имя папки внутри src, limit от 1 до 20. [Источники и интерпретация результата](BLUEPRINT_IDS.md). Эта операция читает локальный проект без запуска кода мода, cursor и revision на входе не принимает.

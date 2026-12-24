@@ -296,8 +296,8 @@ flowchart TD
     doc_tasks_12_1_5_md["12.1.5 · Королевство и крестовый поход<br/>Можно начинать"]
     doc_tasks_12_1_6_md["12.1.6 · Поиск по стратегическим событиям<br/>Ждёт зависимостей"]
     doc_tasks_12_2_1_md["12.2.1 · Досье спутника и сюжетные развилки<br/>Выполнена"]
-    doc_tasks_12_2_2_md["12.2.2 · Карта источников Unity-ресурсов<br/>Можно начинать"]
-    doc_tasks_12_2_3_md["12.2.3 · Индекс ресурсов и обратные ссылки<br/>Ждёт зависимостей"]
+    doc_tasks_12_2_2_md["12.2.2 · Карта источников Unity-ресурсов<br/>Выполнена"]
+    doc_tasks_12_2_3_md["12.2.3 · Индекс ресурсов и обратные ссылки<br/>Можно начинать"]
     doc_tasks_12_2_4_md["12.2.4 · Проверка досье и путеводитель по романам<br/>Выполнена"]
     doc_tasks_12_2_5_md["12.2.5 · Оформление справочника в стиле Pathfinder<br/>Выполнена"]
     doc_tasks_12_2_6_md["12.2.6 · Прогресс романов по сохранению<br/>Выполнена"]
@@ -350,7 +350,7 @@ flowchart TD
     doc_tasks_13_1_1_md["13.1.1 · Каталог проверяемых рецептов моддинга<br/>Выполнена"]
     doc_tasks_13_1_2_md["13.1.2 · Рецепты для классов, UI, ресурсов и сохранений<br/>Выполнена"]
     doc_tasks_13_1_3_md["13.1.3 · Реестр идентификаторов проекта<br/>Выполнена"]
-    doc_tasks_13_1_4_md["13.1.4 · Связи исходников мода с игровыми объектами<br/>Можно начинать"]
+    doc_tasks_13_1_4_md["13.1.4 · Связи исходников мода с игровыми объектами<br/>Выполнена"]
     doc_tasks_13_2_1_md["13.2.1 · Статическая проверка мода и блюпринтов<br/>Выполнена"]
     doc_tasks_13_2_2_md["13.2.2 · Карта пересечений Harmony и патчей Owlcat<br/>Можно начинать"]
     doc_tasks_13_2_3_md["13.2.3 · Диагностика исключений по логам<br/>Выполнена"]
@@ -389,8 +389,8 @@ flowchart TD
     style doc_tasks_09_1_3_md stroke-dasharray: 5 5
     doc_tasks_14_1_1_md["14.1.1 · Снимок объектов активной области<br/>Выполнена"]
     doc_tasks_14_1_2_md["14.1.2 · Состояние спутника и группы<br/>Выполнена"]
-    doc_tasks_14_1_3_md["14.1.3 · Различия дампа и загруженного блюпринта<br/>Можно начинать"]
-    doc_tasks_14_2_1_md["14.2.1 · Снимки и сравнение через CLI и MCP<br/>Можно начинать"]
+    doc_tasks_14_1_3_md["14.1.3 · Различия дампа и загруженного блюпринта<br/>Выполнена"]
+    doc_tasks_14_2_1_md["14.2.1 · Снимки и сравнение через CLI и MCP<br/>Выполнена"]
     doc_tasks_14_1_1_md --> doc_tasks_08_3_1_md
     doc_tasks_14_1_2_md --> doc_tasks_14_1_1_md
     doc_tasks_14_1_3_md --> doc_tasks_09_1_3_md
@@ -425,13 +425,13 @@ flowchart TD
 flowchart TD
     doc_tasks_06_1_3_md["06.1.3 · Связь префаба с предметом<br/>Выполнена"]
     style doc_tasks_06_1_3_md stroke-dasharray: 5 5
-    doc_tasks_12_2_3_md["12.2.3 · Индекс ресурсов и обратные ссылки<br/>Ждёт зависимостей"]
+    doc_tasks_12_2_3_md["12.2.3 · Индекс ресурсов и обратные ссылки<br/>Можно начинать"]
     style doc_tasks_12_2_3_md stroke-dasharray: 5 5
     doc_tasks_14_1_1_md["14.1.1 · Снимок объектов активной области<br/>Выполнена"]
     style doc_tasks_14_1_1_md stroke-dasharray: 5 5
     doc_tasks_15_2_1_md["15.2.1 · Камера и повторяемые снимки<br/>Выполнена"]
     style doc_tasks_15_2_1_md stroke-dasharray: 5 5
-    doc_tasks_16_1_1_md["16.1.1 · Проверка модели и материалов SingingBlade<br/>Можно начинать"]
+    doc_tasks_16_1_1_md["16.1.1 · Проверка модели и материалов SingingBlade<br/>Выполнена"]
     doc_tasks_16_1_2_md["16.1.2 · Иерархия префаба и точек крепления<br/>Ждёт зависимостей"]
     doc_tasks_16_2_1_md["16.2.1 · Меч в руках и в движении<br/>Ждёт зависимостей"]
     doc_tasks_16_2_2_md["16.2.2 · Сравнение визуальных сборок<br/>Ждёт зависимостей"]
@@ -487,7 +487,7 @@ flowchart TD
     style doc_tasks_12_2_1_md stroke-dasharray: 5 5
     doc_tasks_13_1_3_md["13.1.3 · Реестр идентификаторов проекта<br/>Выполнена"]
     style doc_tasks_13_1_3_md stroke-dasharray: 5 5
-    doc_tasks_13_1_4_md["13.1.4 · Связи исходников мода с игровыми объектами<br/>Можно начинать"]
+    doc_tasks_13_1_4_md["13.1.4 · Связи исходников мода с игровыми объектами<br/>Выполнена"]
     style doc_tasks_13_1_4_md stroke-dasharray: 5 5
     doc_tasks_14_1_2_md["14.1.2 · Состояние спутника и группы<br/>Выполнена"]
     style doc_tasks_14_1_2_md stroke-dasharray: 5 5
@@ -559,7 +559,7 @@ flowchart TD
     style doc_tasks_13_3_1_md stroke-dasharray: 5 5
     doc_tasks_13_3_3_md["13.3.3 · Единый прогон проверки модификации<br/>Выполнена"]
     style doc_tasks_13_3_3_md stroke-dasharray: 5 5
-    doc_tasks_14_2_1_md["14.2.1 · Снимки и сравнение через CLI и MCP<br/>Можно начинать"]
+    doc_tasks_14_2_1_md["14.2.1 · Снимки и сравнение через CLI и MCP<br/>Выполнена"]
     style doc_tasks_14_2_1_md stroke-dasharray: 5 5
     doc_tasks_15_1_1_md["15.1.1 · Режимы управления и защита от повторов<br/>Выполнена"]
     style doc_tasks_15_1_1_md stroke-dasharray: 5 5
@@ -569,8 +569,8 @@ flowchart TD
     style doc_tasks_19_1_1_md stroke-dasharray: 5 5
     doc_tasks_19_2_3_md["19.2.3 · Роман, доверие и конфликт отношений<br/>Ждёт зависимостей"]
     style doc_tasks_19_2_3_md stroke-dasharray: 5 5
-    doc_tasks_20_1_1_md["20.1.1 · Каталог сюжетных контрольных точек<br/>Можно начинать"]
-    doc_tasks_20_1_2_md["20.1.2 · Лабораторная подготовка состояния<br/>Ждёт зависимостей"]
+    doc_tasks_20_1_1_md["20.1.1 · Каталог сюжетных контрольных точек<br/>Выполнена"]
+    doc_tasks_20_1_2_md["20.1.2 · Лабораторная подготовка состояния<br/>Можно начинать"]
     doc_tasks_20_2_1_md["20.2.1 · Проверка достижимости веток<br/>Ждёт зависимостей"]
     doc_tasks_20_2_2_md["20.2.2 · Симуляция решений и покрытие маршрутов<br/>Ждёт зависимостей"]
     doc_tasks_20_3_1_md["20.3.1 · Прогон маршрутов в WotR через MCP<br/>Ждёт зависимостей"]
@@ -629,7 +629,7 @@ flowchart TD
     doc_tasks_20_3_1_md["20.3.1 · Прогон маршрутов в WotR через MCP<br/>Ждёт зависимостей"]
     style doc_tasks_20_3_1_md stroke-dasharray: 5 5
     doc_tasks_22_1_1_md["22.1.1 · Эталон сохранения предыдущей версии<br/>Выполнена"]
-    doc_tasks_22_1_2_md["22.1.2 · Переход между версиями и миграции<br/>Можно начинать"]
+    doc_tasks_22_1_2_md["22.1.2 · Переход между версиями и миграции<br/>Выполнена"]
     doc_tasks_22_2_1_md["22.2.1 · Регрессия истории при выпуске мода<br/>Ждёт зависимостей"]
     doc_tasks_22_1_1_md --> doc_tasks_13_1_3_md
     doc_tasks_22_1_1_md --> doc_tasks_18_2_1_md
@@ -637,4 +637,143 @@ flowchart TD
     doc_tasks_22_1_2_md --> doc_tasks_22_1_1_md
     doc_tasks_22_2_1_md --> doc_tasks_20_3_1_md
     doc_tasks_22_2_1_md --> doc_tasks_22_1_2_md
+```
+
+## [23. Лаборатория классов и геймдизайна](../stages/23-classes.md)
+
+```mermaid
+flowchart TD
+    doc_tasks_09_3_1_md["09.3.1 · Сверка браузера и агента на двух играх<br/>Выполнена"]
+    style doc_tasks_09_3_1_md stroke-dasharray: 5 5
+    doc_tasks_10_3_1_md["10.3.1 · Повторяемый боевой тест мода через MCP<br/>Ждёт зависимостей"]
+    style doc_tasks_10_3_1_md stroke-dasharray: 5 5
+    doc_tasks_11_1_3_md["11.1.3 · Индекс сигнатур игрового API<br/>Выполнена"]
+    style doc_tasks_11_1_3_md stroke-dasharray: 5 5
+    doc_tasks_11_2_1_md["11.2.1 · Единый поиск по локальным источникам<br/>Выполнена"]
+    style doc_tasks_11_2_1_md stroke-dasharray: 5 5
+    doc_tasks_11_2_2_md["11.2.2 · Поиск через действующий MCP Toolkit<br/>Выполнена"]
+    style doc_tasks_11_2_2_md stroke-dasharray: 5 5
+    doc_tasks_11_3_1_md["11.3.1 · Обновление индексов после смены версии<br/>Выполнена"]
+    style doc_tasks_11_3_1_md stroke-dasharray: 5 5
+    doc_tasks_12_1_1_md["12.1.1 · Способности, заклинания и эффекты<br/>Можно начинать"]
+    style doc_tasks_12_1_1_md stroke-dasharray: 5 5
+    doc_tasks_12_1_2_md["12.1.2 · Прогрессии персонажей и требования<br/>Можно начинать"]
+    style doc_tasks_12_1_2_md stroke-dasharray: 5 5
+    doc_tasks_12_1_3_md["12.1.3 · Предметы, оружие и зачарования<br/>Можно начинать"]
+    style doc_tasks_12_1_3_md stroke-dasharray: 5 5
+    doc_tasks_12_3_1_md["12.3.1 · Сопоставление Kingmaker и WotR<br/>Можно начинать"]
+    style doc_tasks_12_3_1_md stroke-dasharray: 5 5
+    doc_tasks_13_1_2_md["13.1.2 · Рецепты для классов, UI, ресурсов и сохранений<br/>Выполнена"]
+    style doc_tasks_13_1_2_md stroke-dasharray: 5 5
+    doc_tasks_13_2_2_md["13.2.2 · Карта пересечений Harmony и патчей Owlcat<br/>Можно начинать"]
+    style doc_tasks_13_2_2_md stroke-dasharray: 5 5
+    doc_tasks_14_1_2_md["14.1.2 · Состояние спутника и группы<br/>Выполнена"]
+    style doc_tasks_14_1_2_md stroke-dasharray: 5 5
+    doc_tasks_14_1_3_md["14.1.3 · Различия дампа и загруженного блюпринта<br/>Выполнена"]
+    style doc_tasks_14_1_3_md stroke-dasharray: 5 5
+    doc_tasks_23_1_1_md["23.1.1 · Реестр игровых классов и границы охвата<br/>Можно начинать"]
+    doc_tasks_23_1_2_md["23.1.2 · Источники и достоверность выводов о классе<br/>Ждёт зависимостей"]
+    doc_tasks_23_1_3_md["23.1.3 · Паспорт классовой книги заклинаний<br/>Ждёт зависимостей"]
+    doc_tasks_23_1_4_md["23.1.4 · Структурное досье класса<br/>Ждёт зависимостей"]
+    doc_tasks_23_1_5_md["23.1.5 · Проверка полноты досье обеих игр<br/>Ждёт зависимостей"]
+    doc_tasks_23_2_1_md["23.2.1 · Словарь механик и обратный поиск по классам<br/>Ждёт зависимостей"]
+    doc_tasks_23_2_2_md["23.2.2 · Путь от классовой особенности до события движка<br/>Ждёт зависимостей"]
+    doc_tasks_23_2_3_md["23.2.3 · Жизненный цикл состояния механики<br/>Ждёт зависимостей"]
+    doc_tasks_23_2_4_md["23.2.4 · Пригодность механик для нового класса<br/>Ждёт зависимостей"]
+    doc_tasks_23_2_5_md["23.2.5 · Эволюция одной механики между играми<br/>Ждёт зависимостей"]
+    doc_tasks_23_3_1_md["23.3.1 · Экономика действий и режимы боя<br/>Ждёт зависимостей"]
+    doc_tasks_23_3_2_md["23.3.2 · Запас и восстановление классовых ресурсов<br/>Ждёт зависимостей"]
+    doc_tasks_23_3_3_md["23.3.3 · Боевой цикл, роли и нагрузка на игрока<br/>Ждёт зависимостей"]
+    doc_tasks_23_3_4_md["23.3.4 · Цена замен архетипа<br/>Ждёт зависимостей"]
+    doc_tasks_23_3_5_md["23.3.5 · Идентичность класса и сходство концепций<br/>Ждёт зависимостей"]
+    doc_tasks_23_4_1_md["23.4.1 · Пошаговая сборка персонажа до 20 уровня<br/>Ждёт зависимостей"]
+    doc_tasks_23_4_2_md["23.4.2 · Эталонные сборки и условия сравнения<br/>Ждёт зависимостей"]
+    doc_tasks_23_4_3_md["23.4.3 · Кривые силы и уровни резкого усиления<br/>Ждёт зависимостей"]
+    doc_tasks_23_4_4_md["23.4.4 · Мультиклассирование и опасные сочетания<br/>Ждёт зависимостей"]
+    doc_tasks_23_4_5_md["23.4.5 · Мифические синергии WotR<br/>Ждёт зависимостей"]
+    doc_tasks_23_5_1_md["23.5.1 · Контекст класса через MCP по запросу<br/>Ждёт зависимостей"]
+    doc_tasks_23_5_2_md["23.5.2 · Сравнение и объяснение механик через MCP<br/>Ждёт зависимостей"]
+    doc_tasks_23_5_3_md["23.5.3 · Интерактивная шкала развития класса<br/>Ждёт зависимостей"]
+    doc_tasks_23_5_4_md["23.5.4 · Сравнение архетипов и граф механики в браузере<br/>Ждёт зависимостей"]
+    doc_tasks_23_5_5_md["23.5.5 · Выгрузка досье в Markdown<br/>Ждёт зависимостей"]
+    doc_tasks_23_6_1_md["23.6.1 · Подготовка тестового героя по рецепту<br/>Ждёт зависимостей"]
+    doc_tasks_23_6_2_md["23.6.2 · Повышение уровня и проверка выдач в игре<br/>Ждёт зависимостей"]
+    doc_tasks_23_6_3_md["23.6.3 · Серия классовых испытаний через MCP<br/>Ждёт зависимостей"]
+    doc_tasks_23_6_4_md["23.6.4 · Сверка прогнозов с наблюдениями<br/>Ждёт зависимостей"]
+    doc_tasks_23_6_5_md["23.6.5 · Проверка спорных синергий и влияния модов<br/>Ждёт зависимостей"]
+    doc_tasks_23_7_1_md["23.7.1 · Описание замысла нового класса<br/>Ждёт зависимостей"]
+    doc_tasks_23_7_2_md["23.7.2 · Выбор между классом и архетипом<br/>Ждёт зависимостей"]
+    doc_tasks_23_7_3_md["23.7.3 · Черновая прогрессия новой концепции<br/>Ждёт зависимостей"]
+    doc_tasks_23_7_4_md["23.7.4 · Разбор баланса проекта и альтернатив<br/>Ждёт зависимостей"]
+    doc_tasks_23_7_5_md["23.7.5 · Техническое задание и сквозная приёмка лаборатории<br/>Ждёт зависимостей"]
+    doc_tasks_23_1_1_md --> doc_tasks_11_2_1_md
+    doc_tasks_23_1_2_md --> doc_tasks_23_1_1_md
+    doc_tasks_23_1_3_md --> doc_tasks_12_1_2_md
+    doc_tasks_23_1_3_md --> doc_tasks_23_1_2_md
+    doc_tasks_23_1_4_md --> doc_tasks_12_1_1_md
+    doc_tasks_23_1_4_md --> doc_tasks_23_1_3_md
+    doc_tasks_23_1_5_md --> doc_tasks_11_3_1_md
+    doc_tasks_23_1_5_md --> doc_tasks_23_1_4_md
+    doc_tasks_23_2_1_md --> doc_tasks_12_1_1_md
+    doc_tasks_23_2_1_md --> doc_tasks_12_1_2_md
+    doc_tasks_23_2_1_md --> doc_tasks_23_1_2_md
+    doc_tasks_23_2_2_md --> doc_tasks_11_1_3_md
+    doc_tasks_23_2_2_md --> doc_tasks_23_2_1_md
+    doc_tasks_23_2_3_md --> doc_tasks_23_2_2_md
+    doc_tasks_23_2_4_md --> doc_tasks_13_1_2_md
+    doc_tasks_23_2_4_md --> doc_tasks_23_2_2_md
+    doc_tasks_23_2_5_md --> doc_tasks_12_3_1_md
+    doc_tasks_23_2_5_md --> doc_tasks_23_2_2_md
+    doc_tasks_23_3_1_md --> doc_tasks_23_1_4_md
+    doc_tasks_23_3_1_md --> doc_tasks_23_2_1_md
+    doc_tasks_23_3_2_md --> doc_tasks_23_1_4_md
+    doc_tasks_23_3_2_md --> doc_tasks_23_2_3_md
+    doc_tasks_23_3_3_md --> doc_tasks_23_3_1_md
+    doc_tasks_23_3_3_md --> doc_tasks_23_3_2_md
+    doc_tasks_23_3_4_md --> doc_tasks_23_3_3_md
+    doc_tasks_23_3_5_md --> doc_tasks_23_3_4_md
+    doc_tasks_23_4_1_md --> doc_tasks_23_1_4_md
+    doc_tasks_23_4_2_md --> doc_tasks_12_1_3_md
+    doc_tasks_23_4_2_md --> doc_tasks_23_4_1_md
+    doc_tasks_23_4_3_md --> doc_tasks_23_3_3_md
+    doc_tasks_23_4_3_md --> doc_tasks_23_4_2_md
+    doc_tasks_23_4_4_md --> doc_tasks_23_2_3_md
+    doc_tasks_23_4_4_md --> doc_tasks_23_4_3_md
+    doc_tasks_23_4_5_md --> doc_tasks_23_4_3_md
+    doc_tasks_23_5_1_md --> doc_tasks_11_2_2_md
+    doc_tasks_23_5_1_md --> doc_tasks_23_1_4_md
+    doc_tasks_23_5_2_md --> doc_tasks_23_2_4_md
+    doc_tasks_23_5_2_md --> doc_tasks_23_3_5_md
+    doc_tasks_23_5_2_md --> doc_tasks_23_4_3_md
+    doc_tasks_23_5_2_md --> doc_tasks_23_5_1_md
+    doc_tasks_23_5_3_md --> doc_tasks_09_3_1_md
+    doc_tasks_23_5_3_md --> doc_tasks_23_1_4_md
+    doc_tasks_23_5_4_md --> doc_tasks_23_2_2_md
+    doc_tasks_23_5_4_md --> doc_tasks_23_3_4_md
+    doc_tasks_23_5_4_md --> doc_tasks_23_5_3_md
+    doc_tasks_23_5_5_md --> doc_tasks_23_1_5_md
+    doc_tasks_23_5_5_md --> doc_tasks_23_3_5_md
+    doc_tasks_23_6_1_md --> doc_tasks_14_1_2_md
+    doc_tasks_23_6_1_md --> doc_tasks_23_4_2_md
+    doc_tasks_23_6_2_md --> doc_tasks_23_6_1_md
+    doc_tasks_23_6_3_md --> doc_tasks_10_3_1_md
+    doc_tasks_23_6_3_md --> doc_tasks_23_3_3_md
+    doc_tasks_23_6_3_md --> doc_tasks_23_6_1_md
+    doc_tasks_23_6_4_md --> doc_tasks_14_1_3_md
+    doc_tasks_23_6_4_md --> doc_tasks_23_4_3_md
+    doc_tasks_23_6_4_md --> doc_tasks_23_6_2_md
+    doc_tasks_23_6_4_md --> doc_tasks_23_6_3_md
+    doc_tasks_23_6_5_md --> doc_tasks_13_2_2_md
+    doc_tasks_23_6_5_md --> doc_tasks_23_4_4_md
+    doc_tasks_23_6_5_md --> doc_tasks_23_4_5_md
+    doc_tasks_23_6_5_md --> doc_tasks_23_6_4_md
+    doc_tasks_23_7_1_md --> doc_tasks_23_3_5_md
+    doc_tasks_23_7_2_md --> doc_tasks_23_5_2_md
+    doc_tasks_23_7_2_md --> doc_tasks_23_7_1_md
+    doc_tasks_23_7_3_md --> doc_tasks_23_4_1_md
+    doc_tasks_23_7_3_md --> doc_tasks_23_7_2_md
+    doc_tasks_23_7_4_md --> doc_tasks_23_4_4_md
+    doc_tasks_23_7_4_md --> doc_tasks_23_7_3_md
+    doc_tasks_23_7_5_md --> doc_tasks_23_6_4_md
+    doc_tasks_23_7_5_md --> doc_tasks_23_7_4_md
 ```

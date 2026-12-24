@@ -131,3 +131,18 @@ $member.equipment | Format-Table slot, occupied, guid
 У area_units.items и party_state.roster поле `originalGuid` соответствует UnitEntityData.OriginalBlueprint. Поле `guid` остаётся текущим Blueprint. При PretendUnit они могут различаться. Отсутствующий originalGuid в старом отчёте означает неизвестное значение. Для определения членства нужны роль и идентификатор экземпляра.
 
 Параметр `-RecruitmentSnapshot` у SaveCycle требует `-ReadOnly`. Он допускает одиночного героя и пустой резерв, сверяет состав и портреты по сохранению, затем читает все страницы area_units. В отличие от теста -AreaUnits здесь не нужны два одинаковых NPC. Файлы party-state.json и area-state.json фиксируют последовательные кадры одной сессии, а не один атомарный снимок. При переходе в другую область или неполном ответе остановите сравнение. [Пример найма и команды](TEST_COMPANION.md).
+
+## Снимок загруженного блюпринта WotR
+
+Команда `blueprint_state` доступна в изолированном сеансе WotR (`menu_ready` или `area_ready`). Аргумент — нормализованный 32-символьный шестнадцатеричный GUID; некорректный аргумент отклоняется с `blocked/invalid_blueprint_request`, неизолированный сеанс — с `blocked/isolation_required`. [BlueprintProbe](../src/Bridge/BlueprintProbe.cs) в главном потоке читает запись `BlueprintsCache.m_LoadedBlueprints` (`inPack`, `wasLoaded`), вызывает `ResourcesLibrary.TryGetBlueprint`, собирает проверяемые доказательства происхождения (`pack_offset`, `in_memory_cache_entry`, `omm_blueprint`, `omm_patch`, нестандартные сборки типа/компонентов/элементов) и сериализует объект безопасным сериализатором, совместимым с `.jbp`.
+
+```powershell
+$snap = ./checks/Bridge.ps1 blueprint_state -Arg '5f5ae4248e3d2bb479007ac219a8e3c2'
+$snap | Set-Content artifacts/blueprint-diff/sample.snapshot.json -Encoding utf8
+py -3.13 -B src/Metadata/blueprint_diff.py artifacts/blueprint-diff/sample.snapshot.json --expected-game-version 2.7.0x
+```
+
+- [blueprint_diff.py](../src/Metadata/blueprint_diff.py) сопоставляет поля (`--fields` для выборки), компоненты и ссылки `!bp_` с локальным дампом через индекс формата 2 ([BLUEPRINTS.md](BLUEPRINTS.md)). При конфликте (несовпадение версии, неполный снимок, неоднозначный GUID или устаревший индекс при `--verify-index`) вывод останавливается с `status=conflict` и кодом выхода `2`.
+- Встроенная нормализация учитывает только подтверждённые отличия сборки `blueprints-pack.bbp`: служебные поля редактора (`m_OwnerString`, `m_OwnerPropertyPath`, `m_JsonPath`, `Shared.assetguid`, `PrototypeLink` компонентов, `m_Overrides`, `ResourceAssetIds`) и разворот `LocalizedString.Shared.stringkey` в `m_Key`. Список нормализованных путей сохраняется в `normalizedEditorFields`.
+- Атрибуция строится только по доказательствам среды выполнения (`omm_blueprint`, `omm_patch`, сборка модового типа/компонента/элемента). Изменения ванильных полей без доказательств получают `attribution=unknown`; поля `loadedUmmMods` и `loadedOmmMods` выводятся отдельно в `sessionContext` и не используются для предположений.
+- Офлайн-проверка: `py -3.13 -B checks/BlueprintDiffTests.py`. Живая приёмка на изолированной копии: `./checks/BlueprintDiffLive.ps1 -SaveId $saveId -TokenAttempt $attempt` (контроль `Citrine`, временный OMM-патч `Bloodstone`, новый объект `PathfinderToken`, неатрибутированные правки `Bless`/`WeaponFocus`, отсутствующий GUID и отказ по конфликту версии).
