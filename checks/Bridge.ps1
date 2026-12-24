@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('start','status','dismiss','cancel','stop','restore','ordinary','load','save','inspect','grant','inventory','filter','capture','dialog_open','dialog_state','dialog_select','dialog_close','asset_probe','area_units','party_state','control','quest_complete','auto_check')] [string]$Action,
+    [Parameter(Mandatory)][ValidateSet('start','status','dismiss','cancel','stop','restore','ordinary','load','save','inspect','grant','inventory','filter','capture','dialog_open','dialog_state','dialog_select','dialog_close','asset_probe','area_units','party_state','blueprint_state','control','quest_complete','auto_check')] [string]$Action,
     [ValidateSet('WotR','Kingmaker')][string]$Adapter='WotR',
     [int]$TimeoutMs=6000,
     [string]$SaveId,
@@ -31,6 +31,14 @@ if ($km) {
     $appId=1184370
     $work=Join-Path $repo 'artifacts/bridge'
     $bin=Join-Path $repo 'src/Bridge/bin/Release/net48'
+}
+if ($env:PFKIT_BASELINE_BRIDGE) {
+    $baseline=(Resolve-Path -LiteralPath $env:PFKIT_BASELINE_BRIDGE).Path
+    $manifest=Get-Content (Join-Path $baseline 'manifest.json') -Raw | ConvertFrom-Json -AsHashtable
+    foreach ($name in 'Info.json','PathfinderBridge.dll') {
+        if ((Get-FileHash (Join-Path $baseline "bridge/$name")).Hash -ne $manifest["files"]["bridge/$name"]) {throw 'Baseline bridge hash mismatch'}
+    }
+    $bin=Join-Path $baseline 'bridge'
 }
 $state=Join-Path $work 'run.json'
 $client=Join-Path $repo 'src/Client/bin/Release/net8.0-windows/Client.dll'

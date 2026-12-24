@@ -122,8 +122,8 @@ static int SelfTest()
         using (var d = JsonDocument.Parse(listReply))
         {
             var tools = d.RootElement.GetProperty("result").GetProperty("tools");
-            if (tools.GetArrayLength() != 28)
-                throw new Exception($"Expected 28 tools, got {tools.GetArrayLength()}");
+            if (tools.GetArrayLength() != 29)
+                throw new Exception($"Expected 29 tools, got {tools.GetArrayLength()}");
         }
 
         // 2. Reject unknown arguments, unknown scenarios, invalid IDs, and path traversal
@@ -156,6 +156,9 @@ static int SelfTest()
         AssertErr(eng, "pfkit_wait", """{"runId":"0123456789abcdef0123456789abcdef","timeoutSeconds":60}""", "invalid_arguments");
         AssertErr(eng, "pfkit_cancel", """{"runId":"0123456789abcdef0123456789abcdef"}""", "not_found");
         AssertErr(eng, "pfkit_report", """{"runId":"0123456789abcdef0123456789abcdef"}""", "not_found");
+        AssertErr(eng, "pfkit_snapshot", """{"action":"capture","session":"../escape"}""", "path_violation");
+        AssertErr(eng, "pfkit_snapshot", """{"action":"get","session":"0123456789abcdef0123456789abcdef","snapshotId":"0123456789abcdef0123456789abcdef"}""", "not_found");
+        AssertErr(eng, "pfkit_snapshot", """{"action":"capture","session":"0123456789abcdef0123456789abcdef","includeParty":false,"includeArea":false}""", "invalid_arguments");
 
         // 3. CLI and MCP return identical payload structure
         string callReply = srv.HandleLine("""{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"pfkit_list","arguments":{}}}""")!;
@@ -166,7 +169,37 @@ static int SelfTest()
         if (mcpStruct != cliStruct)
             throw new Exception("CLI and MCP list payloads diverged");
 
-        Console.WriteLine("PASS mcp handshake, schemas, validation, path guards, cli parity");
+        // 4. pfkit_snapshot get & compare: CLI/MCP parity, recruitment diff, staleness, partial flag
+        string sess = "11111111111111111111111111111111";
+        string snapA = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        string snapB = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        string snapDir = Path.Combine(tempRoot, "artifacts", "bridge", sess, "snapshots");
+        Directory.CreateDirectory(snapDir);
+        File.WriteAllText(Path.Combine(snapDir, snapA + ".json"), """
+            {"snapshotId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","protocolVersion":1,"adapter":"WotR","gameVersion":"2.7.0x","session":"11111111111111111111111111111111","area":"bad465e5404604346bdf71ef50b3299a","gameId":"g1","partyFrame":100,"areaFrame":101,"capturedAtUtc":"2026-12-23T00:00:00Z","partial":false,"issues":[],"party":{"heroId":"h1","count":1,"portraits":["h1"],"roster":[{"role":"hero","name":"Hero","guid":"10000000000000000000000000000001","originalGuid":"10000000000000000000000000000001","instance":"h1","handSet":0,"equipment":[{"slot":"PrimaryHand0","occupied":true,"guid":"20000000000000000000000000000002"}]}],"issues":[]},"areaUnits":{"bridgeSnapshot":"s1","total":2,"skipped":0,"items":[{"guid":"10000000000000000000000000000001","originalGuid":"10000000000000000000000000000001","instance":"h1","x":10,"y":0,"z":10,"orientation":0,"active":true,"playerFaction":true},{"guid":"9d0e8767d8ae4536b0667a9cb71644bc","originalGuid":"9d0e8767d8ae4536b0667a9cb71644bc","instance":"npc1","x":12,"y":0,"z":10,"orientation":90,"active":true,"playerFaction":false}]}}
+            """);
+        File.WriteAllText(Path.Combine(snapDir, snapB + ".json"), """
+            {"snapshotId":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","protocolVersion":1,"adapter":"WotR","gameVersion":"2.7.0x","session":"11111111111111111111111111111111","area":"bad465e5404604346bdf71ef50b3299a","gameId":"g1","partyFrame":200,"areaFrame":201,"capturedAtUtc":"2026-12-23T00:01:00Z","partial":true,"issues":["party:portraits_unavailable"],"party":{"heroId":"h1","count":2,"portraits":null,"roster":[{"role":"hero","name":"Hero","guid":"10000000000000000000000000000001","originalGuid":"10000000000000000000000000000001","instance":"h1","handSet":1,"equipment":[{"slot":"PrimaryHand0","occupied":false,"guid":null}]},{"role":"party","name":"Sentry","guid":"4000eeeec53b4122aa8e8b893e3ca048","originalGuid":"4000eeeec53b4122aa8e8b893e3ca048","instance":"c1","handSet":0,"equipment":[]}],"issues":["portraits_unavailable"]},"areaUnits":{"bridgeSnapshot":"s2","total":3,"skipped":0,"items":[{"guid":"10000000000000000000000000000001","originalGuid":"10000000000000000000000000000001","instance":"h1","x":11,"y":0,"z":10,"orientation":45,"active":true,"playerFaction":true},{"guid":"9d0e8767d8ae4536b0667a9cb71644bc","originalGuid":"9d0e8767d8ae4536b0667a9cb71644bc","instance":"npc1","x":12,"y":0,"z":10,"orientation":90,"active":false,"playerFaction":false},{"guid":"4000eeeec53b4122aa8e8b893e3ca048","originalGuid":"4000eeeec53b4122aa8e8b893e3ca048","instance":"c1","x":12,"y":0,"z":10,"orientation":90,"active":true,"playerFaction":true}]}}
+            """);
+        string cmpArgs = $$"""{"action":"compare","session":"{{sess}}","before":"{{snapA}}","after":"{{snapB}}"}""";
+        string mcpCmpReply = srv.HandleLine($$$"""{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"pfkit_snapshot","arguments":{{{cmpArgs}}}}}""")!;
+        using var mcpCmpDoc = JsonDocument.Parse(mcpCmpReply);
+        var mcpCmpRaw = mcpCmpDoc.RootElement.GetProperty("result").GetProperty("structuredContent").GetRawText();
+        using var cmpArgsDoc = JsonDocument.Parse(cmpArgs);
+        var cliCmpRaw = JsonSerializer.Serialize(eng.Invoke("pfkit_snapshot", cmpArgsDoc.RootElement), ToolkitEngine.JsonOptions);
+        if (mcpCmpRaw != cliCmpRaw)
+            throw new Exception("CLI and MCP pfkit_snapshot compare payloads diverged");
+        using var cmpDataDoc = JsonDocument.Parse(cliCmpRaw);
+        var cmpData = cmpDataDoc.RootElement.GetProperty("data");
+        if (!cmpData.GetProperty("partial").GetBoolean() ||
+            !cmpData.GetProperty("before").GetProperty("live").GetProperty("stale").GetBoolean() ||
+            cmpData.GetProperty("partyDiff").GetProperty("joined").GetArrayLength() != 1 ||
+            cmpData.GetProperty("partyDiff").GetProperty("equipmentChanged").GetArrayLength() != 1 ||
+            cmpData.GetProperty("unitsDiff").GetProperty("spawnedTotal").GetInt32() != 1 ||
+            cmpData.GetProperty("unitsDiff").GetProperty("changedTotal").GetInt32() != 2)
+            throw new Exception("Unexpected pfkit_snapshot compare diff: " + cliCmpRaw);
+
+        Console.WriteLine("PASS mcp handshake, schemas, validation, path guards, cli parity, snapshot compare");
         return 0;
     }
     finally

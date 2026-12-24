@@ -12,7 +12,7 @@ public sealed class Wire
     public string hash { get; set; }
     public string build { get; set; }
     public const string Wotr = "WotR", Km = "Kingmaker";
-    public static readonly string[] WotrCommands = {"status","dismiss","load","save","inspect","grant","inventory","filter","capture","dialog_open","dialog_state","dialog_select","dialog_close","asset_probe","area_units","party_state","control"};
+    public static readonly string[] WotrCommands = {"status","dismiss","load","save","inspect","grant","inventory","filter","capture","dialog_open","dialog_state","dialog_select","dialog_close","asset_probe","area_units","party_state","blueprint_state","control"};
     public static readonly string[] KmCommands = {"status","dismiss","load","inspect","quest_complete","auto_check","save"};
     public string adapter { get; set; }
     public string[] capabilities { get; set; }
@@ -28,6 +28,7 @@ public sealed class Wire
     public PartyMember[] roster { get; set; }
     public string[] portraits { get; set; }
     public string[] partyIssues { get; set; }
+    public BlueprintSnapshot blueprint { get; set; }
     public string area { get; set; }
     public string heroId { get; set; }
     public string hero { get; set; }
@@ -129,4 +130,47 @@ public sealed class AreaUnit
     public float orientation { get; set; }
     public bool active { get; set; }
     public bool playerFaction { get; set; }
+}
+
+public sealed class BlueprintSnapshot
+{
+    public string guid { get; set; }
+    public bool found { get; set; }
+    public string name { get; set; }
+    public string type { get; set; }
+    public string typeFullName { get; set; }
+    public string typeId { get; set; }
+    public string assembly { get; set; }
+    public bool? inPack { get; set; }
+    public bool? wasLoaded { get; set; }
+    public string provenance { get; set; }
+    public BlueprintEvidence[] evidence { get; set; }
+    public BlueprintComponentInfo[] components { get; set; }
+    public string[] loadedUmmMods { get; set; }
+    public string[] loadedOmmMods { get; set; }
+    public string dataJson { get; set; }
+    public string[] issues { get; set; }
+}
+
+public sealed class BlueprintEvidence
+{
+    public string kind { get; set; }
+    public string modId { get; set; }
+    public string modVersion { get; set; }
+    public string assembly { get; set; }
+    public string typeName { get; set; }
+    public string detail { get; set; }
+}
+
+public sealed class BlueprintComponentInfo
+{
+    public int index { get; set; }
+    public string name { get; set; }
+    public string type { get; set; }
+    public string typeFullName { get; set; }
+    public string typeId { get; set; }
+    public bool disabled { get; set; }
+    public string assembly { get; set; }
+    public string modId { get; set; }
+    public string modVersion { get; set; }
 }

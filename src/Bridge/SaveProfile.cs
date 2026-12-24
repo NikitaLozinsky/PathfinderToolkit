@@ -200,6 +200,7 @@ internal static partial class SaveProfile
         if (r.command=="control") { Control.Handle(r,arg,expected); return true; }
         if (r.command=="area_units") { AreaProbe.Read(r, arg); return true; }
         if (r.command=="party_state") { PartyProbe.Read(r); return true; }
+        if (r.command=="blueprint_state") return true;
         TokenProbe.Observe(r, root);
         if (r.state=="blocked") return true;
         StoryProbe.Observe(r, arg);
