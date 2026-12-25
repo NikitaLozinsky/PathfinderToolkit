@@ -102,6 +102,7 @@ public sealed class ToolkitEngine
             {
                 _ when GameControl.Supports(toolName) => GameControl.Invoke(_repoRoot, toolName, obj),
                 "pfkit_snapshot" => SceneSnapshot.Invoke(_repoRoot, obj),
+                "pfkit_story" => Story(obj, token),
                 "pfkit_search" => Search(obj, token),
                 "pfkit_blueprints" => Blueprints(obj, token),
                 "pfkit_status" => HandleStatus(obj),
@@ -198,9 +199,194 @@ public sealed class ToolkitEngine
         return RunMetadata(command, token);
     }
 
+    private object Story(JsonElement args, CancellationToken token)
+    {
+        string game = GetRequiredString(args, "game");
+        string action = GetRequiredString(args, "action");
+        if (game is not ("KM" or "WOTR") ||
+            action is not ("catalog" or "search" or "dialog" or "quest" or "impact" or "reactivity" or "hooks" or "check_conflicts"))
+            throw new ToolkitErrorException("invalid_arguments", "Invalid Story Atlas game or action.");
+
+        string? revision = GetOptionalString(args, "revision");
+        string? cursor = GetOptionalString(args, "cursor");
+        string? saveId = GetOptionalString(args, "saveId");
+        if (saveId is not null)
+        {
+            if (saveId.Contains("..") || saveId.Contains('/') || saveId.Contains('\\') || saveId.Contains(':'))
+                throw new ToolkitErrorException("path_violation", "Unsafe saveId path.");
+            if (!Regex.IsMatch(saveId, @"\A[A-Fa-f0-9]{64}\z"))
+                throw new ToolkitErrorException("invalid_arguments", "saveId must be a 64-char hex SHA-256.");
+            string savesDir = game == "WOTR"
+                ? PathGuard.ResolveInside(_repoRoot, "artifacts", "saves")
+                : PathGuard.ResolveInside(_repoRoot, "artifacts", "kingmaker", "saves");
+            PathGuard.ResolveInside(savesDir, $"{saveId}.zks");
+        }
+        if ((revision != null && !Regex.IsMatch(revision, @"\A[0-9a-f]{64}\z")) ||
+            (cursor != null && !Regex.IsMatch(cursor, @"\A[0-9a-f]{24}:[1-9][0-9]{0,8}\z")))
+            throw new ToolkitErrorException("invalid_arguments", "Invalid revision or cursor format.");
+
+        static void CheckClean(string? v, int maxLen)
+        {
+            if (v is null) return;
+            if (string.IsNullOrWhiteSpace(v) || v.Length > maxLen || v.Any(char.IsControl))
+                throw new ToolkitErrorException("invalid_arguments", "Invalid Story Atlas string argument.");
+        }
+
+        List<string> command = ["src/Metadata/story_atlas.py", game, action];
+        if (action == "catalog")
+        {
+            RejectUnknownProperties(args, "game", "action", "act", "kind", "category", "query", "limit", "cursor", "revision");
+            string? act = GetOptionalString(args, "act");
+            string? kind = GetOptionalString(args, "kind");
+            string? category = GetOptionalString(args, "category");
+            string? q = GetOptionalString(args, "query");
+            int limit = GetOptionalInt(args, "limit", 30, 1, 100);
+            CheckClean(act, 24); CheckClean(kind, 64); CheckClean(category, 24); CheckClean(q, 256);
+            if (kind is not null && kind is not ("dialog" or "book" or "quest" or "etude" or "flag" or "all"))
+                throw new ToolkitErrorException("invalid_arguments", "Invalid catalog kind.");
+            command.AddRange(["--limit", limit.ToString()]);
+            if (act != null) command.AddRange(["--act", act]);
+            if (kind != null) command.AddRange(["--kind", kind]);
+            if (category != null) command.AddRange(["--reactivity", category]);
+            if (q != null) command.AddRange(["--query", q]);
+        }
+        else if (action == "search")
+        {
+            RejectUnknownProperties(args, "game", "action", "query", "kind", "act", "lang", "limit", "cursor", "revision");
+            string q = GetRequiredString(args, "query");
+            string? kind = GetOptionalString(args, "kind");
+            string? act = GetOptionalString(args, "act");
+            string? lang = GetOptionalString(args, "lang");
+            int limit = GetOptionalInt(args, "limit", 20, 1, 100);
+            CheckClean(q, 256); CheckClean(kind, 64); CheckClean(act, 24);
+            if (lang is not null && lang is not ("ru" or "en" or "both"))
+                throw new ToolkitErrorException("invalid_arguments", "Invalid lang.");
+            command.AddRange(["--limit", limit.ToString()]);
+            if (kind != null) command.AddRange(["--kind", kind]);
+            if (act != null) command.AddRange(["--act", act]);
+            if (lang != null) command.AddRange(["--lang", lang]);
+            if (revision != null) command.AddRange(["--revision", revision]);
+            if (cursor != null) command.AddRange(["--cursor", cursor]);
+            command.AddRange(["--", q]);
+            return RunMetadata(command, token);
+        }
+        else if (action == "dialog")
+        {
+            RejectUnknownProperties(args, "game", "action", "guid", "rootNode", "depth", "detail", "lang", "saveId", "limit", "cursor", "revision");
+            string target = GetRequiredString(args, "guid");
+            string? rootNode = GetOptionalString(args, "rootNode");
+            int depth = GetOptionalInt(args, "depth", 8, 1, 25);
+            string detail = GetOptionalString(args, "detail") ?? "standard";
+            string lang = GetOptionalString(args, "lang") ?? "both";
+            int limit = GetOptionalInt(args, "limit", 40, 1, 100);
+            CheckClean(target, 128); CheckClean(rootNode, 128);
+            if (detail is not ("skeleton" or "standard" or "full") || lang is not ("ru" or "en" or "both"))
+                throw new ToolkitErrorException("invalid_arguments", "Invalid dialog detail or lang.");
+            command.AddRange(["--depth", depth.ToString(), "--detail", detail, "--lang", lang, "--limit", limit.ToString()]);
+            if (rootNode != null) command.AddRange(["--root-node", rootNode]);
+            if (saveId != null) command.AddRange(["--save-id", saveId]);
+            if (revision != null) command.AddRange(["--revision", revision]);
+            if (cursor != null) command.AddRange(["--cursor", cursor]);
+            command.AddRange(["--", target]);
+            return RunMetadata(command, token);
+        }
+        else if (action == "quest")
+        {
+            RejectUnknownProperties(args, "game", "action", "guid", "detail", "lang", "saveId", "limit", "cursor", "revision");
+            string target = GetRequiredString(args, "guid");
+            string detail = GetOptionalString(args, "detail") ?? "standard";
+            string lang = GetOptionalString(args, "lang") ?? "both";
+            int limit = GetOptionalInt(args, "limit", 30, 1, 100);
+            CheckClean(target, 128);
+            if (detail is not ("skeleton" or "standard" or "full") || lang is not ("ru" or "en" or "both"))
+                throw new ToolkitErrorException("invalid_arguments", "Invalid quest detail or lang.");
+            command.AddRange(["--detail", detail, "--lang", lang, "--limit", limit.ToString()]);
+            if (saveId != null) command.AddRange(["--save-id", saveId]);
+            if (revision != null) command.AddRange(["--revision", revision]);
+            if (cursor != null) command.AddRange(["--cursor", cursor]);
+            command.AddRange(["--", target]);
+            return RunMetadata(command, token);
+        }
+        else if (action == "check_conflicts")
+        {
+            RejectUnknownProperties(args, "game", "action", "guids", "saveId");
+            if (!args.TryGetProperty("guids", out var guidsEl) || guidsEl.ValueKind != JsonValueKind.Array)
+                throw new ToolkitErrorException("invalid_arguments", "check_conflicts requires guids array (1..32).");
+            var terms = new List<string>();
+            foreach (var item in guidsEl.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.String)
+                    throw new ToolkitErrorException("invalid_arguments", "Each item in guids must be a string.");
+                string s = item.GetString()!;
+                CheckClean(s, 128);
+                terms.Add(s);
+            }
+            if (terms.Count is < 1 or > 32)
+                throw new ToolkitErrorException("invalid_arguments", "guids must have 1 to 32 items.");
+            List<string> ccCmd = ["src/Metadata/story_atlas.py", game, "check-conflicts"];
+            if (saveId != null) ccCmd.AddRange(["--save-id", saveId]);
+            ccCmd.Add("--");
+            ccCmd.AddRange(terms);
+            return RunMetadata(ccCmd, token);
+        }
+        else if (action == "impact")
+        {
+            RejectUnknownProperties(args, "game", "action", "guid", "includeChildren", "limit", "cursor", "revision");
+            string target = GetRequiredString(args, "guid");
+            bool includeChildren = GetOptionalBool(args, "includeChildren", true);
+            int limit = GetOptionalInt(args, "limit", 30, 1, 100);
+            CheckClean(target, 128);
+            command.AddRange(["--limit", limit.ToString()]);
+            if (!includeChildren) command.Add("--no-children");
+            if (revision != null) command.AddRange(["--revision", revision]);
+            if (cursor != null) command.AddRange(["--cursor", cursor]);
+            command.AddRange(["--", target]);
+            return RunMetadata(command, token);
+        }
+        else if (action == "reactivity")
+        {
+            RejectUnknownProperties(args, "game", "action", "category", "subtype", "act", "dialog", "limit", "cursor", "revision");
+            string? category = GetOptionalString(args, "category");
+            string? subtype = GetOptionalString(args, "subtype");
+            string? act = GetOptionalString(args, "act");
+            string? dialog = GetOptionalString(args, "dialog");
+            int limit = GetOptionalInt(args, "limit", 30, 1, 100);
+            CheckClean(category, 24); CheckClean(subtype, 64); CheckClean(act, 24); CheckClean(dialog, 128);
+            command.AddRange(["--limit", limit.ToString()]);
+            if (category != null) command.AddRange(["--category", category]);
+            if (subtype != null) command.AddRange(["--subtype", subtype]);
+            if (act != null) command.AddRange(["--act", act]);
+            if (dialog != null) command.AddRange(["--dialog", dialog]);
+        }
+        else if (action == "hooks")
+        {
+            RejectUnknownProperties(args, "game", "action", "dialog", "node", "kind", "risk", "act", "limit", "cursor", "revision");
+            string? dialog = GetOptionalString(args, "dialog");
+            string? node = GetOptionalString(args, "node");
+            string? kind = GetOptionalString(args, "kind");
+            string? risk = GetOptionalString(args, "risk");
+            string? act = GetOptionalString(args, "act");
+            int limit = GetOptionalInt(args, "limit", 30, 1, 100);
+            CheckClean(dialog, 128); CheckClean(node, 128); CheckClean(kind, 64); CheckClean(act, 24);
+            if (risk is not null && risk is not ("low" or "medium" or "high"))
+                throw new ToolkitErrorException("invalid_arguments", "Invalid risk level.");
+            command.AddRange(["--limit", limit.ToString()]);
+            if (dialog != null) command.AddRange(["--dialog", dialog]);
+            if (node != null) command.AddRange(["--node", node]);
+            if (kind != null) command.AddRange(["--kind", kind]);
+            if (risk != null) command.AddRange(["--risk", risk]);
+            if (act != null) command.AddRange(["--act", act]);
+        }
+
+        if (revision != null) command.AddRange(["--revision", revision]);
+        if (cursor != null) command.AddRange(["--cursor", cursor]);
+        return RunMetadata(command, token);
+    }
+
     private object RunMetadata(List<string> command, CancellationToken token)
     {
         bool project = command[0] == "src/Metadata/project_links.py";
+        bool story = command[0] == "src/Metadata/story_atlas.py";
         bool blueprints = project || command[0] == "src/Metadata/blueprints.py";
         var start = new ProcessStartInfo("py.exe")
         {
@@ -227,6 +413,17 @@ public sealed class ToolkitEngine
             deadline.Token.ThrowIfCancellationRequested();
             if (project && worker.ExitCode != 0)
                 throw new ToolkitErrorException("project_unavailable", "Check the source directory, Info.json and registry.");
+            if (story && worker.ExitCode != 0)
+                throw worker.ExitCode switch
+                {
+                    2 => new ToolkitErrorException("not_found", "Story target or save not found."),
+                    4 => new ToolkitErrorException("stale_revision", "Refresh the Story Atlas revision."),
+                    5 => new ToolkitErrorException("invalid_cursor", "Restart pagination for this Story Atlas query."),
+                    6 => new ToolkitErrorException("path_violation", "Unsafe or outside-artifacts save path."),
+                    7 => new ToolkitErrorException("invalid_save", string.IsNullOrWhiteSpace(errors.Result) ? "Invalid or incompatible .zks save." : errors.Result.Trim()),
+                    1 => new ToolkitErrorException("invalid_arguments", string.IsNullOrWhiteSpace(errors.Result) ? "Invalid Story Atlas arguments." : errors.Result.Trim()),
+                    _ => new ToolkitErrorException("index_unavailable", "Check Python 3.13 and the Story Atlas snapshot.")
+                };
             if (blueprints && worker.ExitCode != 0)
                 throw worker.ExitCode switch
                 {
@@ -234,6 +431,8 @@ public sealed class ToolkitEngine
                     5 => new ToolkitErrorException("invalid_cursor", "Restart pagination for this query."),
                     _ => new ToolkitErrorException("index_unavailable", "Check Python 3.13 and the blueprint snapshot.")
                 };
+            if (story && output.Result.Length > 65536)
+                throw new ToolkitErrorException("result_too_large", "Response exceeded 64 KB. Reduce limit, depth, or use detail='skeleton'.");
             if (blueprints && output.Result.Length > 65536)
                 throw new ToolkitErrorException("result_too_large", "Request a smaller page.");
             if (worker.ExitCode == 0)
@@ -244,6 +443,8 @@ public sealed class ToolkitEngine
             throw new ToolkitErrorException(token.IsCancellationRequested ? "cancelled" : "timeout", "Search interrupted.");
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or JsonException) { }
+        if (story)
+            throw new ToolkitErrorException("index_unavailable", "Check Python 3.13 and the Story Atlas snapshot.");
         if (blueprints)
             throw new ToolkitErrorException("index_unavailable", "Check Python 3.13 and the blueprint snapshot.");
         throw new ToolkitErrorException("search_unavailable", "Check Python 3.13 and the discovery index.");

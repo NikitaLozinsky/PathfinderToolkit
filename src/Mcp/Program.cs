@@ -122,8 +122,8 @@ static int SelfTest()
         using (var d = JsonDocument.Parse(listReply))
         {
             var tools = d.RootElement.GetProperty("result").GetProperty("tools");
-            if (tools.GetArrayLength() != 33)
-                throw new Exception($"Expected 33 tools, got {tools.GetArrayLength()}");
+            if (tools.GetArrayLength() != 34)
+                throw new Exception($"Expected 34 tools, got {tools.GetArrayLength()}");
         }
 
         // 2. Reject unknown arguments, unknown scenarios, invalid IDs, and path traversal
@@ -158,6 +158,13 @@ static int SelfTest()
         AssertErr(eng, "pfkit_report", """{"runId":"0123456789abcdef0123456789abcdef"}""", "not_found");
         AssertErr(eng, "pfkit_snapshot", """{"action":"capture","session":"../escape"}""", "path_violation");
         AssertErr(eng, "pfkit_snapshot", """{"action":"get","session":"0123456789abcdef0123456789abcdef","snapshotId":"0123456789abcdef0123456789abcdef"}""", "not_found");
+        AssertErr(eng, "pfkit_story", """{"game":"BAD","action":"catalog"}""", "invalid_arguments");
+        AssertErr(eng, "pfkit_story", """{"game":"WOTR","action":"dialog","guid":"MeetCamelia","unknown":1}""", "invalid_arguments");
+        AssertErr(eng, "pfkit_story", """{"game":"WOTR","action":"catalog","revision":"bad"}""", "invalid_arguments");
+        AssertErr(eng, "pfkit_story", """{"game":"WOTR","action":"catalog","cursor":"bad"}""", "invalid_arguments");
+        AssertErr(eng, "pfkit_story", """{"game":"WOTR","action":"dialog","guid":"MeetCamelia","detail":"bad"}""", "invalid_arguments");
+        AssertErr(eng, "pfkit_story", """{"game":"WOTR","action":"dialog","guid":"MeetCamelia","saveId":"../escape"}""", "path_violation");
+        AssertErr(eng, "pfkit_story", """{"game":"WOTR","action":"check_conflicts","guids":[]}""", "invalid_arguments");
         AssertErr(eng, "pfkit_snapshot", """{"action":"capture","session":"0123456789abcdef0123456789abcdef","includeParty":false,"includeArea":false}""", "invalid_arguments");
         AssertErr(eng, "ability_toggle", """{"session":"0123456789abcdef0123456789abcdef","area":"0123456789abcdef0123456789abcdef","actionId":"0123456789abcdef0123456789abcdef","instance":"h1","abilityGuid":"not-a-guid","desiredState":"on"}""", "invalid_arguments");
         AssertErr(eng, "ability_toggle", """{"session":"0123456789abcdef0123456789abcdef","area":"0123456789abcdef0123456789abcdef","actionId":"0123456789abcdef0123456789abcdef","instance":"h1","abilityGuid":"4252c9d9a25549146b8683c5ea45e14e","desiredState":"maybe"}""", "invalid_arguments");
