@@ -1,0 +1,539 @@
+{
+  "schemaVersion": 1,
+  "description": "Synthetic anonymized fixtures for Story Atlas (25.1.1-25.4.1) covering WotR and Kingmaker dialog graphs, AST conditions, Conditional actions, reactivity, hooks, entry points, and edge cases.",
+  "games": {
+    "WOTR": {
+      "localization": {
+        "loc-w-dlg-title": { "ru": "Тестовая встреча у ворот", "en": "Test Gate Encounter" },
+        "loc-w-cue-1": { "ru": "Стражник преграждает путь.", "en": "The guard blocks the gate." },
+        "loc-w-ans-1": { "ru": "[Мифик: Эон] Закон выше твоих приказов.", "en": "[Mythic: Aeon] The law stands above your orders." },
+        "loc-w-ans-2": { "ru": "[Внимание] Осмотреть печать на пропуске.", "en": "[Perception] Inspect the seal on the pass." },
+        "loc-w-cue-seq": { "ru": "Спутник тихо усмехается.", "en": "Your companion chuckles softly." },
+        "loc-w-book-1": { "ru": "Книжный эпизод: переправа.", "en": "Book event: the crossing." },
+        "loc-w-quest": { "ru": "Пропуск в крепость", "en": "Pass to the Fortress" }
+      },
+      "files": [
+        {
+          "path": "blueprints/World/Dialogs/c1/TestGate/TestGate_Dialog.jbp",
+          "content": {
+            "AssetId": "11111111111111111111111111111101",
+            "Data": {
+              "$type": "c8ff73feae580b142a9f43e0c61d8f32, BlueprintDialog",
+              "Type": "Common",
+              "TurnPlayer": true,
+              "TurnFirstSpeaker": true,
+              "Conditions": {
+                "Operation": "And",
+                "Conditions": [
+                  {
+                    "$type": "ea981728db8a5f84888ecba390671a05, EtudeStatus",
+                    "Not": true,
+                    "m_Etude": "!bp_11111111111111111111111111111112",
+                    "Playing": true
+                  }
+                ]
+              },
+              "FirstCue": {
+                "Strategy": "First",
+                "Cues": ["!bp_11111111111111111111111111111102"]
+              },
+              "StartActions": { "Actions": [] },
+              "FinishActions": { "Actions": [] }
+            }
+          }
+        },
+        {
+          "path": "blueprints/World/Dialogs/c1/TestGate/Cue_0001.jbp",
+          "content": {
+            "AssetId": "11111111111111111111111111111102",
+            "Data": {
+              "$type": "8eee9d45ddcfa614d99610c1892993e3, BlueprintCue",
+              "ParentAsset": "11111111111111111111111111111101",
+              "ShowOnce": false,
+              "ShowOnceCurrentDialog": false,
+              "Text": { "m_Key": "loc-w-cue-1", "Shared": null },
+              "Speaker": { "m_Blueprint": "!bp_11111111111111111111111111111115", "NoSpeaker": false },
+              "Conditions": { "Operation": "And", "Conditions": [] },
+              "OnShow": {
+                "Actions": [
+                  {
+                    "$type": "db6095c1906d85748b0a8506de7c9dd7, GainExp",
+                    "Encounter": "QuestNormal",
+                    "CR": 2
+                  }
+                ]
+              },
+              "OnStop": { "Actions": [] },
+              "Answers": ["!bp_11111111111111111111111111111103"],
+              "Continue": { "Strategy": "First", "Cues": [] }
+            }
+          }
+        },
+        {
+          "path": "blueprints/World/Dialogs/c1/TestGate/AnswersList_0001.jbp",
+          "content": {
+            "AssetId": "11111111111111111111111111111103",
+            "Data": {
+              "$type": "52ca6275d0a87bf428811a8c24d89de4, BlueprintAnswersList",
+              "ParentAsset": "11111111111111111111111111111102",
+              "ShowOnce": false,
+              "Conditions": { "Operation": "And", "Conditions": [] },
+              "Answers": [
+                "!bp_11111111111111111111111111111104",
+                "!bp_11111111111111111111111111111105"
+              ]
+            }
+          }
+        },
+        {
+          "path": "blueprints/World/Dialogs/c1/TestGate/Answer_0001_Aeon.jbp",
+          "content": {
+            "AssetId": "11111111111111111111111111111104",
+            "Data": {
+              "$type": "df78945bb9f434e40b897758499cb714, BlueprintAnswer",
+              "ParentAsset": "11111111111111111111111111111103",
+              "ShowOnce": true,
+              "ShowOnceCurrentDialog": false,
+              "RequireValidCue": false,
+              "AddToHistory": true,
+              "MythicRequirement": "Aeon",
+              "AlignmentRequirement": "None",
+              "AlignmentShift": { "Direction": "LawfulNeutral", "Value": 2 },
+              "Text": { "m_Key": "loc-w-ans-1", "Shared": null },
+              "ShowConditions": {
+                "Operation": "And",
+                "Conditions": [
+                  {
+                    "$type": "ea981728db8a5f84888ecba390671a05, EtudeStatus",
+                    "Not": false,
+                    "m_Etude": "!bp_11111111111111111111111111111111",
+                    "Playing": true
+                  },
+                  {
+                    "$type": "1d392c8d9feed78408fbcb18f9468fb9, OrAndLogic",
+                    "Not": false,
+                    "ConditionsChecker": {
+                      "Operation": "Or",
+                      "Conditions": [
+                        {
+                          "$type": "fcc336266b98019488d20a506120e4cc, FlagUnlocked",
+                          "Not": false,
+                          "m_ConditionFlag": "!bp_11111111111111111111111111111113",
+                          "SpecifiedValues": [1]
+                        },
+                        {
+                          "$type": "49ab5e967cc13354493c3f9395e55611, QuestStatus",
+                          "Not": true,
+                          "m_Quest": "!bp_11111111111111111111111111111114",
+                          "State": "Completed"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "SelectConditions": { "Operation": "And", "Conditions": [] },
+              "OnSelect": {
+                "Actions": [
+                  {
+                    "$type": "52d8973f2e470e14c97b74209680491a, Conditional",
+                    "ConditionsChecker": {
+                      "Operation": "And",
+                      "Conditions": [
+                        {
+                          "$type": "fcc336266b98019488d20a506120e4cc, FlagUnlocked",
+                          "Not": false,
+                          "m_ConditionFlag": "!bp_11111111111111111111111111111113",
+                          "SpecifiedValues": []
+                        }
+                      ]
+                    },
+                    "IfTrue": {
+                      "Actions": [
+                        {
+                          "$type": "6ab8dd2cc3ba43e8b76882f981bf2b99, StartEtude",
+                          "Etude": "!bp_11111111111111111111111111111112",
+                          "Evaluate": false
+                        }
+                      ]
+                    },
+                    "IfFalse": {
+                      "Actions": [
+                        {
+                          "$type": "f4ef63ec9a4741d4bae871a91255f89a, IncrementFlagValue",
+                          "m_Flag": "!bp_11111111111111111111111111111113",
+                          "Value": { "Value": 1 },
+                          "UnlockIfNot": true
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "NextCue": {
+                "Strategy": "First",
+                "Cues": ["!bp_11111111111111111111111111111107"]
+              }
+            }
+          }
+        },
+        {
+          "path": "blueprints/World/Dialogs/c1/TestGate/Answer_0002_Check.jbp",
+          "content": {
+            "AssetId": "11111111111111111111111111111105",
+            "Data": {
+              "$type": "df78945bb9f434e40b897758499cb714, BlueprintAnswer",
+              "ParentAsset": "11111111111111111111111111111103",
+              "ShowOnce": true,
+              "ShowOnceCurrentDialog": true,
+              "Text": { "m_Key": "loc-w-ans-2", "Shared": null },
+              "ShowConditions": { "Operation": "And", "Conditions": [] },
+              "SelectConditions": { "Operation": "And", "Conditions": [] },
+              "OnSelect": { "Actions": [] },
+              "NextCue": {
+                "Strategy": "First",
+                "Cues": ["!bp_11111111111111111111111111111106"]
+              }
+            }
+          }
+        },
+        {
+          "path": "blueprints/World/Dialogs/c1/TestGate/Check_0001.jbp",
+          "content": {
+            "AssetId": "11111111111111111111111111111106",
+            "Data": {
+              "$type": "ab803aaa7a173f84e9172870c15e7493, BlueprintCheck",
+              "ParentAsset": "11111111111111111111111111111105",
+              "Type": "SkillPerception",
+              "DC": 18,
+              "Hidden": false,
+              "DCModifiers": [
+                {
+                  "Mod": -3,
+                  "Conditions": {
+                    "Operation": "And",
+                    "Conditions": [
+                      {
+                        "$type": "43f75bd73450e1f4aa1f6163f51956e3, PcRace",
+                        "Not": false,
+                        "Race": "Elf"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "m_Success": "!bp_11111111111111111111111111111107",
+              "m_Fail": "!bp_11111111111111111111111111111102"
+            }
+          }
+        },
+        {
+          "path": "blueprints/World/Dialogs/c1/TestGate/CueSequence_0001.jbp",
+          "content": {
+            "AssetId": "11111111111111111111111111111107",
+            "Data": {
+              "$type": "eea0d7fdafd8fe047a81a3208e5ed9ab, BlueprintCueSequence",
+              "ParentAsset": "11111111111111111111111111111101",
+              "Conditions": { "Operation": "And", "Conditions": [] },
+              "Cues": ["!bp_11111111111111111111111111111108"],
+              "m_Exit": "!bp_11111111111111111111111111111109"
+            }
+          }
+        },
+        {
+          "path": "blueprints/World/Dialogs/c1/TestGate/Cue_0002_Seq.jbp",
+          "content": {
+            "AssetId": "11111111111111111111111111111108",
+            "Data": {
+              "$type": "8eee9d45ddcfa614d99610c1892993e3, BlueprintCue",
+              "ParentAsset": "11111111111111111111111111111107",
+              "Text": { "m_Key": "loc-w-cue-seq", "Shared": null },
+              "Conditions": { "Operation": "And", "Conditions": [] },
+              "OnShow": { "Actions": [] },
+              "OnStop": { "Actions": [] },
+              "Answers": [],
+              "Continue": { "Strategy": "First", "Cues": [] }
+            }
+          }
+        },
+        {
+          "path": "blueprints/World/Dialogs/c1/TestGate/SequenceExit_0001.jbp",
+          "content": {
+            "AssetId": "11111111111111111111111111111109",
+            "Data": {
+              "$type": "6091ddca960a4d1459ac23e9f7c22d10, BlueprintSequenceExit",
+              "ParentAsset": "11111111111111111111111111111107",
+              "Answers": ["!bp_11111111111111111111111111111103"],
+              "Continue": { "Strategy": "First", "Cues": [] }
+            }
+          }
+        },
+        {
+          "path": "blueprints/World/Dialogs/c1/TestGate/BookPage_0001.jbp",
+          "content": {
+            "AssetId": "11111111111111111111111111111110",
+            "Data": {
+              "$type": "b6d078a4ae218fe4a82f3fb5707b7e1f, BlueprintBookPage",
+              "ParentAsset": "11111111111111111111111111111101",
+              "Title": { "m_Key": "loc-w-book-1", "Shared": null },
+              "Conditions": { "Operation": "And", "Conditions": [] },
+              "Cues": ["!bp_11111111111111111111111111111102"],
+              "Answers": ["!bp_11111111111111111111111111111105"],
+              "OnShow": { "Actions": [] }
+            }
+          }
+        },
+        {
+          "path": "blueprints/World/Etudes/Common/TestAeonEtude.jbp",
+          "content": {
+            "AssetId": "11111111111111111111111111111111",
+            "Data": {
+              "$type": "de1b6b4bab9b223478a7bc8835459d78, BlueprintEtude",
+              "m_Parent": null,
+              "m_ConflictingGroups": ["!bp_11111111111111111111111111111119"],
+              "m_LinkedAreaPart": "!bp_11111111111111111111111111111118",
+              "ActivationCondition": {
+                "Operation": "And",
+                "Conditions": [
+                  {
+                    "$type": "7c4aa6b9b05348849a6f45529723c84a, UnitClass",
+                    "Not": false,
+                    "m_Class": "!bp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "MinLevel": 1
+                  }
+                ]
+              },
+              "Components": []
+            }
+          }
+        },
+        {
+          "path": "blueprints/World/Etudes/Common/TestClosedGateEtude.jbp",
+          "content": {
+            "AssetId": "11111111111111111111111111111112",
+            "Data": {
+              "$type": "de1b6b4bab9b223478a7bc8835459d78, BlueprintEtude",
+              "m_Parent": "!bp_11111111111111111111111111111111",
+              "m_ConflictingGroups": ["!bp_11111111111111111111111111111119"],
+              "ActivationCondition": { "Operation": "And", "Conditions": [] },
+              "Components": []
+            }
+          }
+        },
+        {
+          "path": "blueprints/World/Encounters/TestGate/GateFlag.jbp",
+          "content": {
+            "AssetId": "11111111111111111111111111111113",
+            "Data": {
+              "$type": "06e9a18b1f15bcf41b3a0ce1a2a0dfdd, BlueprintUnlockableFlag"
+            }
+          }
+        },
+        {
+          "path": "blueprints/World/Quests/c1/TestGateQuest.jbp",
+          "content": {
+            "AssetId": "11111111111111111111111111111114",
+            "Data": {
+              "$type": "ed0e5bb5d0d049c4aa18e0d8c6533638, BlueprintQuest",
+              "Title": { "m_Key": "", "Shared": { "stringkey": "loc-w-quest" } },
+              "m_Group": "Chapter01",
+              "m_Type": "Normal",
+              "m_LastChapter": 1,
+              "m_Objectives": []
+            }
+          }
+        },
+        {
+          "path": "blueprints/World/Cutscenes/c1/TestGate/CommandStartDialog.jbp",
+          "content": {
+            "AssetId": "11111111111111111111111111111116",
+            "Data": {
+              "$type": "dd8667f2c38e5804fba853885780b39a, CommandStartDialog",
+              "m_Dialog": "!bp_11111111111111111111111111111101"
+            }
+          }
+        },
+        {
+          "path": "blueprints/World/Dialogs/c1/TestGate/Cue_Deleted.jbp",
+          "content": {
+            "AssetId": "11111111111111111111111111111117",
+            "Meta": { "ShadowDeleted": true },
+            "Data": {
+              "$type": "8eee9d45ddcfa614d99610c1892993e3, BlueprintCue",
+              "Conditions": { "Operation": "And", "Conditions": [] }
+            }
+          }
+        },
+        {
+          "path": "blueprints/World/Dialogs/c1/TestGate/Damaged.jbp",
+          "rawText": "{ \"AssetId\": \"broken_json\""
+        }
+      ],
+      "expected": {
+        "partial": true,
+        "damagedCount": 1,
+        "deletedCount": 1,
+        "entryPoints": [
+          {
+            "dialogGuid": "11111111111111111111111111111101",
+            "sourceGuid": "11111111111111111111111111111116",
+            "entryKind": "command_start_dialog"
+          }
+        ],
+        "unknownConditionOwners": ["11111111111111111111111111111111", "11111111111111111111111111111106"],
+        "conflictingEtudePair": [
+          "11111111111111111111111111111111",
+          "11111111111111111111111111111112"
+        ]
+      }
+    },
+    "KM": {
+      "localization": {
+        "loc-k-cue-1": { "ru": "Купец приветствует барона.", "en": "The merchant greets the baron." },
+        "loc-k-ans-1": { "ru": "[Законопослушный злой] Заплати налог вдвойне.", "en": "[Lawful Evil] Pay double the tax." }
+      },
+      "files": [
+        {
+          "path": "Kingmaker.DialogSystem.Blueprints.BlueprintDialog/TestPost_Dialog.22222222222222222222222222222201.json",
+          "content": {
+            "$type": "Kingmaker.DialogSystem.Blueprints.BlueprintDialog, Assembly-CSharp",
+            "m_AssetGuid": "22222222222222222222222222222201",
+            "name": "TestPost_Dialog",
+            "FirstCue": {
+              "$type": "Kingmaker.DialogSystem.CueSelection, Assembly-CSharp",
+              "Cues": ["Blueprint:22222222222222222222222222222202:Cue_0001"]
+            },
+            "Conditions": {
+              "$type": "Kingmaker.ElementsSystem.ConditionsChecker, Assembly-CSharp",
+              "Conditions": []
+            }
+          }
+        },
+        {
+          "path": "Kingmaker.DialogSystem.Blueprints.BlueprintCue/Cue_0001.22222222222222222222222222222202.json",
+          "content": {
+            "$type": "Kingmaker.DialogSystem.Blueprints.BlueprintCue, Assembly-CSharp",
+            "m_AssetGuid": "22222222222222222222222222222202",
+            "name": "Cue_0001",
+            "ParentAsset": "Blueprint:22222222222222222222222222222201:TestPost_Dialog",
+            "Text": "LocalizedString:loc-k-cue-1:The merchant greets the baron.",
+            "Conditions": { "Conditions": [] },
+            "Answers": ["Blueprint:22222222222222222222222222222203:Answer_0001"]
+          }
+        },
+        {
+          "path": "Kingmaker.DialogSystem.Blueprints.BlueprintAnswer/Answer_0001.22222222222222222222222222222203.json",
+          "content": {
+            "$type": "Kingmaker.DialogSystem.Blueprints.BlueprintAnswer, Assembly-CSharp",
+            "m_AssetGuid": "22222222222222222222222222222203",
+            "name": "Answer_0001",
+            "ParentAsset": "Blueprint:22222222222222222222222222222202:Cue_0001",
+            "Text": "LocalizedString:loc-k-ans-1:[Lawful Evil] Pay double the tax.",
+            "AlignmentRequirement": "LawfulEvil",
+            "AlignmentShift": { "Direction": "LawfulEvil", "Value": 1 },
+            "ShowConditions": { "Conditions": [] },
+            "OnSelect": {
+              "Actions": [
+                {
+                  "$type": "Kingmaker.Designers.EventConditionActionSystem.Actions.Conditional, Assembly-CSharp",
+                  "ConditionsChecker": {
+                    "Conditions": [
+                      {
+                        "$type": "Kingmaker.Designers.EventConditionActionSystem.Conditions.FlagUnlocked, Assembly-CSharp",
+                        "ConditionFlag": "Blueprint:22222222222222222222222222222205:TaxFlag",
+                        "SpecifiedValues": [1]
+                      }
+                    ]
+                  },
+                  "IfTrue": {
+                    "Actions": [
+                      {
+                        "$type": "Kingmaker.Designers.EventConditionActionSystem.Actions.ItemGive, Assembly-CSharp",
+                        "Item": "Blueprint:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:GoldCoin",
+                        "Quantity": 100
+                      }
+                    ]
+                  },
+                  "IfFalse": {
+                    "Actions": [
+                      {
+                        "$type": "Kingmaker.Designers.EventConditionActionSystem.Actions.UnlockFlag, Assembly-CSharp",
+                        "flag": "Blueprint:22222222222222222222222222222205:TaxFlag",
+                        "flagValue": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "NextCue": {
+              "Cues": ["Blueprint:22222222222222222222222222222204:Check_0001"]
+            }
+          }
+        },
+        {
+          "path": "Kingmaker.DialogSystem.Blueprints.BlueprintCheck/Check_0001.22222222222222222222222222222204.json",
+          "content": {
+            "$type": "Kingmaker.DialogSystem.Blueprints.BlueprintCheck, Assembly-CSharp",
+            "m_AssetGuid": "22222222222222222222222222222204",
+            "name": "Check_0001",
+            "Type": "CheckDiplomacy",
+            "DC": 25,
+            "Success": "Blueprint:22222222222222222222222222222202:Cue_0001",
+            "Fail": "Blueprint:22222222222222222222222222222202:Cue_0001"
+          }
+        },
+        {
+          "path": "Kingmaker.Blueprints.BlueprintUnlockableFlag/TaxFlag.22222222222222222222222222222205.json",
+          "content": {
+            "$type": "Kingmaker.Blueprints.BlueprintUnlockableFlag, Assembly-CSharp",
+            "m_AssetGuid": "22222222222222222222222222222205",
+            "name": "TaxFlag"
+          }
+        },
+        {
+          "path": "Kingmaker.Blueprints.BlueprintUnit/MerchantUnit.22222222222222222222222222222206.json",
+          "content": {
+            "$type": "Kingmaker.Blueprints.BlueprintUnit, Assembly-CSharp",
+            "m_AssetGuid": "22222222222222222222222222222206",
+            "name": "MerchantUnit",
+            "Components": [
+              {
+                "$type": "Kingmaker.UnitLogic.Interaction.DialogOnClick, Assembly-CSharp",
+                "Dialog": "Blueprint:22222222222222222222222222222201:TestPost_Dialog"
+              }
+            ]
+          }
+        },
+        {
+          "path": "Kingmaker.Blueprints.BlueprintUnlockableFlag/DupFlagA.22222222222222222222222222222207.json",
+          "content": {
+            "$type": "Kingmaker.Blueprints.BlueprintUnlockableFlag, Assembly-CSharp",
+            "m_AssetGuid": "22222222222222222222222222222207",
+            "name": "DupFlagA"
+          }
+        },
+        {
+          "path": "Kingmaker.Blueprints.BlueprintUnlockableFlag/DupFlagB.22222222222222222222222222222207.json",
+          "content": {
+            "$type": "Kingmaker.Blueprints.BlueprintUnlockableFlag, Assembly-CSharp",
+            "m_AssetGuid": "22222222222222222222222222222207",
+            "name": "DupFlagB"
+          }
+        }
+      ],
+      "expected": {
+        "ambiguousGuids": ["22222222222222222222222222222207"],
+        "defaultedStrategy": "First",
+        "defaultedOperation": "And",
+        "entryPoints": [
+          {
+            "dialogGuid": "22222222222222222222222222222201",
+            "sourceGuid": "22222222222222222222222222222206",
+            "entryKind": "dialog_on_click"
+          }
+        ]
+      }
+    }
+  }
+}
