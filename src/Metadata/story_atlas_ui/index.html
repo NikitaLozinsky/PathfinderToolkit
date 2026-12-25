@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru" data-theme="dark" data-accent="green">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Сюжетный Атлас · Pathfinder Toolkit</title>
+  <link rel="stylesheet" href="assets/app.css">
+  <script defer src="assets/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="brandHome" class="brand" type="button" title="На стартовый обзор">
+        <svg class="brand-mark" width="28" height="28" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <polygon points="18,2 32,10 32,26 18,34 4,26 4,10"/>
+          <circle cx="18" cy="18" r="4"/>
+          <path d="M18 2v12M18 22v12M4 10l10.5 6M21.5 20L32 26M32 10l-10.5 6M14.5 20L4 26"/>
+        </svg>
+        <span class="brand-text">
+          <strong>Сюжетный Атлас</strong>
+          <small>Pathfinder Toolkit</small>
+        </span>
+      </button>
+
+      <div class="game-switch" role="group" aria-label="Выбор игры">
+        <button id="gameWOTR" type="button" data-game="WOTR" aria-pressed="true">
+          <span class="dot" id="dotWOTR"></span>Wrath of the Righteous
+        </button>
+        <button id="gameKM" type="button" data-game="KM" aria-pressed="false">
+          <span class="dot" id="dotKM"></span>Kingmaker
+        </button>
+      </div>
+    </div>
+
+    <form id="searchForm" class="search-bar" role="search">
+      <input id="searchInput" type="search" maxlength="256" autocomplete="off"
+             placeholder="Поиск квеста, реплики, флага или GUID  (/)"
+             aria-label="Поиск по Атласу">
+      <select id="searchKind" aria-label="Фильтр типа узла">
+        <option value="">Все типы</option>
+        <option value="Quest">Квесты</option>
+        <option value="QuestObjective">Цели квестов</option>
+        <option value="Dialog">Диалоги</option>
+        <option value="Cue">Реплики (Cue)</option>
+        <option value="Answer">Ответы (Answer)</option>
+        <option value="BookPage">Книжные страницы</option>
+        <option value="Check">Проверки навыков</option>
+        <option value="Etude">Этюды</option>
+        <option value="UnlockableFlag">Флаги</option>
+      </select>
+      <button class="btn-primary" type="submit">Найти</button>
+      <button id="searchClear" class="btn-ghost" type="button" title="Сбросить поиск (Esc)" hidden>✕</button>
+    </form>
+
+    <div class="topbar-right">
+      <div class="lang-switch" role="group" aria-label="Язык текстов">
+        <button id="langRU" type="button" data-lang="ru" aria-pressed="true">RU</button>
+        <button id="langEN" type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <div class="prefs" role="group" aria-label="Оформление">
+        <button id="accentGreen" class="swatch" data-accent="green" type="button" title="Изумрудный акцент" aria-label="Изумрудный акцент"></button>
+        <button id="accentGold" class="swatch" data-accent="gold" type="button" title="Янтарный акцент" aria-label="Янтарный акцент"></button>
+        <button id="accentPurple" class="swatch" data-accent="purple" type="button" title="Аметистовый акцент" aria-label="Аметистовый акцент"></button>
+        <button id="themeToggle" class="btn-ghost" type="button" title="Переключить тему"></button>
+        <button id="quitBtn" class="btn-ghost" type="button" title="Остановить локальный сервер">Завершить</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="workspace" class="workspace">
+    <aside id="sidebar" class="sidebar" aria-label="Навигация по Атласу">
+      <div class="sidebar-tabs" role="tablist">
+        <button id="tabCatalog" role="tab" type="button" aria-selected="true">Каталог актов</button>
+        <button id="tabSearch" role="tab" type="button" aria-selected="false">Поиск <span id="searchBadge" class="pill" hidden>0</span></button>
+      </div>
+
+      <div id="catalogPane" class="sidebar-pane">
+        <div class="sidebar-filter">
+          <input id="treeFilter" type="search" placeholder="Фильтр по названию акта или элемента..." aria-label="Фильтр каталога">
+        </div>
+        <div id="actTree" class="act-tree" aria-live="polite"></div>
+      </div>
+
+      <div id="searchPane" class="sidebar-pane" hidden>
+        <div id="searchMeta" class="pane-meta"></div>
+        <div id="searchResults" class="search-results"></div>
+        <button id="searchMore" class="btn-outline full-width" type="button" hidden>Показать ещё</button>
+      </div>
+    </aside>
+
+    <main class="stage">
+      <nav class="stage-nav" aria-label="История и путь">
+        <div class="nav-buttons">
+          <button id="sidebarToggle" class="btn-outline nav-compact" type="button" title="Свернуть или развернуть каталог ([)" aria-pressed="false">◧ Каталог</button>
+          <button id="navBack" class="btn-outline nav-compact" type="button" disabled title="Назад (Alt + ←)">← Назад</button>
+          <button id="navForward" class="btn-outline nav-compact" type="button" disabled title="Вперёд (Alt + →)">Вперёд →</button>
+          <button id="navHome" class="btn-ghost nav-compact" type="button">Обзор</button>
+        </div>
+        <div id="breadcrumbs" class="breadcrumbs"></div>
+        <div id="statusBadge" class="status-badge" role="status"></div>
+      </nav>
+
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+      <div id="mainView" class="main-view"></div>
+    </main>
+  </div>
+</body>
+</html>

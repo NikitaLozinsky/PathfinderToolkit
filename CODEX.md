@@ -239,3 +239,38 @@ Client companion читает текущий снимок discovery и лока�
 ## 13.2.2 · Карта пересечений Harmony и патчей Owlcat
 
 Для статического сопоставления всех установленных модов профиля использовать [patch_map.py](src/Metadata/patch_map.py) и `Metadata.dll --harmony-map-batch` ([инструкция](docs/PATCH_MAP.md)). Перегрузки разделяются по полному списку параметров и `ArgumentType`, унаследованные цели приводятся к фактическому `declaringType`, динамические `TargetMethod`/`TargetMethods` и ручные `Harmony.Patch(...)` остаются `unknown`, а при проверке инжектируемых аргументов учитываются pass-through `Postfix` (первый параметр возвращаемого типа у не-`void` `Postfix`) и инжектируемые по типу параметры (`MethodBase`, `IEnumerable<CodeInstruction>`, `ILGenerator`, `Exception`). Для патчей Owlcat (`OwlcatModificationSettings.json` + `.patch`/`.jbp`) используется толерантный к комментариям и висящим запятым парсер JSON, а сравнение ведётся по GUID и путям `Data.*` с учётом дефолтного `_#ArrayMergeSettings = Replace` (`shared_guid_distinct_fields` vs `field_conflict` vs `potential_overlap`).
+
+
+## 25.1.1 · Схема Сюжетного Атласа (`story_atlas` v1)
+
+Спецификация [docs/STORY_ATLAS.md](docs/STORY_ATLAS.md) и синтетические фикстуры [checks/fixtures/story_atlas.json](checks/fixtures/story_atlas.json) задают единую схему SQLite (`user_version = 1`, раздельные снимки `artifacts/story-atlas/WOTR.sqlite` и `KM.sqlite`) для обеих версий Атласа (агентской CLI/MCP `pfkit_story` и человеческого веб-Атласа). Нельзя опираться только на существующий `story.sqlite`, так как он пропускает скаляры (`ShowOnce`, `AlignmentShift`, `MythicRequirement`, `DC`), булеву логику (`Operation`, `Not`, `OrAndLogic`), ветки `Conditional` (`IfTrue`/`IfFalse` — самое частое действие в обеих играх), `CueSelection.Strategy` и отделение точек входа (`DialogOnClick`, `CommandStartDialog`, `StartDialog`, `BookEvent`) от условий `DialogSeen`. В адаптере Kingmaker отсутствующие поля `Strategy`, `Operation`, `Not` и `Type` нормализуются в `First`, `And`, `false` и `Common`, а для оценки по `.zks` применяется трёхзначная логика (`true`/`false`/`unknown`) без подмены `unknown` (`UnitClass`, `CompanionInParty`, `CurrentDialog=true`, динамические `Evaluator`). Следующий шаг этапа 25 — [25.1.2](tasks/25.1.2.md).
+
+
+## 25.1.2 · Сборщик `story_atlas.py`
+
+Сборщик [src/Metadata/story_atlas.py](src/Metadata/story_atlas.py) (`build`, `status`, `verify`, `checks/StoryAtlasIndexTests.py`) строит отдельные локальные снимки `artifacts/story-atlas/WOTR.sqlite` и `KM.sqlite` (`user_version = 1`, атомарная публикация через временную БД + `integrity_check` + `os.replace`). В WotR `.jbp` признак удаления находится в `Meta.ShadowDeleted` (555 узлов), а перед `DETACH DATABASE loc` обязателен `db.commit()`. Пропуск не-сюжетных боевых типов при сохранении полного SHA-256-хеширования обеспечивает сборку KM за 47,5 с и WotR за 146,5 с с `0` ошибок. Следующий шаг этапа 25 — [25.1.3](tasks/25.1.3.md).
+
+
+## 25.1.3 · Витрины `state_impact`, `reactivity_index` и `injection_hooks`
+
+Схема `story_atlas.py` повышена до `FORMAT = 2` (`user_version = 2`) с тремя аналитическими витринами: `state_impact` (писатели с явным `conditional=1` для `Conditional`/`RandomAction`, читатели, жизненный цикл и `is_epilogue`; соседние конфликтующие этюды `m_ConflictingGroups` вычисляются живым join по `struct_edges` без `O(N^2)` раздувания, т.к. крупнейшая группа в WotR содержит 254 этюда), `reactivity_index` (10 категорий механической реактивности, включая `PlayerIs*`/`Mythic*` этюды, `BlueprintCheck`, `ShowCheck`, `AlignmentShift` и вставки `CueSequence`, без текстовых упоминаний) и `injection_hooks` (`answers_list`, `cue_sequence`, `cue_selection`, `etude_trigger` с оценкой риска). Для `BlueprintQuest` запрос `impact` сводит также `objective_impacts` дочерних целей. Следующий шаг этапа 25 — [25.2.1](tasks/25.2.1.md).
+
+
+## 25.2.1 · Агентский формат и 8 CLI-команд (`story_atlas_query.py`)
+
+Логика read-only запросов вынесена в [src/Metadata/story_atlas_query.py](src/Metadata/story_atlas_query.py) и экспортирована через [src/Metadata/story_atlas.py](src/Metadata/story_atlas.py) (`catalog`, `dialog`, `quest`, `search`, `impact`, `reactivity`, `hooks`, `export-md`). Графы диалогов используют детерминированный BFS с короткими алиасами (`D1`/`C1`/`A1`/`AL1`/`CHK1`), уровнями детализации `skeleton`/`standard`/`full` (экономия 6,3× на `MeetCamelia`), курсорной пагинацией по `(game, revision, action, params)` и едиными кодами выхода (`2=not_found`, `3=index_unavailable`, `4=stale_revision`, `5=invalid_cursor`) для прямой обёртки в MCP (`25.2.2`) и веб-Атласе (`25.3.1`).
+
+
+## 25.2.2 · MCP `pfkit_story` (34 инструмента)
+
+В [src/Mcp/McpServer.cs](src/Mcp/McpServer.cs) и [src/Mcp/ToolkitEngine.cs](src/Mcp/ToolkitEngine.cs) добавлен 34-й инструмент `pfkit_story` (`catalog`, `search`, `dialog`, `quest`, `impact`, `reactivity`, `hooks`) с общим пулом параллельных запросов (до 8), отменой `notifications/cancelled`, таймаутом 10 с, потолком 64 КБ (`result_too_large`) и точным маппингом кодов выхода `story_atlas.py` (`2→not_found`, `3→index_unavailable`, `4→stale_revision`, `5→invalid_cursor`). После перезапуска активного MCP-клиента пересобрать `src/Mcp/Mcp.csproj -c Release` для обновления резидентной DLL. Следующий шаг ветки агента — [25.2.3](tasks/25.2.3.md).
+
+
+## 25.2.3 · Оценка сохранений `.zks` и проверка конфликтов (`story_atlas_save.py`)
+
+Модуль [src/Metadata/story_atlas_save.py](src/Metadata/story_atlas_save.py) добавляет read-only трёхзначную (`true`/`false`/`unknown`) оценку формул условий по `header.json` + `player.json` (строго внутри `artifacts/saves` для WotR и `artifacts/kingmaker/saves` для KM с проверкой `PathGuard`, запретом symlink/junction и сверкой SHA-256) и действие `check_conflicts` / `check-conflicts` по `m_ConflictingGroups` (парные и активные в сохранении). Повторяемые ответы (`ShowOnce=false`), уже выбираемые ранее, возвращают `status="available"` с `seen=true`; исчерпанные одноразовые (`ShowOnce=true, ShowOnceCurrentDialog=false, seen=true`) — `status="seen"` (`showOnceExhausted=true`); `ShowOnceCurrentDialog`, `CurrentDialog=true`, `MythicRequirement`, `AlignmentRequirement` и кодовые условия — `unknown`. Коды выхода CLI `6→path_violation` и `7→invalid_save` проброшены в `ToolkitEngine.cs`. Ветка `25.2` завершена; после перезапуска MCP-клиента пересобрать `src/Mcp/Mcp.csproj -c Release`. Следующий шаг этапа 25 — [25.3.1](tasks/25.3.1.md).
+
+
+## 25.3.1 · Веб-оболочка Сюжетного Атласа (`story_viewer.py`)
+
+Точка запуска `Pathfinder Story Atlas.pyw` и сервер [src/Metadata/story_viewer.py](src/Metadata/story_viewer.py) работают только для чтения на `127.0.0.1` (одноразовый токен, строгий CSP `default-src 'none'; script-src 'self'; style-src 'self'` без inline-стилей, проверка `Host`/`Origin`, автозавершение по `leave`/`quit`). Фронтенд разнесён в `src/Metadata/story_atlas_ui/` (`index.html`, `app.css`, `app.js`) как модульный фундамент для `25.3.2`–`25.3.4`; в Kingmaker квесты группируются в дереве по `questGroup`. Следующий шаг этапа 25 — [25.3.2](tasks/25.3.2.md) (интерактивный граф диалога).
