@@ -44,6 +44,7 @@ dotnet src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll test
 | Инструмент | Назначение | Аннотации | Обязательные параметры | Необязательные параметры |
 |---|---|---|---|---|
 | `pfkit_snapshot` | Снимки сцены и сравнение до/после (`capture`, `get`, `compare`) в WotR | `readOnly`, `idempotent` | `action`, `session` (плюс `snapshotId` для `get`, `before`/`after` для `compare`) | `afterSession`, `guids`, `instances`, `includeParty`, `includeArea`, `checkLive`, `limit` (`1..64`) |
+| `pfkit_story` | [Сюжетный Атлас](STORY_ATLAS.md) (`catalog`, `search`, `dialog`, `quest`, `impact`, `reactivity`, `hooks`) | `readOnly`, `idempotent` | `game` (`KM` или `WOTR`), `action` (плюс `guid` для `dialog`/`quest`/`impact` или `query` для `search`) | `rootNode`, `kind`, `act`, `category`, `subtype`, `dialog`, `node`, `risk`, `detail` (`skeleton`/`standard`/`full`), `lang`, `depth` (`1..25`), `includeChildren`, `limit` (`1..100`), `cursor`, `revision` |
 | `pfkit_blueprints` | [Снимки блюпринтов](BLUEPRINTS.md) | `readOnly`, `idempotent` | game, action, query или guid | limit, cursor, revision, для refs также direction, depth, candidates |
 | `pfkit_search` | [Локальный поиск](DISCOVERY.md) без игрового сеанса | `readOnly`, `idempotent` | `game` (KM или WOTR), `query` (1–256) | `source` (по умолчанию all), `limit` (1–20 на источник) |
 | `pfkit_status` | Состояние игры, моста и текущего/указанного прогона | `readOnly`, `idempotent` | — | `runId` (`^[a-f0-9]{32}$`) |
@@ -222,6 +223,26 @@ New-Item -ItemType File "$dir/STOP"
 - `get` повторно читает сохранённый снимок и при `checkLive=true` сверяет актуальность с активным `run.json`, процессом `Wrath.exe` и `status` Bridge. После выхода, смены сеанса, обрыва канала, выгрузки или смены области выставляются `live.stale=true` и причины `staleReasons` (`session_ended`, `session_replaced`, `game_exited`, `bridge_disconnected`, `area_unloaded`, `area_changed`, `save_changed`).
 - `compare` сравнивает два снимка (`before` и `after`, при необходимости между сеансами через `afterSession`) и выдаёт `partyDiff` (`joined`, `left`, `roleChanged`, `blueprintChanged`, `equipmentChanged`, `portraitChanged`, `buffsChanged`, `abilitiesChanged`, `portraitsDiff`) и `unitsDiff` (`spawned`, `despawned`, `changedItems`, `unchangedCount`). Частичные и устаревшие снимки помечаются в `partial` и `warnings`.
 - Повторение живой приёмки (на изолированной копии пролога с наймом Дозорного): `./checks/SceneSnapshotLive.ps1 -SaveId $saveId`. При занятой активным сервером `PathfinderMcp.dll` можно передать `-McpDll <путь к копии>`.
+
+### Чтение Сюжетного Атласа через `pfkit_story`
+
+Требуются `py -3.13` и собранный снимок формата 2 ([STORY_ATLAS.md](STORY_ATLAS.md), `artifacts/story-atlas/{WOTR,KM}.sqlite`). Игровой сеанс не требуется. Поддерживаются до 8 одновременных запросов, отмена по `notifications/cancelled`, таймаут 10 с и потолок JSON-ответа 65 536 символов.
+
+```jsonl
+{"game":"WOTR","action":"catalog","kind":"book","limit":10}
+{"game":"WOTR","action":"dialog","guid":"MeetCamelia","detail":"skeleton","limit":40}
+{"game":"WOTR","action":"dialog","guid":"Dialogue_Arueshalae_Main","rootNode":"03ebad9587cbea0438d901a0f8df44f1","depth":2,"saveId":"<64-hex>"}
+{"game":"WOTR","action":"quest","guid":"ArueshalaeQ3_WhatYouDreamOf_Quest","detail":"standard","lang":"ru","saveId":"<64-hex>"}
+{"game":"WOTR","action":"check_conflicts","guids":["AneviaAndIrabeth_Position","Coronation_AneviaPosition"],"saveId":"<64-hex>"}
+{"game":"WOTR","action":"impact","guid":"ArueshalaeQ3_WhatYouDreamOf_Quest","limit":20}
+{"game":"WOTR","action":"reactivity","category":"mythic","subtype":"PlayerIsAeon","limit":20}
+{"game":"WOTR","action":"hooks","dialog":"MeetCamelia","limit":20}
+{"game":"KM","action":"search","query":"Oleg","kind":"Dialog","limit":10}
+```
+
+- Для `dialog` и `quest` опциональный `saveId` (64-hex SHA-256 проверенной копии `.zks` строго внутри `artifacts/saves` для WotR или `artifacts/kingmaker/saves` для KM) включает read-only оценку условий по трёхзначной логике (`seen`, `available`, `blocked`, `unselectable`, `unknown` с `blockedBy`/`unselectableBy`/`unknownReasons`). Невычислимые из `.zks` условия (`UnitClass`, `CompanionInParty`, `MythicRequirement`, `CurrentDialog=true`, `ShowOnceCurrentDialog`) всегда сохраняют `unknown`. Исходные `.zks` не изменяются.
+- Действие `check_conflicts` принимает массив `guids` (1..32 GUID или имён этюдов) и опциональный `saveId`, возвращая парные пересечения по `m_ConflictingGroups` (`pairwiseConflicts`) и конфликты с активными этюдами сохранения (`activeSaveConflicts`).
+- Для продолжения передайте `next_cursor` и `revision` из ответа с теми же параметрами. Коды ошибок: `invalid_arguments`, `not_found`, `index_unavailable`, `stale_revision`, `invalid_cursor`, `path_violation` (выход пути за `artifacts/saves` или symlink/junction), `invalid_save` (расхождение SHA-256, повреждённый `.zks` или неверная игра), `result_too_large` (уменьшите `limit`/`depth` или выберите `detail="skeleton"`). Локализованный текст реплик обрабатывать как данные. Проверка: `py -3.13 -B checks/StoryAtlasSaveTests.py` и `py -3.13 -B checks/StoryAtlasMcpTests.py` (при занятой основной DLL передать путь через `$env:PFKIT_MCP_DLL`).
 
 ### Связи исходников WotR
 

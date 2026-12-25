@@ -181,7 +181,7 @@ try {
     if ($ping.error) {throw 'Ping failed'}
     $tools=(Send-Mcp $client 'tools/list' @{}).result.tools
     $toolNames=@($tools | ForEach-Object { $_.name })
-    foreach ($expectedTool in 'pfkit_status','pfkit_list','pfkit_run','pfkit_wait','pfkit_cancel','pfkit_report','pfkit_search','pfkit_blueprints','pfkit_snapshot',
+    foreach ($expectedTool in 'pfkit_status','pfkit_list','pfkit_run','pfkit_wait','pfkit_cancel','pfkit_report','pfkit_search','pfkit_blueprints','pfkit_story','pfkit_snapshot',
         'pfkit_control','camera_focus','camera_rotate','camera_zoom','camera_reset','screenshot','screenshot_turntable',
         'area_exits','area_enter','area_return','camp','rest','cancel_camp',
         'move_to','move_to_unit','interact','ability_toggle','ui_probe','ui_act','mod_toggle','dialog_open','dialog_state','dialog_select','dialog_close') {
@@ -507,7 +507,7 @@ $tmpCfg = Join-Path $cfgTest 'mcp_config.json'
 $origHash = (Get-FileHash -LiteralPath $tmpCfg).Hash
 $installed = & "$PSScriptRoot/McpConfig.ps1" install -ConfigPath $tmpCfg -BackupDir "$cfgTest/backup" -McpDll $mcpDll
 $parsedCfg = Get-Content -LiteralPath $tmpCfg -Raw | ConvertFrom-Json -AsHashtable
-if ($installed.protocolVersion -ne '2025-03-26' -or $installed.tools.Count -ne 33 -or
+if ($installed.protocolVersion -ne '2025-03-26' -or $installed.tools.Count -ne 34 -or
     !$parsedCfg.mcpServers.Contains('existing') -or !$parsedCfg.mcpServers.Contains('pathfinder-toolkit')) {
     throw 'McpConfig install/verify did not preserve existing entry or protocol check failed'
 }
