@@ -1,0 +1,210 @@
+{
+  "schema": 1,
+  "game": "WOTR",
+  "owner": "PathfinderTestCompanion",
+  "version": "1.0",
+  "prefix": "PathfinderTestCompanion.",
+  "dialog": "Dialog",
+  "nodes": [
+    {
+      "key": "ScoutedPass",
+      "kind": "flag"
+    },
+    {
+      "key": "Dialog",
+      "kind": "dialog",
+      "firstCues": {
+        "strategy": "First",
+        "cues": [
+          "Greeting"
+        ]
+      }
+    },
+    {
+      "key": "Greeting",
+      "kind": "cue",
+      "locKey": "Greeting",
+      "text": {
+        "ru": "Привет. Я держу дозор у прохода.",
+        "en": "Hello. I guard this passage."
+      },
+      "answers": [
+        "SharedRecruitmentAnswers"
+      ]
+    },
+    {
+      "key": "SharedRecruitmentAnswers",
+      "kind": "answers_list",
+      "answers": [
+        "AskDuty",
+        "InspectPass",
+        "Join",
+        "Decline"
+      ]
+    },
+    {
+      "key": "AskDuty",
+      "kind": "answer",
+      "locKey": "AskDuty",
+      "showOnce": true,
+      "showOnceCurrentDialog": false,
+      "text": {
+        "ru": "Что ты здесь охраняешь?",
+        "en": "What are you guarding here?"
+      },
+      "nextCues": [
+        "DutyReply"
+      ],
+      "expectedEffect": "Одноразовый вопрос о посте: показывает DutyReply, переходит к общему узлу возврата и больше не предлагается."
+    },
+    {
+      "key": "DutyReply",
+      "kind": "cue",
+      "locKey": "DutyReply",
+      "text": {
+        "ru": "Следы обвала и подступы к лагерю. С этим проходом лучше не терять бдительности.",
+        "en": "Rockfall tracks and the approaches to camp. Better stay alert in this passage."
+      },
+      "continue": {
+        "strategy": "First",
+        "cues": [
+          "ReturnCueScouted",
+          "ReturnCue"
+        ]
+      }
+    },
+    {
+      "key": "InspectPass",
+      "kind": "answer",
+      "locKey": "InspectPass",
+      "showOnce": true,
+      "showOnceCurrentDialog": false,
+      "text": {
+        "ru": "Осмотреть проход внимательнее.",
+        "en": "Inspect the passage more closely."
+      },
+      "nextCues": [
+        "PassPerceptionCheck"
+      ],
+      "expectedEffect": "Запускает проверку Внимательности (SkillPerception, DC 0) и ведёт к PassCheckSuccess или PassCheckFail, затем к общему узлу возврата."
+    },
+    {
+      "key": "PassPerceptionCheck",
+      "kind": "check",
+      "stat": "SkillPerception",
+      "dc": 0,
+      "hidden": false,
+      "success": "PassCheckSuccess",
+      "fail": "PassCheckFail"
+    },
+    {
+      "key": "PassCheckSuccess",
+      "kind": "cue",
+      "locKey": "PassCheckSuccess",
+      "text": {
+        "ru": "Зоркий взгляд. Ты заметил боковую трещину — через неё действительно легко зайти в тыл.",
+        "en": "Sharp eyes. You spotted the side fissure — it really would be easy to flank through there."
+      },
+      "onShow": [
+        {
+          "type": "unlock_flag",
+          "target": "ScoutedPass",
+          "value": 1
+        }
+      ],
+      "continue": {
+        "strategy": "First",
+        "cues": [
+          "ReturnCueScouted",
+          "ReturnCue"
+        ]
+      },
+      "expectedEffect": "Открывает флаг ScoutedPass=1 и ведёт к общему узлу возврата (выбирается ReturnCueScouted)."
+    },
+    {
+      "key": "PassCheckFail",
+      "kind": "cue",
+      "locKey": "PassCheckFail",
+      "text": {
+        "ru": "В полумраке пещеры камни все на одно лицо, но поверь — проход ненадёжный.",
+        "en": "In the cavern gloom every rock looks the same, but trust me — the passage is unstable."
+      },
+      "continue": {
+        "strategy": "First",
+        "cues": [
+          "ReturnCueScouted",
+          "ReturnCue"
+        ]
+      },
+      "expectedEffect": "Не меняет флаг ScoutedPass и ведёт к общему узлу возврата (ReturnCue)."
+    },
+    {
+      "key": "ReturnCueScouted",
+      "kind": "cue",
+      "locKey": "ReturnCueScouted",
+      "conditions": {
+        "operation": "And",
+        "items": [
+          {
+            "type": "flag_unlocked",
+            "target": "ScoutedPass",
+            "values": [
+              1
+            ],
+            "exceptValues": false,
+            "not": false
+          }
+        ]
+      },
+      "text": {
+        "ru": "Раз ты заметил трещину, тем более пора решить — идём вместе?",
+        "en": "Now that you spotted the fissure, all the more reason to decide — shall we go together?"
+      },
+      "answers": [
+        "SharedRecruitmentAnswers"
+      ]
+    },
+    {
+      "key": "ReturnCue",
+      "kind": "cue",
+      "locKey": "ReturnCue",
+      "text": {
+        "ru": "Ну что, идём вместе?",
+        "en": "So, shall we go together?"
+      },
+      "answers": [
+        "SharedRecruitmentAnswers"
+      ]
+    },
+    {
+      "key": "Join",
+      "kind": "answer",
+      "locKey": "Join",
+      "text": {
+        "ru": "Вступай в отряд",
+        "en": "Join the party"
+      },
+      "onSelect": [
+        {
+          "type": "recruit_companion",
+          "companion": "Companion",
+          "matchPlayerXpExactly": true
+        }
+      ],
+      "nextCues": [],
+      "expectedEffect": "Нанимает Дозорного в отряд (или резерв при 6 участниках), удаляет MeetingNpc и закрывает диалог."
+    },
+    {
+      "key": "Decline",
+      "kind": "answer",
+      "locKey": "Decline",
+      "text": {
+        "ru": "Нет",
+        "en": "No"
+      },
+      "onSelect": [],
+      "nextCues": [],
+      "expectedEffect": "Завершает диалог без найма; MeetingNpc остаётся у прохода."
+    }
+  ]
+}

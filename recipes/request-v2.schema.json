@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "recipeId",
+    "version",
+    "revision",
+    "saveId",
+    "timeoutSeconds",
+    "values"
+  ],
+  "properties": {
+    "recipeId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+      "not": {
+        "const": "token"
+      }
+    },
+    "version": {
+      "const": 2
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[0-9A-F]{64}$"
+    },
+    "saveId": {
+      "type": "string",
+      "pattern": "^[0-9A-F]{64}$"
+    },
+    "timeoutSeconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1200
+    },
+    "values": {
+      "type": "object",
+      "maxProperties": 63,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 9223372036854775807
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          {
+            "type": "boolean"
+          }
+        ]
+      }
+    }
+  }
+}

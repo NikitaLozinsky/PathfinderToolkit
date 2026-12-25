@@ -1,7 +1,8 @@
 # Offline only. The dummy copy and all reports stay under artifacts.
+param([string]$McpDll)
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot
-$dll="$repo/src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll"
+$dll=if ($McpDll) { (Resolve-Path -LiteralPath $McpDll).Path } else { "$repo/src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll" }
 $work="$repo/artifacts/recipes/preflight/$([guid]::NewGuid().ToString('N'))"
 $catalog="$work/artifacts/recipes/catalog"
 $saves="$work/artifacts/saves"
@@ -96,6 +97,62 @@ try { Invoke-RecipePreview $json 'path_violation' } finally { $junction.Delete()
 Rename-Item "$work/artifacts/recipes/original" 'catalog'
 [IO.File]::AppendAllText("$saves/$hash.zks",'changed')
 Invoke-RecipePreview $json 'invalid_save' $preview.fingerprint
+
+# Recipe v2 templates & rejections
+$hashV2=New-RecipeTestCopy
+Copy-Item "$repo/recipes/v2/*.json" $catalog
+foreach($key in 'kitsune-portrait','kitsune-nenio-icons','ability-panel-resize') {
+    $req2=Get-Content "$repo/recipes/v2/requests/$key.json" -Raw|ConvertFrom-Json
+    $req2.saveId=$hashV2
+    $json2=$req2|ConvertTo-Json -Compress
+    $pre2=Invoke-RecipePreview $json2
+    $pre2|ConvertTo-Json -Depth 16|Set-Content "$work/$key.v2.plan.json"
+    $expectedMod = if ($key -eq 'ability-panel-resize') { 'AbilityPanelResize' } else { 'KitsunePortrait' }
+    if ($pre2.plan.recipe.version -ne 2 -or $pre2.plan.recipe.targetMod.modId -cne $expectedMod) {throw "Bad v2 plan $key"}
+    if ($pre2.plan.verifyAtRuntime -cnotcontains 'mod_state' -or $pre2.plan.verifyAtRuntime -cnotcontains 'control') {throw "Missing v2 runtime checks $key"}
+    if ($key -eq 'ability-panel-resize' -and $pre2.plan.verifyAtRuntime -cnotcontains 'ui_probe') {throw 'Missing ui_probe runtime check'}
+    if ($key -ne 'ability-panel-resize' -and $pre2.plan.verifyAtRuntime -cnotcontains 'unit_state') {throw "Missing unit_state runtime check $key"}
+    if ($key -eq 'kitsune-portrait' -and $pre2.plan.verifyAtRuntime -cnotcontains 'save') {throw 'Missing save runtime check'}
+    $ver2=Invoke-RecipePreview $json2 '' $pre2.fingerprint
+    if ($ver2.fingerprint -cne $pre2.fingerprint) {throw "Unstable v2 plan $key"}
+}
+$kpReq=Get-Content "$repo/recipes/v2/requests/kitsune-portrait.json" -Raw|ConvertFrom-Json
+$kpReq.saveId=$hashV2
+$kpJson=$kpReq|ConvertTo-Json -Compress
+Invoke-RecipePreview ($kpJson.Replace('"timeoutSeconds":900','"timeoutSeconds":1201')) 'out_of_range'
+Invoke-RecipePreview ($kpJson.Replace('"version":2','"version":1')) 'unsupported_version'
+$kpPath="$catalog/kitsune-portrait.json"
+$kpGood=[IO.File]::ReadAllBytes($kpPath)
+$kpSrc=[Text.Encoding]::UTF8.GetString($kpGood)
+foreach($test in @(
+    @($kpSrc.Replace('"modId": "KitsunePortrait"','"modId": "../evil"'),'invalid_mod_id'),
+    @($kpSrc.Replace('"assemblyName": "KitsunePortrait.dll"','"assemblyName": "bad.exe"'),'invalid_assembly'),
+    @($kpSrc.Replace('"action": "ability_toggle"','"action": "run_csharp"'),'unknown_action'),
+    @($kpSrc.Replace('"desiredState": "on"','"desiredState": "maybe"'),'invalid_desired_state'),
+    @($kpSrc.Replace('"field": "unit.portrait.id"','"field": "unit.secret.eval"'),'unknown_field')
+)){
+    [IO.File]::WriteAllText($kpPath,$test[0])
+    Invoke-RecipePreview $kpJson $test[1]
+}
+[IO.File]::WriteAllBytes($kpPath,$kpGood)
+
+# UI recipe v2 rejections
+$aprReq=Get-Content "$repo/recipes/v2/requests/ability-panel-resize.json" -Raw|ConvertFrom-Json
+$aprReq.saveId=$hashV2
+$aprJson=$aprReq|ConvertTo-Json -Compress
+$aprPath="$catalog/ability-panel-resize.json"
+$aprGood=[IO.File]::ReadAllBytes($aprPath)
+$aprSrc=[Text.Encoding]::UTF8.GetString($aprGood)
+foreach($test in @(
+    @(($aprSrc -replace '"modId": "AbilityPanelResize",\s+"desiredState": "off"','"modId": "PathfinderBridge", "desiredState": "off"'),'invalid_mod_id'),
+    @($aprSrc.Replace('"action": "drag"','"action": "click_arbitrary"'),'unknown_action'),
+    @($aprSrc.Replace('"field": "ui.matchedCount"','"field": "ui.first.name"'),'invalid_type')
+)){
+    [IO.File]::WriteAllText($aprPath,$test[0])
+    Invoke-RecipePreview $aprJson $test[1]
+}
+[IO.File]::WriteAllBytes($aprPath,$aprGood)
+
 if($script:launches){throw 'Invalid request accepted by test dispatcher'}
 @{errors=$errors;unexpectedLaunches=$script:launches}|ConvertTo-Json|Set-Content "$work/errors.json"
-"PASS 2 plans, $(($errors.Values|Measure-Object -Sum).Sum) rejections, no launches. $work"
+"PASS 5 plans (2 v1 + 3 v2), $(($errors.Values|Measure-Object -Sum).Sum) rejections, no launches. $work"

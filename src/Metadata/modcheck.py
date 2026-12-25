@@ -71,6 +71,105 @@ def check_api(game, db, dll, report, issue):
             issue("API_UNRESOLVED" if uncertain else "API_SIGNATURE", dll, ref["token"],
                   ref["signature"], uncertain)
     report["checkedMembers"] = checked
+    check_harmony(db, assemblies, dll, report, issue)
+
+
+def check_harmony(db, assemblies, dll, report, issue):
+    has_types = db.execute("select 1 from sqlite_master where type='table' and name='types'").fetchone()
+    if not has_types:
+        return
+    try:
+        raw = subprocess.check_output(["dotnet", api.READER, "--harmony-targets", dll])
+        targets = json.loads(raw)
+    except (subprocess.SubprocessError, ValueError):
+        return
+    if not isinstance(targets, list):
+        return
+    checked = 0
+    for target in targets:
+        if not isinstance(target, dict):
+            continue
+        kind = target.get("kind")
+        api_name = target.get("api") or kind or "Harmony"
+        source = target.get("source") or target.get("token") or ""
+        t_asm = target.get("targetAssembly")
+        t_type = target.get("targetType")
+        m_name = target.get("memberName")
+        m_kind = target.get("memberKind") or "method"
+        if not t_type:
+            continue
+
+        if m_kind == "type":
+            if t_type.startswith(("Kingmaker.", "Owlcat.", "UnityEngine.")):
+                checked += 1
+                found_type = db.execute("select 1 from types where owner=? limit 1", (t_type,)).fetchone()
+                if not found_type:
+                    issue("HARMONY_TYPE_MISSING", dll, source, f"{t_type} ({api_name})")
+            continue
+
+        if not t_asm or t_asm not in assemblies:
+            continue
+        if t_asm in ("mscorlib", "netstandard", "System") or t_asm.startswith("System."):
+            continue
+
+        checked += 1
+        asm_full = assemblies[t_asm]
+        row = db.execute("select assembly, owner, data from types where assembly=? and owner=?",
+                         (asm_full, t_type)).fetchone()
+        if not row:
+            issue("HARMONY_TYPE_MISSING", dll, source, f"{t_type} ({api_name})")
+            continue
+
+        # Walk target type and its indexed inheritance chain (handles inherited ViewModel, SwitchSelectionUnitInGroup, etc.).
+        cur_asm, cur_owner, cur_data = row
+        seen = set()
+        found = False
+        while (cur_asm, cur_owner) not in seen:
+            seen.add((cur_asm, cur_owner))
+            names = [m_name]
+            if m_kind == "getter":
+                names = ["get_" + m_name, m_name]
+            elif m_kind == "setter":
+                names = ["set_" + m_name, m_name]
+            placeholders = ",".join("?" for _ in names)
+            if m_kind == "field":
+                hit = db.execute(
+                    f"select 1 from members where assembly=? and owner=? and kind='fields' and name in ({placeholders}) limit 1",
+                    (cur_asm, cur_owner, *names)).fetchone()
+            elif m_kind == "property":
+                hit = db.execute(
+                    f"select 1 from members where assembly=? and owner=? and kind='properties' and name in ({placeholders}) limit 1",
+                    (cur_asm, cur_owner, *names)).fetchone()
+            elif m_kind in ("getter", "setter"):
+                hit = db.execute(
+                    f"select 1 from members where assembly=? and owner=? and kind in ('methods','properties') and name in ({placeholders}) limit 1",
+                    (cur_asm, cur_owner, *names)).fetchone()
+            else:
+                hit = db.execute(
+                    f"select 1 from members where assembly=? and owner=? and kind='methods' and name in ({placeholders}) limit 1",
+                    (cur_asm, cur_owner, *names)).fetchone()
+            if hit:
+                found = True
+                break
+            tdata = json.loads(cur_data) if cur_data else {}
+            p_type = tdata.get("parentType")
+            p_asm = tdata.get("parentAssembly")
+            if not p_type or not p_asm:
+                break
+            p_type = p_type.split("<", 1)[0]
+            p_asm_full = assemblies.get(p_asm.split(",", 1)[0])
+            if not p_asm_full:
+                break
+            parent_row = db.execute("select assembly, owner, data from types where assembly=? and owner=?",
+                                    (p_asm_full, p_type)).fetchone()
+            if not parent_row:
+                break
+            cur_asm, cur_owner, cur_data = parent_row
+
+        if not found:
+            code = "HARMONY_TARGET_MISSING" if kind == "harmony_patch" else "REFLECTION_TARGET_MISSING"
+            issue(code, dll, source, f"{t_type}::{m_name} ({api_name})")
+    report["checkedHarmonyTargets"] = checked
 
 
 def check(args, report):

@@ -1,0 +1,533 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "id",
+    "adapter",
+    "steps"
+  ],
+  "properties": {
+    "version": {
+      "const": 2
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+      "not": {
+        "const": "token"
+      }
+    },
+    "adapter": {
+      "const": "WotR"
+    },
+    "targetMod": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "modId"
+      ],
+      "properties": {
+        "modId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,64}$"
+        },
+        "assemblyName": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,60}\\.dll$"
+        },
+        "expectedVersion": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+){0,3}$"
+        },
+        "staticCheck": {
+          "type": "boolean"
+        },
+        "allowReview": {
+          "type": "boolean"
+        },
+        "checkLogs": {
+          "type": "boolean"
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 64,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "op"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+              },
+              "op": {
+                "enum": [
+                  "inspect",
+                  "screenshot",
+                  "save_and_reload"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "op",
+              "selector"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+              },
+              "op": {
+                "const": "inspect_unit"
+              },
+              "selector": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "role": {
+                    "enum": [
+                      "hero",
+                      "party",
+                      "companion",
+                      "reserve",
+                      "area"
+                    ]
+                  },
+                  "instance": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "fromInstance": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                  },
+                  "blueprintGuid": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{32}$"
+                  },
+                  "raceGuid": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{32}$"
+                  },
+                  "index": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 15
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "op",
+              "selector"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+              },
+              "op": {
+                "const": "inspect_ui"
+              },
+              "selector": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "namePrefix": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "component": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "includeInactive": {
+                    "type": "boolean"
+                  },
+                  "overlapWith": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "op",
+              "modId",
+              "desiredState"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+              },
+              "op": {
+                "const": "mod_toggle"
+              },
+              "modId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,64}$"
+              },
+              "desiredState": {
+                "enum": [
+                  "on",
+                  "off",
+                  "toggle"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "op",
+              "action"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+              },
+              "op": {
+                "const": "act"
+              },
+              "action": {
+                "enum": [
+                  "ability_toggle",
+                  "camera_focus",
+                  "camera_reset"
+                ]
+              },
+              "from": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+              },
+              "abilityGuid": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}$"
+              },
+              "abilityGuidParam": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+              },
+              "desiredState": {
+                "enum": [
+                  "on",
+                  "off",
+                  "toggle"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "op",
+              "action"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+              },
+              "op": {
+                "const": "ui_act"
+              },
+              "action": {
+                "enum": [
+                  "drag",
+                  "scroll",
+                  "actionbar_group",
+                  "select_unit",
+                  "set_resolution"
+                ]
+              },
+              "target": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "namePrefix": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "component": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "index": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 31
+                  }
+                }
+              },
+              "deltaX": {
+                "type": "number",
+                "minimum": -2000,
+                "maximum": 2000
+              },
+              "deltaY": {
+                "type": "number",
+                "minimum": -2000,
+                "maximum": 2000
+              },
+              "steps": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20
+              },
+              "normalizedPosition": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "groupType": {
+                "enum": [
+                  "Spell",
+                  "Ability",
+                  "Item"
+                ]
+              },
+              "visible": {
+                "type": "boolean"
+              },
+              "from": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+              },
+              "role": {
+                "enum": [
+                  "hero",
+                  "party",
+                  "companion"
+                ]
+              },
+              "index": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 15
+              },
+              "method": {
+                "enum": [
+                  "world",
+                  "portrait"
+                ]
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 800,
+                "maximum": 7680
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 600,
+                "maximum": 4320
+              },
+              "restore": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "op",
+              "from",
+              "field"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+              },
+              "op": {
+                "const": "assert"
+              },
+              "from": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+              },
+              "field": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "equals": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+              },
+              "equalsValue": {
+                "type": [
+                  "number",
+                  "string",
+                  "boolean"
+                ]
+              },
+              "notEquals": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+              },
+              "notEqualsValue": {
+                "type": [
+                  "number",
+                  "string",
+                  "boolean"
+                ]
+              },
+              "greaterThanValue": {
+                "type": "number"
+              },
+              "lessThanValue": {
+                "type": "number"
+              },
+              "equalsRef": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "from",
+                  "field"
+                ],
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                  },
+                  "field": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                }
+              },
+              "notEqualsRef": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "from",
+                  "field"
+                ],
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                  },
+                  "field": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                }
+              },
+              "greaterThanRef": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "from",
+                  "field"
+                ],
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                  },
+                  "field": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                }
+              },
+              "lessThanRef": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "from",
+                  "field"
+                ],
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                  },
+                  "field": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                }
+              },
+              "nonEmpty": {
+                "const": true
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

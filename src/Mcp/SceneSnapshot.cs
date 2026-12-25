@@ -325,12 +325,15 @@ internal static class SceneSnapshot
         var roleChanged = new List<object>();
         var blueprintChanged = new List<object>();
         var equipmentChanged = new List<object>();
+        var portraitChanged = new List<object>();
+        var buffsChanged = new List<object>();
+        var abilitiesChanged = new List<object>();
 
         foreach (var kv in aMap.OrderBy(k => k.Key, StringComparer.Ordinal))
         {
             if (!bMap.TryGetValue(kv.Key, out var bm))
             {
-                joined.Add(new { kv.Value.instance, kv.Value.guid, kv.Value.originalGuid, kv.Value.name, kv.Value.role });
+                joined.Add(new { kv.Value.instance, kv.Value.guid, kv.Value.originalGuid, kv.Value.name, kv.Value.role, kv.Value.raceGuid });
                 continue;
             }
             var am = kv.Value;
@@ -361,6 +364,37 @@ internal static class SceneSnapshot
                     slots = slotDiffs
                 });
             }
+            if (bm.portrait != null || am.portrait != null)
+            {
+                if (!string.Equals(bm.portrait?.id, am.portrait?.id, StringComparison.Ordinal) ||
+                    bm.portrait?.isCustom != am.portrait?.isCustom ||
+                    bm.portrait?.uiSpriteId != am.portrait?.uiSpriteId)
+                {
+                    portraitChanged.Add(new
+                    {
+                        instance = kv.Key,
+                        am.name,
+                        beforeId = bm.portrait?.id,
+                        afterId = am.portrait?.id,
+                        beforeCustom = bm.portrait?.isCustom,
+                        afterCustom = am.portrait?.isCustom,
+                        beforeUiSpriteId = bm.portrait?.uiSpriteId,
+                        afterUiSpriteId = am.portrait?.uiSpriteId
+                    });
+                }
+            }
+            if (bm.buffs != null && am.buffs != null)
+            {
+                var bDiff = DiffBuffs(bm.buffs, am.buffs);
+                if (bDiff != null)
+                    buffsChanged.Add(new { instance = kv.Key, am.name, diff = bDiff });
+            }
+            if (bm.activatableAbilities != null && am.activatableAbilities != null)
+            {
+                var aDiff = DiffAbilities(bm.activatableAbilities, am.activatableAbilities);
+                if (aDiff.Count > 0)
+                    abilitiesChanged.Add(new { instance = kv.Key, am.name, changed = aDiff });
+            }
         }
 
         foreach (var kv in bMap.OrderBy(k => k.Key, StringComparer.Ordinal))
@@ -386,11 +420,13 @@ internal static class SceneSnapshot
         }
 
         if (joined.Count > limit || left.Count > limit || roleChanged.Count > limit ||
-            blueprintChanged.Count > limit || equipmentChanged.Count > limit)
+            blueprintChanged.Count > limit || equipmentChanged.Count > limit ||
+            portraitChanged.Count > limit || buffsChanged.Count > limit || abilitiesChanged.Count > limit)
             truncated = true;
 
         bool changed = joined.Count > 0 || left.Count > 0 || roleChanged.Count > 0 ||
                        blueprintChanged.Count > 0 || equipmentChanged.Count > 0 ||
+                       portraitChanged.Count > 0 || buffsChanged.Count > 0 || abilitiesChanged.Count > 0 ||
                        (portraitsDiff != null && (
                            ((string[])portraitsDiff.GetType().GetProperty("added")!.GetValue(portraitsDiff)!).Length > 0 ||
                            ((string[])portraitsDiff.GetType().GetProperty("removed")!.GetValue(portraitsDiff)!).Length > 0));
@@ -403,8 +439,61 @@ internal static class SceneSnapshot
             roleChanged = roleChanged.Take(limit).ToArray(),
             blueprintChanged = blueprintChanged.Take(limit).ToArray(),
             equipmentChanged = equipmentChanged.Take(limit).ToArray(),
+            portraitChanged = portraitChanged.Take(limit).ToArray(),
+            buffsChanged = buffsChanged.Take(limit).ToArray(),
+            abilitiesChanged = abilitiesChanged.Take(limit).ToArray(),
             portraitsDiff
         };
+    }
+
+    private static object? DiffBuffs(UnitBuffInfo[] before, UnitBuffInfo[] after)
+    {
+        var bMap = before.Where(b => !string.IsNullOrEmpty(b.guid))
+            .GroupBy(b => b.guid!, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        var aMap = after.Where(b => !string.IsNullOrEmpty(b.guid))
+            .GroupBy(b => b.guid!, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        var added = aMap.Keys.Where(k => !bMap.ContainsKey(k)).OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+            .Select(k => new { aMap[k].guid, aMap[k].name, aMap[k].iconName, aMap[k].isCustomIcon }).ToArray();
+        var removed = bMap.Keys.Where(k => !aMap.ContainsKey(k)).OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+            .Select(k => new { bMap[k].guid, bMap[k].name }).ToArray();
+        var iconChanged = aMap.Keys.Where(k => bMap.ContainsKey(k)).OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+            .Where(k => bMap[k].isCustomIcon != aMap[k].isCustomIcon || !string.Equals(bMap[k].iconName, aMap[k].iconName, StringComparison.Ordinal) || bMap[k].iconId != aMap[k].iconId)
+            .Select(k => new { guid = k, aMap[k].name, beforeCustom = bMap[k].isCustomIcon, afterCustom = aMap[k].isCustomIcon, beforeIconName = bMap[k].iconName, afterIconName = aMap[k].iconName, beforeIconId = bMap[k].iconId, afterIconId = aMap[k].iconId }).ToArray();
+        if (added.Length == 0 && removed.Length == 0 && iconChanged.Length == 0) return null;
+        return new { added, removed, iconChanged };
+    }
+
+    private static List<object> DiffAbilities(UnitActivatableAbilityInfo[] before, UnitActivatableAbilityInfo[] after)
+    {
+        var bMap = before.Where(a => !string.IsNullOrEmpty(a.guid))
+            .GroupBy(a => a.guid!, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        var aMap = after.Where(a => !string.IsNullOrEmpty(a.guid))
+            .GroupBy(a => a.guid!, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        var diffs = new List<object>();
+        foreach (string k in bMap.Keys.Union(aMap.Keys, StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+        {
+            bMap.TryGetValue(k, out var ba);
+            aMap.TryGetValue(k, out var aa);
+            if (ba == null || aa == null || ba.isOn != aa.isOn || ba.isStarted != aa.isStarted ||
+                ba.isAvailable != aa.isAvailable || ba.isCustomIcon != aa.isCustomIcon ||
+                !string.Equals(ba.iconName, aa.iconName, StringComparison.Ordinal) || ba.iconId != aa.iconId)
+            {
+                diffs.Add(new
+                {
+                    guid = k,
+                    name = aa?.name ?? ba?.name,
+                    beforeIsOn = ba?.isOn,
+                    afterIsOn = aa?.isOn,
+                    beforeIsAvailable = ba?.isAvailable,
+                    afterIsAvailable = aa?.isAvailable,
+                    beforeCustomIcon = ba?.isCustomIcon,
+                    afterCustomIcon = aa?.isCustomIcon,
+                    beforeIconId = ba?.iconId,
+                    afterIconId = aa?.iconId
+                });
+            }
+        }
+        return diffs;
     }
 
     private static List<object> DiffEquipment(SavedPartyMember before, SavedPartyMember after)
@@ -800,6 +889,12 @@ internal static class SceneSnapshot
                         });
                     }
                 }
+                UnitPortraitInfo? portrait = m.TryGetProperty("portrait", out var ptEl) && ptEl.ValueKind == JsonValueKind.Object
+                    ? JsonSerializer.Deserialize<UnitPortraitInfo>(ptEl.GetRawText()) : null;
+                UnitBuffInfo[]? buffs = m.TryGetProperty("buffs", out var bfEl) && bfEl.ValueKind == JsonValueKind.Array
+                    ? JsonSerializer.Deserialize<UnitBuffInfo[]>(bfEl.GetRawText()) : null;
+                UnitActivatableAbilityInfo[]? abilities = m.TryGetProperty("activatableAbilities", out var abEl) && abEl.ValueKind == JsonValueKind.Array
+                    ? JsonSerializer.Deserialize<UnitActivatableAbilityInfo[]>(abEl.GetRawText()) : null;
                 roster.Add(new SavedPartyMember
                 {
                     role = GetStr(m, "role"),
@@ -807,6 +902,10 @@ internal static class SceneSnapshot
                     guid = GetStr(m, "guid"),
                     originalGuid = GetStr(m, "originalGuid"),
                     instance = GetStr(m, "instance"),
+                    raceGuid = GetStr(m, "raceGuid"),
+                    portrait = portrait,
+                    buffs = buffs,
+                    activatableAbilities = abilities,
                     handSet = GetInt(m, "handSet"),
                     equipment = eq.ToArray()
                 });
@@ -1074,6 +1173,10 @@ internal static class SceneSnapshot
         public string? guid { get; set; }
         public string? originalGuid { get; set; }
         public string? instance { get; set; }
+        public string? raceGuid { get; set; }
+        public UnitPortraitInfo? portrait { get; set; }
+        public UnitBuffInfo[]? buffs { get; set; }
+        public UnitActivatableAbilityInfo[]? activatableAbilities { get; set; }
         public int? handSet { get; set; }
         public SavedEquipmentSlot[] equipment { get; set; } = [];
     }

@@ -1,0 +1,10 @@
+{
+  "recipeId": "kitsune-portrait",
+  "version": 2,
+  "revision": "EC67586573D5EED8E6889814A8FCE91D0964D8D856D478DC069CF00B2F4C86B4",
+  "saveId": "0000000000000000000000000000000000000000000000000000000000000000",
+  "timeoutSeconds": 900,
+  "values": {
+    "expected_fox_portrait": "fox-portrait-example"
+  }
+}

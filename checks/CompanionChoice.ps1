@@ -36,8 +36,13 @@ function Test-CompanionChoice {
         }
         $dialog | ConvertTo-Json -Depth 10 | Set-Content "$dir/meeting.json"
         $history=if ($Write) {''} else {$ids.Decline}
+        $expectedAnswers=if ($ids.ContainsKey('AskDuty') -and $ids.ContainsKey('InspectPass')) {
+            "$($ids.AskDuty),$($ids.InspectPass),$($ids.Join),$($ids.Decline)"
+        } else {
+            "$($ids.Join),$($ids.Decline)"
+        }
         if ($dialog.dialogGuid -cne $ids.Dialog -or $dialog.cueGuid -cne $ids.Greeting -or
-            ($dialog.answers -join ',') -cne "$($ids.Join),$($ids.Decline)" -or ($dialog.selectedHistory -join ',') -cne $history) {
+            ($dialog.answers -join ',') -cne $expectedAnswers -or ($dialog.selectedHistory -join ',') -cne $history) {
             throw "Unexpected greeting or history in $dir"
         }
     }

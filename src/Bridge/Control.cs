@@ -16,6 +16,7 @@ internal static partial class Control
         public string Id, Request, Result;
         public JObject Args;
         public bool LongAction;
+        public bool UiAction;
         public void Finish(string status, object data=null)
         {
             Result=JsonConvert.SerializeObject(new {actionId=Id,status,data});
@@ -67,9 +68,9 @@ internal static partial class Control
         Directory.CreateDirectory(Folder);
         job.Finish("accepted",new {operation=p[3],mode,area=r.area,frame=r.frame,args});
         job.Result="{\"status\":\"unknown\"}";
-        var reason=Blocked(game);
+        var reason=IsUiCommand(p[3]) ? UiBlocked(game) : Blocked(game);
         if (p[3]=="pfkit_control" && (string)args["operation"]=="status")
-            job.Finish("ok",new {mode,reason,frame=r.frame,active=active?.Id,camera=CameraInfo()});
+            job.Finish("ok",new {mode,reason=Blocked(game),uiReason=UiBlocked(game),frame=r.frame,active=active?.Id,camera=CameraInfo()});
         else if (p[3]=="pfkit_control" && (string)args["operation"]=="units" && reason==null)
             job.Finish("ok",Units());
         else if (p[3]=="pfkit_control" && (string)args["operation"]=="cancel") {
@@ -106,7 +107,12 @@ internal static partial class Control
             else if (StoryProbe.IsStoryCommand(command)) DialogAction(job,command);
             else if (command is "area_exits" or "area_enter" or "area_return") Travel(job,command);
             else if (command is "camp" or "rest" or "cancel_camp") Camp(job,command);
-            else CameraAction(job,command);
+            else if (command is "ability_toggle") AbilityAction(job,command);
+            else if (command is "ui_probe" or "ui_act" or "mod_toggle") UiCommand(job,command);
+            else {
+                if (command == "screenshot") job.UiAction = true;
+                CameraAction(job,command);
+            }
         }
         catch (Exception ex) {
             if (active!=null) Stop("failed");
@@ -136,7 +142,7 @@ internal static partial class Control
                 else if (step()) Stop(null);
                 return;
             }
-            string reason=Blocked(Game.Instance);
+            string reason=active.UiAction ? UiBlocked(Game.Instance) : Blocked(Game.Instance);
             if (reason=="mode_Dialog" && awaitingDialog) reason=null;
             if (reason!=null || Time.realtimeSinceStartup>deadline) Stop(reason ?? "timeout");
             else if (step()) Stop(null);

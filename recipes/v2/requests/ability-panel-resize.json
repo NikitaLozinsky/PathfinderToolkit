@@ -1,0 +1,10 @@
+{
+  "recipeId": "ability-panel-resize",
+  "version": 2,
+  "revision": "789F990FF03659320530F478F10F5515875BF317C2909EEDFF773D79290406BF",
+  "saveId": "0000000000000000000000000000000000000000000000000000000000000000",
+  "timeoutSeconds": 600,
+  "values": {
+    "expected_unmasked_graphics": 0
+  }
+}

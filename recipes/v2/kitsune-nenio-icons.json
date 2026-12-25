@@ -1,0 +1,73 @@
+{
+  "version": 2,
+  "id": "kitsune-nenio-icons",
+  "adapter": "WotR",
+  "targetMod": {
+    "modId": "KitsunePortrait",
+    "assemblyName": "KitsunePortrait.dll",
+    "expectedVersion": "0.1.7",
+    "staticCheck": true,
+    "allowReview": true,
+    "checkLogs": true
+  },
+  "steps": [
+    {
+      "id": "nenio_initial",
+      "op": "inspect_unit",
+      "selector": {
+        "role": "companion",
+        "raceGuid": "fd188bb7bb0002e49863aec93bfb9d99"
+      }
+    },
+    {
+      "id": "check_nenio_found",
+      "op": "assert",
+      "from": "nenio_initial",
+      "field": "unit.found",
+      "equalsValue": true
+    },
+    {
+      "id": "check_nenio_ability",
+      "op": "assert",
+      "from": "nenio_initial",
+      "field": "unit.abilities.has:52bed4c5617625e4faf029b5c750667f",
+      "equalsValue": true
+    },
+    {
+      "id": "check_nenio_custom_icon",
+      "op": "assert",
+      "from": "nenio_initial",
+      "field": "unit.abilities.iconCustom:52bed4c5617625e4faf029b5c750667f",
+      "equalsValue": true
+    },
+    {
+      "id": "toggle_nenio",
+      "op": "act",
+      "action": "ability_toggle",
+      "from": "nenio_initial",
+      "abilityGuid": "52bed4c5617625e4faf029b5c750667f",
+      "desiredState": "toggle"
+    },
+    {
+      "id": "nenio_after",
+      "op": "inspect_unit",
+      "selector": {
+        "fromInstance": "nenio_initial"
+      }
+    },
+    {
+      "id": "check_nenio_icon_changed",
+      "op": "assert",
+      "from": "nenio_after",
+      "field": "unit.abilities.iconId:52bed4c5617625e4faf029b5c750667f",
+      "notEqualsRef": {
+        "from": "nenio_initial",
+        "field": "unit.abilities.iconId:52bed4c5617625e4faf029b5c750667f"
+      }
+    },
+    {
+      "id": "shot_nenio",
+      "op": "screenshot"
+    }
+  ]
+}

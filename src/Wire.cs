@@ -12,7 +12,7 @@ public sealed class Wire
     public string hash { get; set; }
     public string build { get; set; }
     public const string Wotr = "WotR", Km = "Kingmaker";
-    public static readonly string[] WotrCommands = {"status","dismiss","load","save","inspect","grant","inventory","filter","capture","dialog_open","dialog_state","dialog_select","dialog_close","asset_probe","area_units","party_state","blueprint_state","control"};
+    public static readonly string[] WotrCommands = {"status","dismiss","load","save","inspect","grant","inventory","filter","capture","dialog_open","dialog_state","dialog_select","dialog_close","asset_probe","area_units","party_state","unit_state","mod_state","ui_probe","blueprint_state","control"};
     public static readonly string[] KmCommands = {"status","dismiss","load","inspect","quest_complete","auto_check","save"};
     public string adapter { get; set; }
     public string[] capabilities { get; set; }
@@ -28,6 +28,9 @@ public sealed class Wire
     public PartyMember[] roster { get; set; }
     public string[] portraits { get; set; }
     public string[] partyIssues { get; set; }
+    public UnitStateSnapshot unit { get; set; }
+    public ModStateInfo modInfo { get; set; }
+    public UiProbeSnapshot ui { get; set; }
     public BlueprintSnapshot blueprint { get; set; }
     public string area { get; set; }
     public string heroId { get; set; }
@@ -97,8 +100,129 @@ public sealed class PartyMember
     public string guid { get; set; }
     public string name { get; set; }
     public string role { get; set; }
+    public string raceGuid { get; set; }
+    public UnitPortraitInfo portrait { get; set; }
+    public UnitBuffInfo[] buffs { get; set; }
+    public UnitActivatableAbilityInfo[] activatableAbilities { get; set; }
     public int? handSet { get; set; }
     public EquipmentSlot[] equipment { get; set; }
+}
+
+public sealed class UnitPortraitInfo
+{
+    public string id { get; set; }
+    public string blueprintGuid { get; set; }
+    public string customId { get; set; }
+    public bool isCustom { get; set; }
+    public bool hasSmallSprite { get; set; }
+    public string smallSpriteName { get; set; }
+    public int? smallSpriteId { get; set; }
+    public string uiSpriteName { get; set; }
+    public int? uiSpriteId { get; set; }
+    public bool? uiMatchesUnit { get; set; }
+}
+
+public sealed class UnitBuffInfo
+{
+    public string guid { get; set; }
+    public string name { get; set; }
+    public string iconName { get; set; }
+    public bool hasIcon { get; set; }
+    public bool isCustomIcon { get; set; }
+    public int? iconId { get; set; }
+}
+
+public sealed class UnitActivatableAbilityInfo
+{
+    public string guid { get; set; }
+    public string name { get; set; }
+    public bool isOn { get; set; }
+    public bool isStarted { get; set; }
+    public bool isAvailable { get; set; }
+    public string buffGuid { get; set; }
+    public string iconName { get; set; }
+    public bool hasIcon { get; set; }
+    public bool isCustomIcon { get; set; }
+    public int? iconId { get; set; }
+}
+
+public sealed class UnitStateSnapshot
+{
+    public string instance { get; set; }
+    public string guid { get; set; }
+    public string originalGuid { get; set; }
+    public string name { get; set; }
+    public string role { get; set; }
+    public string raceGuid { get; set; }
+    public UnitPortraitInfo portrait { get; set; }
+    public UnitBuffInfo[] buffs { get; set; }
+    public UnitActivatableAbilityInfo[] activatableAbilities { get; set; }
+    public int matchedCount { get; set; }
+    public string[] issues { get; set; }
+}
+
+public sealed class ModStateInfo
+{
+    public string id { get; set; }
+    public bool found { get; set; }
+    public bool active { get; set; }
+    public bool enabled { get; set; }
+    public string version { get; set; }
+    public string assemblyName { get; set; }
+    public string assemblyVersion { get; set; }
+    public string mvid { get; set; }
+    public string dllSha256 { get; set; }
+}
+
+public sealed class UiProbeSnapshot
+{
+    public int screenWidth { get; set; }
+    public int screenHeight { get; set; }
+    public bool fullScreen { get; set; }
+    public string selectedUnitId { get; set; }
+    public string firstSelectedUnitId { get; set; }
+    public int selectedUnitsCount { get; set; }
+    public bool cursorResize { get; set; }
+    public int matchedCount { get; set; }
+    public UiElementInfo[] items { get; set; }
+    public string[] issues { get; set; }
+}
+
+public sealed class UiElementInfo
+{
+    public string name { get; set; }
+    public string path { get; set; }
+    public bool activeSelf { get; set; }
+    public bool activeInHierarchy { get; set; }
+    public int siblingIndex { get; set; }
+    public int childCount { get; set; }
+    public string[] components { get; set; }
+    public float? width { get; set; }
+    public float? height { get; set; }
+    public float? sizeDeltaX { get; set; }
+    public float? sizeDeltaY { get; set; }
+    public float? anchoredX { get; set; }
+    public float? anchoredY { get; set; }
+    public float? pivotX { get; set; }
+    public float? pivotY { get; set; }
+    public float? screenX { get; set; }
+    public float? screenY { get; set; }
+    public float? screenWidth { get; set; }
+    public float? screenHeight { get; set; }
+    public float? canvasScaleFactor { get; set; }
+    public string canvasRenderMode { get; set; }
+    public bool? scrollEnabled { get; set; }
+    public bool? scrollbarActive { get; set; }
+    public float? scrollVertical { get; set; }
+    public float? scrollHorizontal { get; set; }
+    public int totalGraphics { get; set; }
+    public int maskableTrue { get; set; }
+    public int maskableFalse { get; set; }
+    public string groupType { get; set; }
+    public bool? visibleState { get; set; }
+    public int? slotCount { get; set; }
+    public bool? overlapsTarget { get; set; }
+    public float? overlapArea { get; set; }
 }
 
 public sealed class EquipmentSlot

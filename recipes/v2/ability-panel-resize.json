@@ -1,0 +1,222 @@
+{
+  "version": 2,
+  "id": "ability-panel-resize",
+  "adapter": "WotR",
+  "targetMod": {
+    "modId": "AbilityPanelResize",
+    "assemblyName": "AbilityPanelResize.dll",
+    "expectedVersion": "0.1.7",
+    "staticCheck": true,
+    "allowReview": true,
+    "checkLogs": true
+  },
+  "steps": [
+    {
+      "id": "select_hero_initial",
+      "op": "ui_act",
+      "action": "select_unit",
+      "role": "hero",
+      "method": "portrait"
+    },
+    {
+      "id": "open_ability_panel",
+      "op": "ui_act",
+      "action": "actionbar_group",
+      "groupType": "Ability",
+      "visible": true
+    },
+    {
+      "id": "check_panel_open",
+      "op": "assert",
+      "from": "open_ability_panel",
+      "field": "ui_act.visibleState",
+      "equalsValue": true
+    },
+    {
+      "id": "mod_objects_initial",
+      "op": "inspect_ui",
+      "selector": {
+        "namePrefix": "AbilityPanelResize_",
+        "includeInactive": false
+      }
+    },
+    {
+      "id": "check_mod_objects_present",
+      "op": "assert",
+      "from": "mod_objects_initial",
+      "field": "ui.matchedCount",
+      "greaterThanValue": 0
+    },
+    {
+      "id": "check_cursor_clean_initial",
+      "op": "assert",
+      "from": "mod_objects_initial",
+      "field": "ui.cursorResize",
+      "equalsValue": false
+    },
+    {
+      "id": "content_initial",
+      "op": "inspect_ui",
+      "selector": {
+        "name": "AbilityPanelResize_Content",
+        "includeInactive": false
+      }
+    },
+    {
+      "id": "check_content_maskable",
+      "op": "assert",
+      "from": "content_initial",
+      "field": "ui.first.maskableFalse",
+      "equals": "expected_unmasked_graphics"
+    },
+    {
+      "id": "viewport_initial",
+      "op": "inspect_ui",
+      "selector": {
+        "name": "AbilityPanelResize_Viewport",
+        "includeInactive": false,
+        "overlapWith": "KineticBurnPCView"
+      }
+    },
+    {
+      "id": "check_viewport_found",
+      "op": "assert",
+      "from": "viewport_initial",
+      "field": "ui.matchedCount",
+      "equalsValue": 1
+    },
+    {
+      "id": "shot_initial",
+      "op": "screenshot"
+    },
+    {
+      "id": "drag_wider",
+      "op": "ui_act",
+      "action": "drag",
+      "target": {
+        "name": "AbilityPanelResize_ResizeRight"
+      },
+      "deltaX": 80,
+      "deltaY": 0,
+      "steps": 4
+    },
+    {
+      "id": "check_drag_wider_ok",
+      "op": "assert",
+      "from": "drag_wider",
+      "field": "ui_act.status",
+      "equalsValue": "ok"
+    },
+    {
+      "id": "viewport_after_wider",
+      "op": "inspect_ui",
+      "selector": {
+        "name": "AbilityPanelResize_Viewport",
+        "includeInactive": false
+      }
+    },
+    {
+      "id": "check_width_changed",
+      "op": "assert",
+      "from": "viewport_after_wider",
+      "field": "ui.first.width",
+      "notEqualsRef": {
+        "from": "viewport_initial",
+        "field": "ui.first.width"
+      }
+    },
+    {
+      "id": "check_cursor_released_after_drag",
+      "op": "assert",
+      "from": "viewport_after_wider",
+      "field": "ui.cursorResize",
+      "equalsValue": false
+    },
+    {
+      "id": "shot_resized",
+      "op": "screenshot"
+    },
+    {
+      "id": "drag_restore",
+      "op": "ui_act",
+      "action": "drag",
+      "target": {
+        "name": "AbilityPanelResize_ResizeRight"
+      },
+      "deltaX": -80,
+      "deltaY": 0,
+      "steps": 4
+    },
+    {
+      "id": "scroll_panel",
+      "op": "ui_act",
+      "action": "scroll",
+      "target": {
+        "name": "AbilityPanelResize_Viewport"
+      },
+      "deltaY": -120
+    },
+    {
+      "id": "check_scroll_ok",
+      "op": "assert",
+      "from": "scroll_panel",
+      "field": "ui_act.status",
+      "equalsValue": "ok"
+    },
+    {
+      "id": "select_companion_world",
+      "op": "ui_act",
+      "action": "select_unit",
+      "role": "companion",
+      "index": 0,
+      "method": "world"
+    },
+    {
+      "id": "check_selection_synced",
+      "op": "assert",
+      "from": "select_companion_world",
+      "field": "ui_act.selectedUnitId",
+      "equalsRef": {
+        "from": "select_companion_world",
+        "field": "ui_act.firstSelectedUnitId"
+      }
+    },
+    {
+      "id": "select_hero_world",
+      "op": "ui_act",
+      "action": "select_unit",
+      "role": "hero",
+      "method": "world"
+    },
+    {
+      "id": "toggle_mod_off",
+      "op": "mod_toggle",
+      "modId": "AbilityPanelResize",
+      "desiredState": "off"
+    },
+    {
+      "id": "check_mod_off",
+      "op": "assert",
+      "from": "toggle_mod_off",
+      "field": "mod_toggle.active",
+      "equalsValue": false
+    },
+    {
+      "id": "toggle_mod_on",
+      "op": "mod_toggle",
+      "modId": "AbilityPanelResize",
+      "desiredState": "on"
+    },
+    {
+      "id": "check_mod_on",
+      "op": "assert",
+      "from": "toggle_mod_on",
+      "field": "mod_toggle.active",
+      "equalsValue": true
+    },
+    {
+      "id": "shot_final",
+      "op": "screenshot"
+    }
+  ]
+}

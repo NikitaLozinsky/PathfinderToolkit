@@ -8,7 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Wire.cs" />
-    <Reference Include="$(Managed)\UnityModManager\0Harmony.dll;$(Managed)\UnityModManager\UnityModManager.dll;$(Managed)\Assembly-CSharp.dll;$(Managed)\Owlcat.SharedTypes.dll;$(Managed)\Owlcat.Runtime.UI.dll;$(Managed)\UniRx.dll;$(Managed)\UnityEngine.CoreModule.dll;$(Managed)\UnityEngine.AssetBundleModule.dll;$(Managed)\UnityEngine.ImageConversionModule.dll;$(Managed)\UnityEngine.dll;$(Managed)\UnityEngine.ScreenCaptureModule.dll;$(Managed)\Unity.TextMeshPro.dll;$(Managed)\UnityEngine.UI.dll;$(Managed)\Newtonsoft.Json.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityModManager\0Harmony.dll;$(Managed)\UnityModManager\UnityModManager.dll;$(Managed)\Assembly-CSharp.dll;$(Managed)\Owlcat.SharedTypes.dll;$(Managed)\Owlcat.Runtime.UI.dll;$(Managed)\UniRx.dll;$(Managed)\UnityEngine.CoreModule.dll;$(Managed)\UnityEngine.AssetBundleModule.dll;$(Managed)\UnityEngine.ImageConversionModule.dll;$(Managed)\UnityEngine.dll;$(Managed)\UnityEngine.ScreenCaptureModule.dll;$(Managed)\Unity.TextMeshPro.dll;$(Managed)\UnityEngine.UI.dll;$(Managed)\UnityEngine.UIModule.dll;$(Managed)\Newtonsoft.Json.dll" Private="false" />
     <None Update="Info.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

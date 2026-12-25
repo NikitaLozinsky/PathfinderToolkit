@@ -132,6 +132,52 @@ class ModTests(unittest.TestCase):
         write(self.project / "blueprint-ids.released.json", registry)
         self.verify(("RELEASED_CHANGED", "blueprint-ids.json", "objects[0].guid", "error"))
 
+    def test_harmony_and_access_tools_targets(self):
+        with closing(sqlite3.connect(self.project.parent / "api.sqlite")) as db:
+            db.executescript("""
+                create table types(assembly,owner,name,data);
+                drop table members;
+                create table members(assembly,owner,kind,name,signature,data);
+            """)
+            db.execute("insert into types values('Assembly-CSharp','BaseView','BaseView',?)",
+                       (json.dumps(dict(parentType="System.Object", parentAssembly="mscorlib")),))
+            db.execute("insert into types values('Assembly-CSharp','DerivedView','DerivedView',?)",
+                       (json.dumps(dict(parentType="BaseView", parentAssembly="Assembly-CSharp")),))
+            db.execute("insert into members values('Assembly-CSharp','Buff','methods','Add','void Buff::Add(int)',?)",
+                       (json.dumps(dict(signature="void Buff::Add(int)")),))
+            db.execute("insert into members values('Assembly-CSharp','BaseView','methods','get_ViewModel','object BaseView::get_ViewModel()',?)",
+                       (json.dumps(dict(signature="object BaseView::get_ViewModel()")),))
+            db.execute("insert into members values('Assembly-CSharp','DerivedView','fields','m_Visible','bool DerivedView::m_Visible',?)",
+                       (json.dumps(dict(signature="bool DerivedView::m_Visible")),))
+            db.commit()
+
+        harmony_items = [
+            dict(kind="harmony_patch", api="HarmonyPatch", source="P1", targetAssembly="Assembly-CSharp",
+                 targetType="DerivedView", memberName="ViewModel", memberKind="getter"),
+            dict(kind="access_tools", api="AccessTools.Field", source="P2", targetAssembly="Assembly-CSharp",
+                 targetType="DerivedView", memberName="m_Visible", memberKind="field"),
+            dict(kind="harmony_patch", api="HarmonyPatch", source="P_BadPatch", targetAssembly="Assembly-CSharp",
+                 targetType="DerivedView", memberName="MissingMethod", memberKind="method"),
+            dict(kind="access_tools", api="AccessTools.Field", source="P_BadField", targetAssembly="Assembly-CSharp",
+                 targetType="DerivedView", memberName="m_GhostField", memberKind="field"),
+        ]
+
+        def fake_reader(cmd, *a, **kw):
+            if "--harmony-targets" in cmd:
+                return json.dumps(harmony_items)
+            return json.dumps([self.ref])
+
+        write(self.asset, self.doc)
+        report = dict(issues=[])
+        with patch.object(mc.subprocess, "check_output", side_effect=fake_reader):
+            mc.check(self.args, report)
+        self.assertEqual(report["checkedHarmonyTargets"], 4)
+        self.assertEqual(
+            [(i["code"], i["field"], i["severity"]) for i in report["issues"]],
+            [("HARMONY_TARGET_MISSING", "P_BadPatch", "error"),
+             ("REFLECTION_TARGET_MISSING", "P_BadField", "error")]
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

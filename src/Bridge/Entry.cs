@@ -69,6 +69,9 @@ public static class Entry
     {
         stopped = true;
         Application.quitting -= Stop;
+#if !KINGMAKER
+        Control.RestoreOnQuit();
+#endif
         Interlocked.Exchange(ref pending,null)?.Done.TrySetResult(false);
     }
 
@@ -146,6 +149,10 @@ public static class Entry
                 AssetProbe.Observe(r, job.Arg);
             if (r.command == "blueprint_state" && (r.state == "menu_ready" || r.state == "area_ready"))
                 BlueprintProbe.Read(r, job.Arg);
+            if (r.command == "mod_state" && (r.state == "menu_ready" || r.state == "area_ready"))
+                ModProbe.Read(r, job.Arg);
+            if (r.command == "ui_probe" && (r.state == "menu_ready" || r.state == "area_ready"))
+                UiProbe.Read(r, job.Arg);
 #endif
         }
         catch (Exception e) { r.state="unknown"; r.reason=e.Message; mod.Logger.Error(e.ToString()); }

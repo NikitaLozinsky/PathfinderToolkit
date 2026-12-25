@@ -184,7 +184,7 @@ try {
     foreach ($expectedTool in 'pfkit_status','pfkit_list','pfkit_run','pfkit_wait','pfkit_cancel','pfkit_report','pfkit_search','pfkit_blueprints','pfkit_snapshot',
         'pfkit_control','camera_focus','camera_rotate','camera_zoom','camera_reset','screenshot','screenshot_turntable',
         'area_exits','area_enter','area_return','camp','rest','cancel_camp',
-        'move_to','move_to_unit','interact','dialog_open','dialog_state','dialog_select','dialog_close') {
+        'move_to','move_to_unit','interact','ability_toggle','ui_probe','ui_act','mod_toggle','dialog_open','dialog_state','dialog_select','dialog_close') {
         if ($expectedTool -notin $toolNames) {throw "Missing tool $expectedTool"}
     }
 
@@ -250,7 +250,27 @@ $status=if(Test-Path "$root/CANCEL"){'cancelled'}else{'infrastructure_failed'}
     $finished=Invoke-CliTool $test pfkit_wait @{runId=$rid;timeoutSeconds=25}
     $cancelled=Invoke-McpTool $client pfkit_report @{runId=$rid}
     if($finished.data.status -ne 'cancelled' -or !$cancelled.data.cleanup){throw 'Recipe cancellation failed'}
-    'PASS recipe preview, CLI/MCP parity, changed catalog replay, conflicts, busy, cancellation'
+
+    # Recipe v2 preview & metadata parity
+    Copy-Item "$repo/recipes/v2/kitsune-portrait.json" $catalog
+    $recipesV2=(Invoke-McpTool $client pfkit_list @{}).data.recipes
+    $kp=$recipesV2 | Where-Object id -eq 'kitsune-portrait'
+    if (!$kp -or $kp.version -ne 2 -or $kp.targetMod.modId -cne 'KitsunePortrait' -or !$kp.usesControl -or !$kp.usesSaveAndReload -or $kp.readOnly) {
+        throw 'Missing recipe v2 metadata'
+    }
+    $kpReq=Get-Content "$repo/recipes/v2/requests/kitsune-portrait.json" -Raw | ConvertFrom-Json -AsHashtable
+    $kpReq.saveId=$saveA
+    $kpReq.scenario='recipe'
+    $kpReq.owner='alice'
+    $kpReq.requestKey='v2-preview-only'
+    $kpReq.preview=$true
+    $kpMcp=Invoke-McpTool $client pfkit_run $kpReq
+    $kpCli=Invoke-CliTool $test pfkit_run $kpReq
+    if (!$kpMcp.ok -or $kpMcp.data.runId -or !$kpMcp.data.fingerprint -or $kpMcp.data.fingerprint -cne $kpCli.data.fingerprint) {
+        throw "Recipe v2 preview mismatch: $($kpMcp|ConvertTo-Json -Compress)"
+    }
+    Remove-Item "$catalog/kitsune-portrait.json" -Force
+    'PASS recipe preview (v1 + v2), CLI/MCP parity, changed catalog replay, conflicts, busy, cancellation'
 
     # Success parity: MCP vs CLI
     $mcpRun=Invoke-McpTool $client 'pfkit_run' @{scenario='token';saveId=$saveA;requestKey='ok-mcp-1';owner='alice'}
@@ -485,13 +505,13 @@ New-Item -ItemType Directory "$cfgTest/backup" | Out-Null
 $tmpCfg = Join-Path $cfgTest 'mcp_config.json'
 '{"mcpServers":{"existing":{"command":"echo","args":["keep"]}}}' | Set-Content -LiteralPath $tmpCfg -Encoding utf8NoBOM
 $origHash = (Get-FileHash -LiteralPath $tmpCfg).Hash
-$installed = & "$PSScriptRoot/McpConfig.ps1" install -ConfigPath $tmpCfg -BackupDir "$cfgTest/backup"
+$installed = & "$PSScriptRoot/McpConfig.ps1" install -ConfigPath $tmpCfg -BackupDir "$cfgTest/backup" -McpDll $mcpDll
 $parsedCfg = Get-Content -LiteralPath $tmpCfg -Raw | ConvertFrom-Json -AsHashtable
-if ($installed.protocolVersion -ne '2025-03-26' -or $installed.tools.Count -ne 29 -or
+if ($installed.protocolVersion -ne '2025-03-26' -or $installed.tools.Count -ne 33 -or
     !$parsedCfg.mcpServers.Contains('existing') -or !$parsedCfg.mcpServers.Contains('pathfinder-toolkit')) {
     throw 'McpConfig install/verify did not preserve existing entry or protocol check failed'
 }
-$null = & "$PSScriptRoot/McpConfig.ps1" restore -ConfigPath $tmpCfg -BackupDir "$cfgTest/backup"
+$null = & "$PSScriptRoot/McpConfig.ps1" restore -ConfigPath $tmpCfg -BackupDir "$cfgTest/backup" -McpDll $mcpDll
 if ((Get-FileHash -LiteralPath $tmpCfg).Hash -cne $origHash) { throw 'McpConfig restore hash mismatch' }
 $otherCfg=Join-Path $cfgTest 'other.json'
 '{"mcpServers":{}}' | Set-Content -LiteralPath $otherCfg
@@ -499,13 +519,13 @@ try {
     & "$PSScriptRoot/McpConfig.ps1" restore -ConfigPath $otherCfg -BackupDir "$cfgTest/backup"
     throw 'Unrelated backup accepted'
 } catch { if ($_.Exception.Message -notlike 'Backup belongs*') { throw } }
-$null = & "$PSScriptRoot/McpConfig.ps1" install -ConfigPath $tmpCfg -BackupDir "$cfgTest/backup"
+$null = & "$PSScriptRoot/McpConfig.ps1" install -ConfigPath $tmpCfg -BackupDir "$cfgTest/backup" -McpDll $mcpDll
 $parsedCfg.mcpServers.newServer=@{command='echo'}
 $parsedCfg | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $tmpCfg
 $changedHash=(Get-FileHash -LiteralPath $tmpCfg).Hash
 foreach ($action in 'install','restore') {
     try {
-        & "$PSScriptRoot/McpConfig.ps1" $action -ConfigPath $tmpCfg -BackupDir "$cfgTest/backup"
+        & "$PSScriptRoot/McpConfig.ps1" $action -ConfigPath $tmpCfg -BackupDir "$cfgTest/backup" -McpDll $mcpDll
         throw 'Newer configuration overwritten'
     } catch { if ($_.Exception.Message -notlike 'Config changed since backup*') { throw } }
     if ((Get-FileHash -LiteralPath $tmpCfg).Hash -cne $changedHash) { throw 'Config conflict changed file' }
