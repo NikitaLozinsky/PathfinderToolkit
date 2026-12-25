@@ -265,7 +265,7 @@ public sealed class McpServer
         new
         {
             name = "pfkit_run",
-            description = "Run token, modcheck (WotR Token v1 with static and log checks), or a verified read-only WotR recipe. Use preview with recipe to validate without starting WotR. Returns runId. Supply a unique requestKey and reuse it on reconnect. Only one run at a time.",
+            description = "Run token, modcheck (WotR Token v1 with static and log checks), or a verified WotR recipe (v1 read-only or v2 external mod harness). Use preview with recipe to validate without starting WotR. Returns runId. Supply a unique requestKey and reuse it on reconnect. Only one run at a time.",
             annotations = new { readOnlyHint = false, destructiveHint = false, idempotentHint = false, openWorldHint = false },
             inputSchema = new
             {
@@ -279,14 +279,14 @@ public sealed class McpServer
                 {
                     scenario = new { type = "string", @enum = new[] { "token", "modcheck", "modcheck-story", "modcheck-companion", "recipe" } },
                     recipeId = new { type = "string", description = "Local id from pfkit_list.recipes." },
-                    version = new { type = "integer", @const = 1 },
+                    version = new { type = "integer", minimum = 1, maximum = 2 },
                     revision = new { type = "string", pattern = "^[A-F0-9]{64}$" },
-                    values = new { type = "object", description = "Exact expected values keyed by step equals." },
-                    timeoutSeconds = new { type = "integer", minimum = 1, maximum = RecipeCatalog.MaxTimeout },
+                    values = new { type = "object", description = "Exact expected values keyed by step parameters." },
+                    timeoutSeconds = new { type = "integer", minimum = 1, maximum = RecipeCatalog.MaxTimeoutV2 },
                     preview = new { type = "boolean", description = "Recipe only. No runId or requestKey reservation." },
                     saveId = new { type = "string", pattern = "^[A-F0-9]{64}$", description = "SHA256 ID of a verified .zks copy in artifacts/saves." },
                     maxAttempts = new { type = "integer", minimum = 1, maximum = 2, @default = 1, description = "Maximum attempts for transient infrastructure failures." },
-                    negative = new { type = "boolean", description = "Token only. Run negative assertion scenario (expect 2, get 1)." },
+                    negative = new { type = "boolean", description = "Token/modcheck only. Run negative assertion scenario (expect 2, get 1)." },
                     requestKey = new { type = "string", pattern = "^[a-zA-Z0-9._-]{1,64}$", description = "Optional idempotency key bound to request parameters." },
                     owner = new { type = "string", pattern = "^[a-zA-Z0-9._-]{1,64}$", description = "Optional client owner identifier used to guard cancellation." }
                 }

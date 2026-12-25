@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('start','status','dismiss','cancel','stop','restore','ordinary','load','save','inspect','grant','inventory','filter','capture','dialog_open','dialog_state','dialog_select','dialog_close','asset_probe','area_units','party_state','blueprint_state','control','quest_complete','auto_check')] [string]$Action,
+    [Parameter(Mandatory)][ValidateSet('start','status','dismiss','cancel','stop','restore','ordinary','load','save','inspect','grant','inventory','filter','capture','dialog_open','dialog_state','dialog_select','dialog_close','asset_probe','area_units','party_state','unit_state','ui_probe','mod_state','blueprint_state','control','quest_complete','auto_check')] [string]$Action,
     [ValidateSet('WotR','Kingmaker')][string]$Adapter='WotR',
     [int]$TimeoutMs=6000,
     [string]$SaveId,
@@ -7,6 +7,7 @@ param(
     [string]$StaleAttempt,
     [ValidateSet('route','lab')][string]$Drive, [switch]$CompanionTest, [switch]$OpenMeeting, [switch]$FullParty,
     [switch]$Story,
+    [switch]$RecipeMode,
     [switch]$Assets,
     [string]$OmmSourceDir,
     [string]$OmmModName,
@@ -18,7 +19,7 @@ $repo=Split-Path $PSScriptRoot
 $km=$Adapter -eq 'Kingmaker'
 if ($km) {
     . "$PSScriptRoot/KingmakerSaves.ps1"
-    if ($Drive -or $Action -eq 'ordinary' -or $TokenAttempt -or $StaleAttempt -or $Story -or $Assets -or $OmmSourceDir -or $OmmModName) {throw 'unsupported_command'}
+    if ($Drive -or $Action -eq 'ordinary' -or $TokenAttempt -or $StaleAttempt -or $Story -or $RecipeMode -or $Assets -or $OmmSourceDir -or $OmmModName) {throw 'unsupported_command'}
     if ($Action -eq 'start' -and !$SaveId) {throw 'Kingmaker requires isolated profile'}
     $gameRoot=$env:KM_PATH
     $processName='Kingmaker'
@@ -162,6 +163,7 @@ if ($Action -in 'start','ordinary') {
         if ($TokenAttempt) {$launchArgs+=" -pftoken=$($expected.mvid)"}
         if ($Drive -and $SaveId -and !$run.ordinary) {$launchArgs+=" -pfdrive=$Drive"}
         if ($Story) {$launchArgs+=" -pfstory"}
+        if ($RecipeMode) {$launchArgs+=" -pfrecipe"}
         if ($CompanionTest -and $Story) {
             if ($OpenMeeting) {$launchArgs+=" -pfmeeting"}
             if ($FullParty) {$launchArgs+=" -pffullparty"}

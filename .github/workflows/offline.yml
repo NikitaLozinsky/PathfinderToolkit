@@ -39,3 +39,12 @@ jobs:
               }
             }
           }
+          foreach ($pair in @{'v2'='recipe-v2'; 'v2/requests'='request-v2'}.GetEnumerator()) {
+            $files = Get-ChildItem "recipes/$($pair.Key)/*.json"
+            if (!$files) { throw "Missing $($pair.Key)" }
+            foreach ($file in $files) {
+              if (!(Test-Json -Path $file -SchemaFile "recipes/$($pair.Value).schema.json")) {
+                throw "Invalid JSON in $file"
+              }
+            }
+          }

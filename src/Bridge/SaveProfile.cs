@@ -18,6 +18,7 @@ internal static partial class SaveProfile
 {
     private static string root, expected, fault, output;
     private static string outputSuffix="_PFKITRESULT.zks";
+    private static readonly bool RecipeMode = Array.IndexOf(Environment.GetCommandLineArgs(), "-pfrecipe") >= 0;
     private static bool loading, requested, callback;
     private static volatile bool written;
     private static SaveInfo permit;
@@ -200,6 +201,9 @@ internal static partial class SaveProfile
         if (r.command=="control") { Control.Handle(r,arg,expected); return true; }
         if (r.command=="area_units") { AreaProbe.Read(r, arg); return true; }
         if (r.command=="party_state") { PartyProbe.Read(r); return true; }
+        if (r.command=="unit_state") { PartyProbe.ReadUnit(r, arg); return true; }
+        if (r.command=="mod_state") return true;
+        if (r.command=="ui_probe") return true;
         if (r.command=="blueprint_state") return true;
         TokenProbe.Observe(r, root);
         if (r.state=="blocked") return true;
@@ -220,7 +224,7 @@ internal static partial class SaveProfile
 #endif
         requested=true;
 #if !KINGMAKER
-        if (!TokenProbe.Enabled && !StoryProbe.Enabled) player.GainMoney(1);
+        if (!TokenProbe.Enabled && !StoryProbe.Enabled && !RecipeMode) player.GainMoney(1);
 #endif
         game.SaveGame(permit,()=>callback=true);
         r.state="saving";

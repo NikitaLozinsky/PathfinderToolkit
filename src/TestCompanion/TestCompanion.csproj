@@ -5,15 +5,23 @@
     <Managed>$(WOTR_PATH)\Wrath_Data\Managed</Managed>
     <AssemblyName>PathfinderTestCompanion</AssemblyName>
     <Version>0.1.0</Version>
+    <PwshExe Condition="'$(PwshExe)' == ''">pwsh</PwshExe>
+    <PythonExe Condition="'$(PythonExe)' == ''">py -3.13</PythonExe>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="$(Managed)\UnityModManager\0Harmony.dll;$(Managed)\UnityModManager\UnityModManager.dll;$(Managed)\Assembly-CSharp.dll;$(Managed)\Owlcat.SharedTypes.dll;$(Managed)\UnityEngine.CoreModule.dll;$(Managed)\UnityEngine.dll" Private="false" />
     <None Update="Info.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="ValidateBlueprintIds" BeforeTargets="CoreCompile">
-    <Exec Command="pwsh -NoProfile -File &quot;$(MSBuildProjectDirectory)/../Token/ValidateBlueprintIds.ps1&quot; -RegistryDir &quot;$(MSBuildProjectDirectory)&quot; -Owner &quot;$(AssemblyName)&quot; -Output &quot;$(IntermediateOutputPath)BlueprintIds.g.cs&quot;" WorkingDirectory="$(MSBuildProjectDirectory)" />
+    <Exec Command="&quot;$(PwshExe)&quot; -NoProfile -File &quot;$(MSBuildProjectDirectory)/../Token/ValidateBlueprintIds.ps1&quot; -RegistryDir &quot;$(MSBuildProjectDirectory)&quot; -Owner &quot;$(AssemblyName)&quot; -Output &quot;$(IntermediateOutputPath)BlueprintIds.g.cs&quot;" WorkingDirectory="$(MSBuildProjectDirectory)" />
     <ItemGroup>
       <Compile Include="$(IntermediateOutputPath)BlueprintIds.g.cs" />
+    </ItemGroup>
+  </Target>
+  <Target Name="BuildDialogs" BeforeTargets="CoreCompile" AfterTargets="ValidateBlueprintIds">
+    <Exec Command="$(PythonExe) -B &quot;$(MSBuildProjectDirectory)/../Metadata/dialog_builder.py&quot; build &quot;$(MSBuildProjectDirectory)/dialogs/recruitment.dialog.json&quot; --registry &quot;$(MSBuildProjectDirectory)/blueprint-ids.json&quot; --base-dir &quot;$(MSBuildProjectDirectory)&quot; --cs-out &quot;$(IntermediateOutputPath)DialogBlueprints.g.cs&quot; --manifest &quot;$(IntermediateOutputPath)recruitment.manifest.json&quot;" WorkingDirectory="$(MSBuildProjectDirectory)" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)DialogBlueprints.g.cs" />
     </ItemGroup>
   </Target>
 </Project>

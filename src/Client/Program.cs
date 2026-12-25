@@ -50,13 +50,30 @@ if (args is ["test"])
         bpWire.blueprint.provenance != "vanilla_pack" ||
         Wire.KmCommands.Contains("blueprint_state") || !Wire.WotrCommands.Contains("blueprint_state"))
         throw new Exception("invalid blueprint snapshot contract");
+    var unitWire = JsonSerializer.Deserialize<Wire>("""
+        {"unit":{"instance":"u1","raceGuid":"fd188bb7bb0002e49863aec93bfb9d99","portrait":{"id":"custom1","customId":"custom1","isCustom":true,"hasSmallSprite":true,"uiMatchesUnit":true},"buffs":[{"guid":"ee6c7f5437a57ad48aaf47320129df33","name":"KitsunePolymorphBuff","hasIcon":true,"isCustomIcon":true}],"activatableAbilities":[{"guid":"4252c9d9a25549146b8683c5ea45e14e","isOn":true,"isStarted":true,"isAvailable":true,"hasIcon":true,"isCustomIcon":true}],"matchedCount":1,"issues":[]},"modInfo":{"id":"KitsunePortrait","found":true,"active":true,"version":"0.1.7","mvid":"11111111-1111-1111-1111-111111111111"}}
+        """);
+    if (unitWire.unit?.raceGuid != "fd188bb7bb0002e49863aec93bfb9d99" ||
+        unitWire.unit.portrait?.isCustom != true ||
+        unitWire.unit.buffs?.Length != 1 || unitWire.unit.buffs[0].isCustomIcon != true ||
+        unitWire.unit.activatableAbilities?.Length != 1 || unitWire.unit.activatableAbilities[0].isOn != true ||
+        unitWire.modInfo?.found != true || unitWire.modInfo.active != true ||
+        Wire.KmCommands.Contains("unit_state") || !Wire.WotrCommands.Contains("unit_state") ||
+        Wire.KmCommands.Contains("mod_state") || !Wire.WotrCommands.Contains("mod_state"))
+        throw new Exception("invalid unit_state or mod_state contract");
+    var uiWire = JsonSerializer.Deserialize<Wire>("""
+        {"ui":{"screenWidth":1920,"screenHeight":1080,"fullScreen":false,"selectedUnitId":"u1","firstSelectedUnitId":"u1","selectedUnitsCount":1,"cursorResize":false,"matchedCount":1,"items":[{"name":"AbilityPanelResize_ResizeRight","path":"Canvas/ActionBar/AbilityPanelResize_ResizeRight","activeSelf":true,"activeInHierarchy":true,"siblingIndex":3,"childCount":0,"width":10,"height":200,"sizeDeltaX":10,"sizeDeltaY":200,"maskableTrue":5,"maskableFalse":0,"overlapsTarget":false}],"issues":[]}}
+        """);
+    if (uiWire.ui?.matchedCount != 1 || uiWire.ui.items?[0].maskableFalse != 0 ||
+        uiWire.ui.cursorResize != false || Wire.KmCommands.Contains("ui_probe") || !Wire.WotrCommands.Contains("ui_probe"))
+        throw new Exception("invalid ui_probe contract");
     Console.WriteLine("PASS protocol session build and drive guards");
     return 0;
 }
 if (args.Length < 4 || (args[0] != "cancel" && !Wire.WotrCommands.Contains(args[0]) && !Wire.KmCommands.Contains(args[0]))
     || !int.TryParse(args[1], out var pid) || !Guid.TryParseExact(args[2],"N",out _))
 {
-    Console.Error.WriteLine("status|dismiss|cancel|load|save|inspect|control|grant|inventory|filter|capture|dialog_open|dialog_state|dialog_select|dialog_close|asset_probe|area_units|party_state|blueprint_state|quest_complete|auto_check PID SESSION SHA256 [timeoutMs] [arg]");
+    Console.Error.WriteLine("status|dismiss|cancel|load|save|inspect|control|grant|inventory|filter|capture|dialog_open|dialog_state|dialog_select|dialog_close|asset_probe|area_units|party_state|unit_state|mod_state|ui_probe|blueprint_state|quest_complete|auto_check PID SESSION SHA256 [timeoutMs] [arg]");
     return 2;
 }
 int Fail(string state, string reason)
@@ -100,7 +117,7 @@ try
     response.Validate(id,pid,args[3]);
     if (response.adapter != adapter) return Fail("blocked","wrong_adapter");
     if (game.HasExited) return Fail("offline","exit");
-    if (args[0]=="control" || args[0]=="blueprint_state") Console.OutputEncoding=new System.Text.UTF8Encoding(false);
+    if (args[0] is "control" or "blueprint_state" or "unit_state" or "mod_state" or "ui_probe" or "party_state") Console.OutputEncoding=new System.Text.UTF8Encoding(false);
     Console.WriteLine(line);
     return 0;
 }

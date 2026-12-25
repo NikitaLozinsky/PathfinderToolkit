@@ -1,0 +1,251 @@
+{
+  "version": 2,
+  "id": "kitsune-portrait",
+  "adapter": "WotR",
+  "targetMod": {
+    "modId": "KitsunePortrait",
+    "assemblyName": "KitsunePortrait.dll",
+    "expectedVersion": "0.1.7",
+    "staticCheck": true,
+    "allowReview": true,
+    "checkLogs": true
+  },
+  "steps": [
+    {
+      "id": "initial_unit",
+      "op": "inspect_unit",
+      "selector": {
+        "role": "hero",
+        "raceGuid": "fd188bb7bb0002e49863aec93bfb9d99"
+      }
+    },
+    {
+      "id": "check_found",
+      "op": "assert",
+      "from": "initial_unit",
+      "field": "unit.found",
+      "equalsValue": true
+    },
+    {
+      "id": "check_race",
+      "op": "assert",
+      "from": "initial_unit",
+      "field": "unit.raceGuid",
+      "equalsValue": "fd188bb7bb0002e49863aec93bfb9d99"
+    },
+    {
+      "id": "check_has_ability",
+      "op": "assert",
+      "from": "initial_unit",
+      "field": "unit.abilities.has:4252c9d9a25549146b8683c5ea45e14e",
+      "equalsValue": true
+    },
+    {
+      "id": "check_initial_fox_portrait",
+      "op": "assert",
+      "from": "initial_unit",
+      "field": "unit.portrait.id",
+      "equals": "expected_fox_portrait"
+    },
+    {
+      "id": "check_initial_custom_icon",
+      "op": "assert",
+      "from": "initial_unit",
+      "field": "unit.abilities.iconCustom:4252c9d9a25549146b8683c5ea45e14e",
+      "equalsValue": true
+    },
+    {
+      "id": "shot_initial",
+      "op": "screenshot"
+    },
+    {
+      "id": "to_human",
+      "op": "act",
+      "action": "ability_toggle",
+      "from": "initial_unit",
+      "abilityGuid": "4252c9d9a25549146b8683c5ea45e14e",
+      "desiredState": "on"
+    },
+    {
+      "id": "check_to_human_ok",
+      "op": "assert",
+      "from": "to_human",
+      "field": "act.status",
+      "equalsValue": "ok"
+    },
+    {
+      "id": "human_unit",
+      "op": "inspect_unit",
+      "selector": {
+        "fromInstance": "initial_unit"
+      }
+    },
+    {
+      "id": "check_human_buff",
+      "op": "assert",
+      "from": "human_unit",
+      "field": "unit.buffs.has:ee6c7f5437a57ad48aaf47320129df33",
+      "equalsValue": true
+    },
+    {
+      "id": "check_human_buff_icon",
+      "op": "assert",
+      "from": "human_unit",
+      "field": "unit.buffs.iconCustom:ee6c7f5437a57ad48aaf47320129df33",
+      "equalsValue": true
+    },
+    {
+      "id": "check_human_ability_on",
+      "op": "assert",
+      "from": "human_unit",
+      "field": "unit.abilities.isOn:4252c9d9a25549146b8683c5ea45e14e",
+      "equalsValue": true
+    },
+    {
+      "id": "check_human_icon_changed",
+      "op": "assert",
+      "from": "human_unit",
+      "field": "unit.abilities.iconId:4252c9d9a25549146b8683c5ea45e14e",
+      "notEqualsRef": {
+        "from": "initial_unit",
+        "field": "unit.abilities.iconId:4252c9d9a25549146b8683c5ea45e14e"
+      }
+    },
+    {
+      "id": "check_human_portrait_changed",
+      "op": "assert",
+      "from": "human_unit",
+      "field": "unit.portrait.id",
+      "notEqualsRef": {
+        "from": "initial_unit",
+        "field": "unit.portrait.id"
+      }
+    },
+    {
+      "id": "check_human_portrait_nonempty",
+      "op": "assert",
+      "from": "human_unit",
+      "field": "unit.portrait.id",
+      "nonEmpty": true
+    },
+    {
+      "id": "check_human_ui_matches",
+      "op": "assert",
+      "from": "human_unit",
+      "field": "unit.portrait.uiMatchesUnit",
+      "equalsValue": true
+    },
+    {
+      "id": "shot_human",
+      "op": "screenshot"
+    },
+    {
+      "id": "to_fox",
+      "op": "act",
+      "action": "ability_toggle",
+      "from": "initial_unit",
+      "abilityGuid": "4252c9d9a25549146b8683c5ea45e14e",
+      "desiredState": "off"
+    },
+    {
+      "id": "check_to_fox_ok",
+      "op": "assert",
+      "from": "to_fox",
+      "field": "act.status",
+      "equalsValue": "ok"
+    },
+    {
+      "id": "fox_unit",
+      "op": "inspect_unit",
+      "selector": {
+        "fromInstance": "initial_unit"
+      }
+    },
+    {
+      "id": "check_fox_buff_removed",
+      "op": "assert",
+      "from": "fox_unit",
+      "field": "unit.buffs.has:ee6c7f5437a57ad48aaf47320129df33",
+      "equalsValue": false
+    },
+    {
+      "id": "check_fox_portrait_restored",
+      "op": "assert",
+      "from": "fox_unit",
+      "field": "unit.portrait.id",
+      "equalsRef": {
+        "from": "initial_unit",
+        "field": "unit.portrait.id"
+      }
+    },
+    {
+      "id": "check_fox_icon_restored",
+      "op": "assert",
+      "from": "fox_unit",
+      "field": "unit.abilities.iconId:4252c9d9a25549146b8683c5ea45e14e",
+      "equalsRef": {
+        "from": "initial_unit",
+        "field": "unit.abilities.iconId:4252c9d9a25549146b8683c5ea45e14e"
+      }
+    },
+    {
+      "id": "shot_fox_restored",
+      "op": "screenshot"
+    },
+    {
+      "id": "to_human_for_save",
+      "op": "act",
+      "action": "ability_toggle",
+      "from": "initial_unit",
+      "abilityGuid": "4252c9d9a25549146b8683c5ea45e14e",
+      "desiredState": "on"
+    },
+    {
+      "id": "pre_save_unit",
+      "op": "inspect_unit",
+      "selector": {
+        "fromInstance": "initial_unit"
+      }
+    },
+    {
+      "id": "reload_human",
+      "op": "save_and_reload"
+    },
+    {
+      "id": "post_reload_unit",
+      "op": "inspect_unit",
+      "selector": {
+        "role": "hero",
+        "raceGuid": "fd188bb7bb0002e49863aec93bfb9d99"
+      }
+    },
+    {
+      "id": "check_reload_buff",
+      "op": "assert",
+      "from": "post_reload_unit",
+      "field": "unit.buffs.has:ee6c7f5437a57ad48aaf47320129df33",
+      "equalsValue": true
+    },
+    {
+      "id": "check_reload_portrait",
+      "op": "assert",
+      "from": "post_reload_unit",
+      "field": "unit.portrait.id",
+      "equalsRef": {
+        "from": "pre_save_unit",
+        "field": "unit.portrait.id"
+      }
+    },
+    {
+      "id": "check_reload_ui_matches",
+      "op": "assert",
+      "from": "post_reload_unit",
+      "field": "unit.portrait.uiMatchesUnit",
+      "equalsValue": true
+    },
+    {
+      "id": "shot_reloaded",
+      "op": "screenshot"
+    }
+  ]
+}

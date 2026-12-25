@@ -2,11 +2,12 @@ param(
     [Parameter(Mandatory)][ValidateSet('install','verify','restore')] [string]$Action,
     [string]$ConfigPath = (Join-Path $env:USERPROFILE '.gemini\config\mcp_config.json'),
     [string]$ServerName = 'pathfinder-toolkit',
-    [string]$BackupDir = (Join-Path (Split-Path $PSScriptRoot) 'artifacts\mcp\config-backups')
+    [string]$BackupDir = (Join-Path (Split-Path $PSScriptRoot) 'artifacts\mcp\config-backups'),
+    [string]$McpDll = ''
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot
-$dll = Join-Path $repo 'src\Mcp\bin\Release\net8.0-windows\PathfinderMcp.dll'
+$dll = if ($McpDll) { (Resolve-Path -LiteralPath $McpDll).Path } else { Join-Path $repo 'src\Mcp\bin\Release\net8.0-windows\PathfinderMcp.dll' }
 $ConfigPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ConfigPath)
 $backupDir = $BackupDir
 $backupFile = Join-Path $backupDir 'mcp_config.before.json'

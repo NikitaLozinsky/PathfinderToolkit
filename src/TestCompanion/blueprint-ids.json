@@ -50,6 +50,86 @@
         "PathfinderTestCompanion_Decline"
       ],
       "retired": false
+    },
+    {
+      "key": "SharedRecruitmentAnswers",
+      "guid": "ab3712b9e16b49d7bc63b0c6e9ba4651",
+      "names": [
+        "PathfinderTestCompanion_SharedRecruitmentAnswers"
+      ],
+      "retired": false
+    },
+    {
+      "key": "AskDuty",
+      "guid": "e71e6a1aa4b04f33ba4144d9278e7a92",
+      "names": [
+        "PathfinderTestCompanion_AskDuty"
+      ],
+      "retired": false
+    },
+    {
+      "key": "DutyReply",
+      "guid": "3c630e246f764f8fa1f97f0936a9cc18",
+      "names": [
+        "PathfinderTestCompanion_DutyReply"
+      ],
+      "retired": false
+    },
+    {
+      "key": "InspectPass",
+      "guid": "4d0a46c45e9c44c1b3186947b3a9ac65",
+      "names": [
+        "PathfinderTestCompanion_InspectPass"
+      ],
+      "retired": false
+    },
+    {
+      "key": "PassPerceptionCheck",
+      "guid": "ff0a0f2bd3f644d3b57816b1a089c424",
+      "names": [
+        "PathfinderTestCompanion_PassPerceptionCheck"
+      ],
+      "retired": false
+    },
+    {
+      "key": "PassCheckSuccess",
+      "guid": "0c7c972139c94bea83537a7c72c01864",
+      "names": [
+        "PathfinderTestCompanion_PassCheckSuccess"
+      ],
+      "retired": false
+    },
+    {
+      "key": "PassCheckFail",
+      "guid": "1b68a2caef1749b187523d044d26b6d1",
+      "names": [
+        "PathfinderTestCompanion_PassCheckFail"
+      ],
+      "retired": false
+    },
+    {
+      "key": "ReturnCueScouted",
+      "guid": "f5f9a0889ec9484c8280de6acc32173c",
+      "names": [
+        "PathfinderTestCompanion_ReturnCueScouted"
+      ],
+      "retired": false
+    },
+    {
+      "key": "ReturnCue",
+      "guid": "94b620c138e342ef949e0b4381b70ff9",
+      "names": [
+        "PathfinderTestCompanion_ReturnCue"
+      ],
+      "retired": false
+    },
+    {
+      "key": "ScoutedPass",
+      "guid": "2f772e0f07dc4c5887272179517d1d60",
+      "names": [
+        "PathfinderTestCompanion_ScoutedPass"
+      ],
+      "retired": false
     }
   ]
 }

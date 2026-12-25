@@ -376,9 +376,9 @@ public sealed class ToolkitEngine
                     throw new ToolkitErrorException("duplicate_field", value.Name);
             request = JsonSerializer.SerializeToElement(new {
                 recipeId = GetRequiredString(args, "recipeId"),
-                version = GetOptionalInt(args, "version", -1, 1, int.MaxValue),
+                version = GetOptionalInt(args, "version", -1, 1, 2),
                 revision = GetRequiredString(args, "revision"), saveId,
-                timeoutSeconds = GetOptionalInt(args, "timeoutSeconds", -1, 1, RecipeCatalog.MaxTimeout),
+                timeoutSeconds = GetOptionalInt(args, "timeoutSeconds", -1, 1, RecipeCatalog.MaxTimeoutV2),
                 values = parameters
             });
             recipeHash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(request)));
@@ -702,8 +702,26 @@ public sealed class ToolkitEngine
             AddFileIfExists(files, "plan", PathGuard.ResolveInside(scenarioDir, "plan.json"));
             AddFileIfExists(files, "reportJson", reportJsonPath);
             AddFileIfExists(files, "reportMd", Path.Combine(attemptDir, "report.md"));
+            AddFileIfExists(files, "staticJson", Path.Combine(attemptDir, "static.json"));
             AddFileIfExists(files, "screenshot", Path.Combine(attemptDir, "inventory.png"));
             AddFileIfExists(files, "packageZip", Path.Combine(attemptDir, "PathfinderToken.zip"));
+            string shotsDir = Path.Combine(attemptDir, "screenshots");
+            if (Directory.Exists(shotsDir))
+            {
+                foreach (string shot in Directory.EnumerateFiles(shotsDir, "*.png").Order(StringComparer.Ordinal).Take(16))
+                {
+                    string key = "screenshot_" + Path.GetFileNameWithoutExtension(shot);
+                    AddFileIfExists(files, key, shot);
+                }
+            }
+            if (Directory.Exists(attemptDir))
+            {
+                foreach (string logFile in Directory.EnumerateFiles(attemptDir, "*.logs.json").Order(StringComparer.Ordinal).Take(8))
+                {
+                    string key = "logs_" + Path.GetFileNameWithoutExtension(logFile).Replace(".logs", "");
+                    AddFileIfExists(files, key, logFile);
+                }
+            }
             foreach (string phase in new[] { "control", "grant", "reload", "recipe" })
             {
                 string? relJournal = GetJsonString(rep, phase + "Journal");
@@ -764,7 +782,13 @@ public sealed class ToolkitEngine
             "modcheck-companion" => " -ModCheck -Extra Companion",
             _ => ""
         });
-        if (fingerprint is not null) sb.Append(" -Fingerprint ").Append(PsQuote(fingerprint));
+        if (fingerprint is not null)
+        {
+            sb.Append(" -Fingerprint ").Append(PsQuote(fingerprint));
+            string selfDll = typeof(ToolkitEngine).Assembly.Location;
+            if (!string.IsNullOrWhiteSpace(selfDll) && File.Exists(selfDll))
+                sb.Append(" -McpDll ").Append(PsQuote(selfDll));
+        }
         if (negative)
             sb.Append(" -Negative");
         sb.Append(" *> ").Append(PsQuote(logPath));
