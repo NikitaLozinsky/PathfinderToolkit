@@ -21,6 +21,7 @@
     mapZoom: 1.0,
     mapShowAll: false,
     sidebarCollapsed: false,
+    saves: { A: null, B: null },
   };
 
   const DENSITY_SPECS = {
@@ -328,9 +329,14 @@
     switchSidebarTab("catalog");
 
     const st = state.status[game];
-    $("statusBadge").textContent = st?.available
-      ? `${game} · rev ${(st.revision || "").slice(0, 8)}`
+    const badge = $("statusBadge");
+    badge.textContent = st?.available
+      ? `${game} · rev ${(st.revision || "").slice(0, 8)} · стат. дамп`
       : `${game} · снимок не собран`;
+    badge.title = st?.available
+      ? "Данные построены по локальному статическому дампу; версия дампа не доказывает версию установленной игры и не включает динамические патчи модов."
+      : "";
+    updateSaveBarUi();
 
     if (!st?.available) {
       $("actTree").replaceChildren(el("p", { class: "pane-meta", text: `Снимок ${game} отсутствует.` }));
@@ -607,7 +613,9 @@
   }
 
   /* ---------- Main View Router ---------- */
+  let renderSeq = 0;
   async function renderCurrentView() {
+    const seq = ++renderSeq;
     const view = state.view;
     const main = $("mainView");
 
@@ -620,15 +628,32 @@
       return;
     }
     if (view.type === "quest") {
-      await renderQuestView(main, view.guid);
+      await renderQuestView(main, view.guid, seq);
       return;
     }
     if (view.type === "dialog") {
-      await renderDialogView(main, view.guid, view.focusGuid || null);
+      await renderDialogView(main, view.guid, view.focusGuid || null, view.rootNode || null, seq);
       return;
     }
     if (view.type === "impact") {
-      await renderImpactView(main, view.guid);
+      await renderImpactView(main, view.guid, seq);
+      return;
+    }
+    if (view.type === "reactivity") {
+      if (window.StoryAtlasInspector) {
+        await window.StoryAtlasInspector.renderReactivityView(main, {
+          game: state.game,
+          api,
+          setBreadcrumbs,
+          onGoOverview: () => navigate({ type: "overview", game: state.game }),
+          onOpenDialog: (dlgGuid, focusGuid) => navigate({ type: "dialog", game: state.game, guid: dlgGuid, focusGuid }),
+          onOpenImpact: (guid, name) => navigate({ type: "impact", game: state.game, guid, name }),
+        });
+      }
+      return;
+    }
+    if (view.type === "save_diff") {
+      renderSaveDiffView(main);
     }
   }
 
@@ -729,15 +754,17 @@
   }
 
   /* ---------- Quest Macro-Map View ---------- */
-  async function renderQuestView(main, guid) {
+  async function renderQuestView(main, guid, seq = renderSeq) {
     main.replaceChildren(el("div", { class: "pane-meta", text: "Загрузка макро-карты квеста..." }));
     let data;
     try {
       data = await api({ action: "quest_map", game: state.game, guid });
     } catch (err) {
+      if (seq !== renderSeq) return;
       main.replaceChildren(el("div", { class: "panel-card", text: `Не удалось загрузить квест: ${err.message}` }));
       return;
     }
+    if (seq !== renderSeq) return;
 
     const q = data.quest;
     const title = pickFieldText(q.text, ["Title", "DisplayName", "Name"]) || q.name;
@@ -749,10 +776,17 @@
       { label: title },
     ]);
 
+    const activeSaveA = state.saves.A && state.saves.A.game === state.game ? state.saves.A : null;
+    const activeSaveB = state.saves.B && state.saves.B.game === state.game ? state.saves.B : null;
+    const activeSave = activeSaveB || activeSaveA;
+    const qSaveSt = activeSave && window.StoryAtlasSave ? window.StoryAtlasSave.evaluateQuestEntity("quest", q.guid, activeSave) : null;
+    const qSaveASt = activeSaveA && activeSaveB && window.StoryAtlasSave ? window.StoryAtlasSave.evaluateQuestEntity("quest", q.guid, activeSaveA) : null;
+
     const head = el("section", {},
       el("h1", { class: "page-title", text: title }),
       el("div", { class: "meta-strip" },
         el("span", { class: "badge quest", text: "Квест" }),
+        qSaveSt ? el("span", { class: `badge sv-q-${qSaveSt.toLowerCase()}`, text: qSaveASt && qSaveASt !== qSaveSt ? `Сейв: ${qSaveASt} → ${qSaveSt}` : `Сейв: ${qSaveSt}` }) : null,
         q.act && (q.act !== "other" || !q.group) ? el("span", { class: "badge", text: q.act }) : null,
         q.group ? el("span", { class: "badge", text: q.group }) : null,
         q.type ? el("span", { class: "badge", text: q.type }) : null,
@@ -790,9 +824,12 @@
         }, el("span", { text: label }));
       });
 
-      return el("article", { class: "obj-card", id: `obj-${obj.guid}` },
+      const oSaveSt = activeSave && window.StoryAtlasSave ? window.StoryAtlasSave.evaluateQuestEntity("objective", obj.guid, activeSave) : null;
+      const oSaveASt = activeSaveA && activeSaveB && window.StoryAtlasSave ? window.StoryAtlasSave.evaluateQuestEntity("objective", obj.guid, activeSaveA) : null;
+      return el("article", { class: "obj-card" + (oSaveSt ? ` sv-q-${oSaveSt.toLowerCase()}` : ""), id: `obj-${obj.guid}` },
         el("div", { class: "obj-head" },
           el("span", { class: "obj-title", text: `${idx + 1}. ${oTitle}` }),
+          oSaveSt ? el("span", { class: `badge sv-q-${oSaveSt.toLowerCase()}`, text: oSaveASt && oSaveASt !== oSaveSt ? `${oSaveASt} → ${oSaveSt}` : oSaveSt }) : null,
           el("button", { class: "guid-chip", type: "button", text: `${obj.name} · ${obj.guid.slice(0, 8)}`, onclick: () => copyText(obj.guid, "GUID цели") })
         ),
         oDesc ? el("p", { class: "obj-desc", text: oDesc }) : null,
@@ -1157,138 +1194,134 @@
     return wrap;
   }
 
-  /* ---------- Dialog View (25.3.1 preview + foundation for 25.3.2 graph) ---------- */
-  async function renderDialogView(main, guid, focusGuid = null) {
-    main.replaceChildren(el("div", { class: "pane-meta", text: "Загрузка диалога..." }));
+  /* ---------- Dialog Branch Graph View (25.3.2) ---------- */
+  let activeDialogGraph = null;
+
+  async function renderDialogView(main, guid, focusGuid = null, rootNode = null, seq = renderSeq) {
+    if (activeDialogGraph) {
+      activeDialogGraph.destroy();
+      activeDialogGraph = null;
+    }
+    main.replaceChildren(el("div", { class: "pane-meta", text: "Загрузка графа диалога..." }));
     let data;
     try {
-      data = await api({ action: "dialog", game: state.game, guid, detail: "standard", depth: 10, limit: 80 });
+      data = await api({
+        action: "dialog_graph",
+        game: state.game,
+        guid,
+        rootNode: rootNode || undefined,
+        maxNodes: 1000,
+      });
     } catch (err) {
+      if (seq !== renderSeq) return;
       main.replaceChildren(el("div", { class: "panel-card", text: `Не удалось загрузить диалог: ${err.message}` }));
       return;
     }
+    if (seq !== renderSeq) return;
 
     const d = data.dialog;
-    setBreadcrumbs([
+    const crumbs = [
       { label: state.game, onClick: () => navigate({ type: "overview", game: state.game }) },
       { label: d.act || "other" },
-      { label: d.name },
-    ]);
+      data.focusNode
+        ? { label: d.name, onClick: () => navigate({ type: "dialog", game: state.game, guid: d.guid, name: d.name }) }
+        : { label: d.name },
+    ];
+    if (data.focusNode) crumbs.push({ label: `Фокус: ${data.focusNode.name}` });
+    setBreadcrumbs(crumbs);
 
-    const entriesBlock = data.entries?.length
-      ? el("div", { class: "entry-list" },
-          el("span", { class: "pane-meta", text: "Точки входа:" }),
-          data.entries.map((e) => el("span", {
-            class: "badge" + (e.conditional ? " warn" : " dialog"),
-            text: `${e.kind}: ${e.sourceName}${e.conditional ? " (условно)" : ""}`,
+    let entriesBlock = null;
+    if (data.entries?.length) {
+      const shown = data.entries.slice(0, 4);
+      const rest = data.entries.slice(4);
+      const makeEntryChip = (e) => el("span", {
+        class: "badge" + (e.conditional ? " warn" : " dialog"),
+        text: `${e.kind}: ${e.sourceName}${e.conditional ? " (усл.)" : ""}`,
+      });
+      entriesBlock = el("div", { class: "entry-list" },
+        el("span", { class: "pane-meta", text: `Точки входа (${data.entries.length}):` }),
+        shown.map(makeEntryChip),
+        rest.length
+          ? el("details", { class: "inline-more" },
+              el("summary", { text: `+ ещё ${rest.length}` }),
+              el("div", { class: "entry-list" }, rest.map(makeEntryChip))
+            )
+          : null
+      );
+    }
+
+    const questsBlock = data.relatedQuests?.length
+      ? el("div", { class: "related-quests-row" },
+          el("span", { class: "pane-meta", text: "Связанные квесты:" }),
+          data.relatedQuests.map((rq) => el("button", {
+            type: "button",
+            class: "touch-pill writer",
+            text: pickLocalized(rq.title, rq.name),
+            title: `Открыть макро-карту квеста ${rq.name}`,
+            onclick: () => navigate({ type: "quest", game: state.game, guid: rq.guid, name: rq.name }),
           }))
         )
       : null;
 
-    const filterInput = el("input", {
-      type: "search",
-      class: "dlg-filter-input",
-      placeholder: "Фильтр реплик/условий на странице...",
-    });
+    const graphHost = el("div");
 
-    const nodeList = el("div", { class: "node-list" });
-    let loadedNodes = [...data.nodes];
-    let nextCursor = data.next_cursor;
-    const rev = data.revision;
-
-    const renderNodes = () => {
-      nodeList.replaceChildren();
-      const q = (filterInput.value || "").trim().toLowerCase();
-      for (const n of loadedNodes) {
-        const txt = pickFieldText(n.text, ["Text", "Title", "Description"]);
-        const condStr = (n.conditions || []).map((c) => `${c.slot}: ${c.formula}`).join(" · ");
-        const actStr = (n.actions || []).map((a) => `${a.slot}: ${a.summary}`).join(" · ");
-        if (q) {
-          const hay = `${n.name} ${n.kind} ${n.speaker || ""} ${txt} ${condStr} ${actStr}`.toLowerCase();
-          if (!hay.includes(q)) continue;
-        }
-        const depthCls = Math.min(n.depth || 0, 8);
-        const card = el("article", {
-          class: `dlg-node kind-${n.kind}` + (depthCls ? ` depth-${depthCls}` : "") + (focusGuid && n.guid === focusGuid ? " focused" : ""),
-          id: `node-${n.guid}`,
-        },
-          el("div", { class: "dlg-node-head" },
-            el("span", { class: "badge", text: `${n.id} · ${n.kind}` }),
-            el("strong", { text: n.name }),
-            n.speaker ? el("span", { class: "badge dialog", text: n.speaker }) : null,
-            n.showOnce ? el("span", { class: "badge", text: "ShowOnce" }) : null,
-            n.alignmentReq ? el("span", { class: "badge warn", text: n.alignmentReq }) : null,
-            n.mythicReq ? el("span", { class: "badge flag", text: `Mythic: ${n.mythicReq}` }) : null,
-            n.statType ? el("span", { class: "badge epilogue", text: `${n.statType} DC ${n.dc ?? 0}` }) : null,
-            el("button", { class: "guid-chip", type: "button", text: n.guid.slice(0, 8), title: "Скопировать GUID", onclick: () => copyText(n.guid, "GUID узла") })
-          ),
-          txt ? el("p", { class: "dlg-node-text", text: txt }) : null,
-          condStr ? el("div", { class: "formula-line", text: `Условия: ${condStr}` }) : null,
-          actStr ? el("div", { class: "formula-line", text: `Действия: ${actStr}` }) : null
-        );
-        nodeList.append(card);
-      }
-    };
-
-    filterInput.addEventListener("input", renderNodes);
-    renderNodes();
-
-    const loadMoreBtn = el("button", {
-      type: "button",
-      class: "btn-outline mt-12",
-      text: `Загрузить следующие узлы (осталось ${data.remaining})`,
-      hidden: !nextCursor,
-      onclick: async () => {
-        if (!nextCursor) return;
-        loadMoreBtn.disabled = true;
-        try {
-          const more = await api({
-            action: "dialog", game: state.game, guid, detail: "standard", depth: 10, limit: 80,
-            cursor: nextCursor, revision: rev,
-          });
-          loadedNodes.push(...more.nodes);
-          nextCursor = more.next_cursor;
-          renderNodes();
-          loadMoreBtn.textContent = `Загрузить следующие узлы (осталось ${more.remaining})`;
-          loadMoreBtn.hidden = !nextCursor;
-        } catch (err) {
-          showToast(`Ошибка дозагрузки: ${err.message}`);
-        } finally {
-          loadMoreBtn.disabled = false;
-        }
-      },
-    });
-
-    main.replaceChildren(
+    main.replaceChildren(...[
       el("h1", { class: "page-title", text: d.name }),
       el("div", { class: "meta-strip" },
         el("span", { class: "badge dialog", text: d.dialogType === "Book" ? "Книжный эпизод" : "Диалог" }),
         el("span", { class: "badge", text: d.act || "other" }),
-        el("span", { class: "badge", text: `Узлов в обходе: ${data.totalNodes}` }),
-        el("button", { class: "guid-chip", type: "button", text: d.guid, title: "Скопировать GUID", onclick: () => copyText(d.guid, "GUID диалога") })
+        el("span", { class: "badge", text: `Узлов: ${data.totalNodes}${data.truncated ? "+" : ""}` }),
+        el("button", { class: "guid-chip", type: "button", text: d.guid, title: "Скопировать GUID диалога", onclick: () => copyText(d.guid, "GUID диалога") }),
+        el("button", { class: "guid-chip", type: "button", text: "Копировать имя", onclick: () => copyText(d.name, "Имя диалога") }),
+        d.file ? el("button", { class: "guid-chip", type: "button", text: "Копировать путь", title: d.file, onclick: () => copyText(d.file, "Путь файла") }) : null
       ),
       entriesBlock,
-      filterInput,
-      nodeList,
-      loadMoreBtn
-    );
+      questsBlock,
+      graphHost,
+    ].filter(Boolean));
 
-    if (focusGuid) {
-      const target = document.getElementById(`node-${focusGuid}`);
-      if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (window.StoryAtlasGraph) {
+      activeDialogGraph = window.StoryAtlasGraph.mountDialogGraph(graphHost, data, {
+        getText: (node) => pickFieldText(node.text, ["Text", "Title", "Description"]),
+        copyText,
+        density: state.mapDensity,
+        onDensityChange: (next) => applyDensity(next),
+        focusGuid,
+        saves: state.saves,
+        onFocusSubtree: (nodeGuid) => navigate({ type: "dialog", game: state.game, guid: d.guid, rootNode: nodeGuid, name: d.name }),
+        onResetFocus: () => navigate({ type: "dialog", game: state.game, guid: d.guid, name: d.name }),
+        mountInspector: window.StoryAtlasInspector
+          ? (inspEl, hooksApi) => window.StoryAtlasInspector.createInspector(inspEl, data, {
+              game: state.game,
+              api,
+              cleanText: cleanGameText,
+              copyText,
+              saves: state.saves,
+              onJumpToNodeInDialog: hooksApi.jumpToGuid,
+              onOpenDialog: (dlgGuid, nodeGuid) => navigate({ type: "dialog", game: state.game, guid: dlgGuid, focusGuid: nodeGuid }),
+              onOpenQuest: (qGuid, qName) => navigate({ type: "quest", game: state.game, guid: qGuid, name: qName }),
+              onOpenImpactPage: (sGuid, sName) => navigate({ type: "impact", game: state.game, guid: sGuid, name: sName }),
+              onFocusSubtree: (nodeGuid) => navigate({ type: "dialog", game: state.game, guid: d.guid, rootNode: nodeGuid, name: d.name }),
+              onToggleCollapse: hooksApi.toggleCollapse,
+              getNodeCollapseInfo: hooksApi.getNodeCollapseInfo,
+            })
+          : null,
+      });
     }
   }
 
   /* ---------- Impact View (Etudes / Flags / Objectives) ---------- */
-  async function renderImpactView(main, guid) {
+  async function renderImpactView(main, guid, seq = renderSeq) {
     main.replaceChildren(el("div", { class: "pane-meta", text: "Загрузка карты влияния..." }));
     let data;
     try {
       data = await api({ action: "impact", game: state.game, guid, limit: 60 });
     } catch (err) {
+      if (seq !== renderSeq) return;
       main.replaceChildren(el("div", { class: "panel-card", text: `Не удалось загрузить влияние: ${err.message}` }));
       return;
     }
+    if (seq !== renderSeq) return;
 
     const t = data.state || { guid, name: guid.slice(0, 8), kind: "Unknown" };
     setBreadcrumbs([
@@ -1356,9 +1389,169 @@
     );
   }
 
+  /* ---------- .zks Save Loader Bar & Diff View (25.3.4) ---------- */
+  function showSaveWarn(msg) {
+    const box = $("saveWarn");
+    if (!msg) {
+      box.hidden = true;
+      box.textContent = "";
+    } else {
+      box.hidden = false;
+      box.textContent = msg;
+    }
+  }
+
+  function updateSaveBarUi() {
+    const a = state.saves.A;
+    const b = state.saves.B;
+    $("saveLabelA").textContent = a ? `A: ${a.label} (${a.game}, гл. ${a.chapter})` : "Сейв A · перетащите .zks или выберите";
+    $("saveLabelB").textContent = b ? `B: ${b.label} (${b.game}, гл. ${b.chapter})` : "+ Сейв B (для сравнения)";
+    $("saveDropA").classList.toggle("loaded", Boolean(a));
+    $("saveDropB").classList.toggle("loaded", Boolean(b));
+    $("saveClearA").hidden = !a;
+    $("saveClearB").hidden = !b;
+    $("saveSwap").hidden = !(a && b);
+    $("saveDiffBtn").hidden = !(a && b);
+    $("saveResetAll").hidden = !(a || b);
+
+    const mismatch = [];
+    if (a && a.game !== state.game) mismatch.push(`Сейв A принадлежит ${a.game}`);
+    if (b && b.game !== state.game) mismatch.push(`Сейв B принадлежит ${b.game}`);
+    if (mismatch.length) {
+      showSaveWarn(`${mismatch.join("; ")}, а открыт Атлас ${state.game}. Оверлей отключён до переключения игры или сброса.`);
+    } else {
+      showSaveWarn("");
+    }
+  }
+
+  async function loadSaveFile(slot, file) {
+    if (!file || typeof StorySave === "undefined") return;
+    showSaveWarn("");
+    try {
+      const parsed = await StorySave.read(file, state.game);
+      if (slot === "B" && state.saves.A && state.saves.A.game === parsed.game) {
+        if (state.saves.A.campaign !== parsed.campaign) {
+          showSaveWarn("Внимание: у Сейва A и Сейва B разные кампании — сравнение может быть некорректным.");
+        }
+      }
+      state.saves[slot] = parsed;
+      updateSaveBarUi();
+      showToast(`Загружен Сейв ${slot}: ${parsed.label} (${parsed.game})`);
+      renderCurrentView();
+    } catch (err) {
+      showSaveWarn(`Не удалось загрузить ${file.name}: ${err.message}`);
+    }
+  }
+
+  function renderSaveDiffView(main) {
+    const a = state.saves.A;
+    const b = state.saves.B;
+    setBreadcrumbs([
+      { label: state.game, onClick: () => navigate({ type: "overview", game: state.game }) },
+      { label: "Сводка отличий сохранений" },
+    ]);
+    if (!a || !b) {
+      main.replaceChildren(el("div", { class: "panel-card", text: "Загрузите оба сохранения (Сейв A и Сейв B) в панели выше, чтобы увидеть отличия." }));
+      return;
+    }
+    let changes;
+    try {
+      changes = StorySave.compare(a, b);
+    } catch (err) {
+      main.replaceChildren(el("div", { class: "panel-card", text: `Сравнение невозможно: ${err.message}` }));
+      return;
+    }
+
+    const groupLabels = {
+      etudes: "Этюды",
+      flags: "Флаги",
+      quests: "Квесты",
+      objectives: "Цели квестов",
+      answers: "Выбранные ответы",
+      cues: "Показанные реплики",
+      dialogs: "Пройденные диалоги",
+    };
+    const grouped = new Map();
+    for (const ch of changes) {
+      if (!grouped.has(ch.key)) grouped.set(ch.key, []);
+      grouped.get(ch.key).push(ch);
+    }
+
+    const sections = [...grouped.entries()].map(([k, list]) =>
+      el("section", { class: "panel-card" },
+        el("h3", { class: "sub-title mt-0", text: `${groupLabels[k] || k} (${list.length})` }),
+        el("div", { class: "link-list" },
+          list.slice(0, 60).map((ch) =>
+            el("button", {
+              type: "button",
+              class: "link-row",
+              onclick: () => {
+                if (k === "quests") navigate({ type: "quest", game: state.game, guid: ch.id });
+                else if (k === "dialogs") navigate({ type: "dialog", game: state.game, guid: ch.id });
+                else navigate({ type: "impact", game: state.game, guid: ch.id });
+              },
+            },
+              el("span", {},
+                el("span", { class: "title", text: ch.id }),
+                el("span", { class: "sub", text: `${String(ch.before ?? "—")} → ${String(ch.after ?? "—")}` })
+              ),
+              el("span", { class: "badge", text: "Открыть →" })
+            )
+          )
+        )
+      )
+    );
+
+    main.replaceChildren(
+      el("h1", { class: "page-title", text: `Сводка отличий: ${a.label} → ${b.label}` }),
+      el("div", { class: "meta-strip" },
+        el("span", { class: "badge", text: `Игра: ${a.game}` }),
+        el("span", { class: "badge", text: `Всего изменений: ${changes.length}` })
+      ),
+      sections.length ? el("div", { class: "two-col" }, sections) : el("div", { class: "panel-card mt-12", text: "Значимых отличий в сюжетных полях не обнаружено." })
+    );
+  }
+
+  function wireSaveDrop(slot, dropEl, inputEl, clearBtn) {
+    inputEl.addEventListener("change", () => {
+      if (inputEl.files?.[0]) loadSaveFile(slot, inputEl.files[0]);
+      inputEl.value = "";
+    });
+    dropEl.addEventListener("dragover", (ev) => { ev.preventDefault(); dropEl.classList.add("dragover"); });
+    dropEl.addEventListener("dragleave", () => dropEl.classList.remove("dragover"));
+    dropEl.addEventListener("drop", (ev) => {
+      ev.preventDefault();
+      dropEl.classList.remove("dragover");
+      const file = ev.dataTransfer?.files?.[0];
+      if (file) loadSaveFile(slot, file);
+    });
+    clearBtn.addEventListener("click", () => {
+      state.saves[slot] = null;
+      updateSaveBarUi();
+      renderCurrentView();
+    });
+  }
+
+  wireSaveDrop("A", $("saveDropA"), $("saveInputA"), $("saveClearA"));
+  wireSaveDrop("B", $("saveDropB"), $("saveInputB"), $("saveClearB"));
+  $("saveSwap").addEventListener("click", () => {
+    const tmp = state.saves.A;
+    state.saves.A = state.saves.B;
+    state.saves.B = tmp;
+    updateSaveBarUi();
+    renderCurrentView();
+  });
+  $("saveDiffBtn").addEventListener("click", () => navigate({ type: "save_diff", game: state.game }));
+  $("saveResetAll").addEventListener("click", () => {
+    state.saves = { A: null, B: null };
+    updateSaveBarUi();
+    renderCurrentView();
+  });
+
   /* ---------- Event Wiring & Hotkeys ---------- */
   $("brandHome").addEventListener("click", () => navigate({ type: "overview", game: state.game }));
   $("navHome").addEventListener("click", () => navigate({ type: "overview", game: state.game }));
+  $("navReactivity").addEventListener("click", () => navigate({ type: "reactivity", game: state.game }));
   $("navBack").addEventListener("click", goBack);
   $("navForward").addEventListener("click", goForward);
   $("sidebarToggle").addEventListener("click", () => applySidebar(!state.sidebarCollapsed));

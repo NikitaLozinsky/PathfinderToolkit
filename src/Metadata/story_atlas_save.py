@@ -547,6 +547,7 @@ def check_etude_conflicts(
         "game": meta["game"],
         "revision": meta["revision"],
         "partial": meta["partial"],
+        "sourceNote": "static_dump_only",
         "action": "check_conflicts",
         "save": (
             {"saveId": save["saveId"], "name": save["name"], "chapter": save["chapter"], "area": save["area"]}

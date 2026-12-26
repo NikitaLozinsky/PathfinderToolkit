@@ -5,6 +5,7 @@ Start with:
 Or double-click `Pathfinder Story Atlas.pyw` in Windows Explorer.
 """
 import argparse
+from collections import deque
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -21,6 +22,10 @@ import story_atlas_query as saq
 UI_DIR = Path(__file__).resolve().with_name("story_atlas_ui")
 STATIC_ASSETS = {
     "app.css": "text/css",
+    "save.js": "application/javascript",
+    "save_overlay.js": "application/javascript",
+    "graph.js": "application/javascript",
+    "inspector.js": "application/javascript",
     "app.js": "application/javascript",
 }
 
@@ -557,6 +562,340 @@ def query_quest_map(game: str, term: str) -> dict:
         return base
 
 
+def query_dialog_graph(game: str, term: str, root_node: str | None = None, max_nodes: int = 1000) -> dict:
+    """Return full interactive dialog graph (up to max_nodes) for the visual canvas (25.3.2)."""
+    max_nodes = max(10, min(int(max_nodes), 1500))
+    db, meta = _open_ro(game)
+    with closing(db):
+        dlg_guid, dlg_node = saq.resolve_guid_or_name(db, term, "BlueprintDialog")
+        if not dlg_node:
+            raise ValueError(f"not found: {term}")
+
+        start_oid = dlg_node["object_id"]
+        focus_info = None
+        if root_node:
+            _, rn = saq.resolve_guid_or_name(db, root_node)
+            if not rn:
+                raise ValueError(f"not found: {root_node}")
+            start_oid = rn["object_id"]
+            focus_info = {"guid": rn["guid"], "name": rn["name"], "kind": rn["kind"].removeprefix("Blueprint")}
+
+        # Deterministic BFS collecting all reachable nodes up to max_nodes
+        ordered_oids = []
+        seen_depth = {start_oid: 0}
+        queue = deque([(start_oid, 0)])
+        edges_by_src: dict[int, list[dict]] = {}
+        truncated = False
+
+        while queue:
+            cur_oid, cur_d = queue.popleft()
+            ordered_oids.append(cur_oid)
+            frows = db.execute(
+                """SELECT edge_id, dst_guid, dst_id, edge_kind, order_idx, strategy, status
+                   FROM flow_edges WHERE src_id = ?
+                   ORDER BY edge_kind, order_idx, edge_id""",
+                (cur_oid,),
+            ).fetchall()
+            edges_by_src[cur_oid] = [dict(r) for r in frows]
+            for fr in frows:
+                dst_id = fr["dst_id"]
+                if dst_id is None or dst_id in seen_depth:
+                    continue
+                if len(seen_depth) >= max_nodes:
+                    truncated = True
+                    continue
+                seen_depth[dst_id] = cur_d + 1
+                queue.append((dst_id, cur_d + 1))
+
+        # Batch fetch node details, texts, speakers, conditions, actions
+        oid_to_node = {}
+        ph = ",".join("?" * len(ordered_oids))
+        for r in db.execute(
+            f"SELECT object_id, guid, name, kind, file, act_tag, deleted, attrs_json FROM nodes WHERE object_id IN ({ph})",
+            ordered_oids,
+        ).fetchall():
+            oid_to_node[r["object_id"]] = dict(r)
+
+        counters: dict[str, int] = {}
+        oid_to_alias: dict[int, str] = {}
+        for oid in ordered_oids:
+            nd = oid_to_node[oid]
+            pref = saq.ALIAS_PREFIX.get(nd["kind"], "N")
+            counters[pref] = counters.get(pref, 0) + 1
+            oid_to_alias[oid] = f"{pref}{counters[pref]}"
+
+        cond_by_oid: dict[int, list[dict]] = {}
+        for r in db.execute(
+            f"SELECT owner_id, slot, operation, formula, has_unknown, ast_json FROM condition_trees WHERE owner_id IN ({ph}) ORDER BY tree_id",
+            ordered_oids,
+        ).fetchall():
+            item = {"slot": r["slot"], "op": r["operation"], "formula": r["formula"], "ast": json.loads(r["ast_json"])}
+            if r["has_unknown"]:
+                item["unknown"] = True
+            cond_by_oid.setdefault(r["owner_id"], []).append(item)
+
+        act_by_oid: dict[int, list[dict]] = {}
+        for r in db.execute(
+            f"SELECT owner_id, slot, summary, ast_json FROM action_trees WHERE owner_id IN ({ph}) ORDER BY tree_id",
+            ordered_oids,
+        ).fetchall():
+            act_by_oid.setdefault(r["owner_id"], []).append({
+                "slot": r["slot"],
+                "summary": r["summary"],
+                "ast": json.loads(r["ast_json"]),
+            })
+
+        # Resolve target GUID names/kinds for clickable condition & action trees
+        ref_guids = set()
+        for r in db.execute(f"SELECT DISTINCT target_guid FROM condition_atoms WHERE owner_id IN ({ph}) AND target_guid IS NOT NULL", ordered_oids).fetchall():
+            ref_guids.add(r[0])
+        for r in db.execute(f"SELECT DISTINCT target_guid FROM action_atoms WHERE owner_id IN ({ph}) AND target_guid IS NOT NULL", ordered_oids).fetchall():
+            ref_guids.add(r[0])
+        ref_names: dict[str, dict] = {}
+        if ref_guids:
+            r_list = sorted(ref_guids)
+            r_ph = ",".join("?" * len(r_list))
+            for r in db.execute(
+                f"SELECT guid, name, kind, dialog_guid FROM nodes WHERE guid IN ({r_ph}) AND deleted=0",
+                r_list,
+            ).fetchall():
+                ref_names[r["guid"]] = {"name": r["name"], "kind": r["kind"], "dialogGuid": r["dialog_guid"]}
+
+        # Dialog-scoped reactivity & injection hooks for canvas overlays (25.3.3)
+        reactivity_rows = [
+            {
+                "ownerGuid": r["owner_guid"],
+                "ownerName": r["owner_name"],
+                "category": r["category"],
+                "subtype": r["subtype"],
+                "targetGuid": r["target_guid"],
+                "targetName": r["target_name"],
+                "dc": r["dc"],
+            }
+            for r in db.execute(
+                """SELECT owner_guid, owner_name, category, subtype, target_guid, target_name, dc
+                   FROM reactivity_index WHERE dialog_guid = ?
+                   ORDER BY category, owner_name""",
+                (dlg_guid,),
+            ).fetchall()
+        ]
+        hook_rows = [
+            {
+                "nodeGuid": r["node_guid"],
+                "nodeName": r["node_name"],
+                "nodeKind": r["node_kind"],
+                "hookKind": r["hook_kind"],
+                "existingCount": r["existing_count"],
+                "showOnce": bool(r["show_once"]),
+                "strategy": r["strategy"],
+                "incomingRefs": r["incoming_refs"],
+                "dependentChecks": r["dependent_checks"],
+                "risk": r["risk_level"],
+                "notes": r["notes"],
+            }
+            for r in db.execute(
+                """SELECT node_guid, node_name, node_kind, hook_kind, existing_count, show_once,
+                          strategy, incoming_refs, dependent_checks, risk_level, notes
+                   FROM injection_hooks WHERE dialog_guid = ?
+                   ORDER BY risk_level, node_name""",
+                (dlg_guid,),
+            ).fetchall()
+        ]
+
+        text_by_oid: dict[int, list[tuple]] = {}
+        for r in db.execute(
+            f"SELECT object_id, field, ru, en, embedded FROM texts WHERE object_id IN ({ph}) ORDER BY field",
+            ordered_oids,
+        ).fetchall():
+            text_by_oid.setdefault(r["object_id"], []).append((r["field"], r["ru"], r["en"], r["embedded"]))
+
+        speaker_by_oid: dict[int, str] = {}
+        for r in db.execute(
+            f"""SELECT se.src_id, COALESCE(u.name, substr(se.dst_guid, 1, 8)) AS sname
+                FROM struct_edges se
+                LEFT JOIN nodes u ON u.guid = se.dst_guid AND u.deleted = 0
+                WHERE se.src_id IN ({ph}) AND se.rel = 'speaker'""",
+            ordered_oids,
+        ).fetchall():
+            speaker_by_oid[r["src_id"]] = r["sname"]
+
+        nodes_out = []
+        edges_out = []
+        for oid in ordered_oids:
+            nd = oid_to_node[oid]
+            alias = oid_to_alias[oid]
+            attrs = json.loads(nd["attrs_json"]) if nd["attrs_json"] else {}
+            entry = {
+                "id": alias,
+                "guid": nd["guid"],
+                "name": nd["name"],
+                "kind": nd["kind"].removeprefix("Blueprint"),
+                "depth": seen_depth[oid],
+                "file": nd["file"],
+            }
+            if nd["deleted"]:
+                entry["deleted"] = True
+            if oid in speaker_by_oid:
+                entry["speaker"] = speaker_by_oid[oid]
+            for k in ("dialogType", "showOnce", "showOnceCurrentDialog", "requireValidCue",
+                      "alignmentReq", "mythicReq", "alignmentShift", "statType", "dc", "hidden", "showCheck"):
+                if k in attrs and attrs[k] not in (None, False):
+                    entry[k] = attrs[k]
+            if oid in cond_by_oid:
+                entry["conditions"] = cond_by_oid[oid]
+            if oid in act_by_oid:
+                entry["actions"] = act_by_oid[oid]
+            tx = saq.pick_texts(text_by_oid.get(oid, []), "full", "both")
+            if tx:
+                entry["text"] = tx
+            nodes_out.append(entry)
+
+            for fr in edges_by_src.get(oid, []):
+                dst_id = fr["dst_id"]
+                if dst_id not in oid_to_alias:
+                    continue
+                e_obj = {
+                    "from": alias,
+                    "to": oid_to_alias[dst_id],
+                    "kind": fr["edge_kind"],
+                    "order": fr["order_idx"],
+                }
+                if fr["strategy"]:
+                    e_obj["strategy"] = fr["strategy"]
+                if fr["status"] != "resolved":
+                    e_obj["status"] = fr["status"]
+                edges_out.append(e_obj)
+
+        entries_out = [
+            {
+                "kind": r["entry_kind"],
+                "sourceGuid": r["guid"],
+                "sourceName": r["name"],
+                "sourceKind": r["kind"],
+                "conditional": bool(r["conditional"]),
+                "act": r["act_tag"],
+            }
+            for r in db.execute(
+                """SELECT e.entry_kind, e.conditional, n.guid, n.name, n.kind, n.act_tag
+                   FROM dialog_entries e
+                   JOIN nodes n ON n.object_id = e.source_id
+                   WHERE e.dialog_guid = ?
+                   ORDER BY e.entry_kind, n.name, e.entry_id LIMIT 30""",
+                (dlg_guid,),
+            ).fetchall()
+        ]
+
+        # Related quests for quick navigation back to quest macro-maps
+        related_quests = []
+        for qr in db.execute(
+            """SELECT DISTINCT q.guid, q.name, q.act_tag, q.object_id
+               FROM state_impact si
+               JOIN nodes q ON q.guid = si.state_guid AND q.kind = 'BlueprintQuest' AND q.deleted = 0
+               WHERE si.dialog_guid = ?
+               ORDER BY q.name LIMIT 12""",
+            (dlg_guid,),
+        ).fetchall():
+            qtrows = db.execute("SELECT field, ru, en, embedded FROM texts WHERE object_id=?", (qr["object_id"],)).fetchall()
+            related_quests.append({
+                "guid": qr["guid"],
+                "name": qr["name"],
+                "act": qr["act_tag"],
+                "title": _pick_title(qtrows),
+            })
+
+        dlg_attrs = json.loads(dlg_node["attrs_json"]) if dlg_node.get("attrs_json") else {}
+        return {
+            "game": meta["game"],
+            "revision": meta["revision"],
+            "partial": meta["partial"],
+            "action": "dialog_graph",
+            "rootId": oid_to_alias[start_oid],
+            "focusNode": focus_info,
+            "dialog": {
+                "guid": dlg_guid,
+                "name": dlg_node["name"],
+                "act": dlg_node["act_tag"],
+                "file": dlg_node["file"],
+                "dialogType": dlg_attrs.get("dialogType", "Common"),
+            },
+            "entries": entries_out,
+            "relatedQuests": related_quests,
+            "refNames": ref_names,
+            "reactivity": reactivity_rows,
+            "hooks": hook_rows,
+            "totalNodes": len(nodes_out),
+            "truncated": truncated,
+            "nodes": nodes_out,
+            "edges": edges_out,
+        }
+
+
+def query_raw_node(game: str, guid: str) -> dict:
+    """Read raw .jbp/.json file for a node strictly inside the game's dump directory."""
+    db, _meta = _open_ro(game)
+    with closing(db):
+        _, node = saq.resolve_guid_or_name(db, guid)
+        if not node:
+            raise ValueError(f"not found: {guid}")
+        rel_file = node["file"]
+        node_guid = node["guid"]
+
+    try:
+        dump_root, _ = sa.sources(game)
+    except (KeyError, ValueError, OSError):
+        return {"available": False, "reason": "dump_unavailable", "guid": node_guid, "file": rel_file, "raw": None}
+
+    if not dump_root or not dump_root.is_dir():
+        return {"available": False, "reason": "dump_unavailable", "guid": node_guid, "file": rel_file, "raw": None}
+
+    try:
+        resolved_root = dump_root.resolve()
+        full_path = (dump_root / rel_file).resolve(strict=True)
+        expected_ext = ".jbp" if game == "WOTR" else ".json"
+        if not full_path.is_relative_to(resolved_root) or full_path.suffix.lower() != expected_ext:
+            raise ValueError("invalid source path")
+        raw = json.loads(full_path.read_bytes().decode("utf-8"))
+        return {"available": True, "guid": node_guid, "file": rel_file, "raw": raw}
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        return {"available": False, "reason": str(exc), "guid": node_guid, "file": rel_file, "raw": None}
+
+
+def query_reactivity_overview(game: str, act: str | None = None, category: str | None = None, subtype: str | None = None, limit: int = 50, cursor: str | None = None) -> dict:
+    """Return RPG reactivity distribution by act and category plus paginated matching items."""
+    db, meta = _open_ro(game)
+    with closing(db):
+        by_act = [
+            {"act": r[0] or "other", "count": int(r[1])}
+            for r in db.execute(
+                "SELECT COALESCE(act_tag, 'other') AS a, COUNT(*) FROM reactivity_index GROUP BY a ORDER BY COUNT(*) DESC"
+            ).fetchall()
+        ]
+        cat_clauses = []
+        cat_params = []
+        if act:
+            cat_clauses.append("COALESCE(act_tag, 'other') = ?")
+            cat_params.append(act)
+        cat_where = ("WHERE " + " AND ".join(cat_clauses)) if cat_clauses else ""
+        by_category_all = [
+            {"category": r[0], "count": int(r[1])}
+            for r in db.execute(
+                f"SELECT category, COUNT(*) FROM reactivity_index {cat_where} GROUP BY category ORDER BY COUNT(*) DESC",
+                cat_params,
+            ).fetchall()
+        ]
+        paged = saq.query_reactivity_paged(
+            db, meta,
+            category=category or None,
+            subtype=subtype or None,
+            act=act or None,
+            limit=max(1, min(int(limit), 200)),
+            cursor=cursor or None,
+        )
+        paged["byAct"] = by_act
+        paged["byCategoryScope"] = by_category_all
+        return paged
+
+
 def dispatch(args: dict) -> dict:
     action = args.get("action")
     if action == "status":
@@ -585,6 +924,24 @@ def dispatch(args: dict) -> dict:
         )
     if action == "quest_map":
         return query_quest_map(game, str(args.get("guid") or "").strip())
+    if action == "raw_node":
+        return query_raw_node(game, str(args.get("guid") or "").strip())
+    if action == "reactivity_overview":
+        return query_reactivity_overview(
+            game,
+            act=args.get("act") or None,
+            category=args.get("category") or None,
+            subtype=args.get("subtype") or None,
+            limit=int(args.get("limit") or 50),
+            cursor=args.get("cursor") or None,
+        )
+    if action == "dialog_graph":
+        return query_dialog_graph(
+            game,
+            str(args.get("guid") or "").strip(),
+            root_node=args.get("rootNode") or None,
+            max_nodes=int(args.get("maxNodes") or 1000),
+        )
     if action == "dialog":
         return sa.query_dialog(
             game,
@@ -665,7 +1022,8 @@ class StoryAtlasHandler(BaseHTTPRequestHandler):
         if self.path.startswith(prefix):
             name = self.path[len(prefix):]
             if name in STATIC_ASSETS:
-                return self._send_bytes((UI_DIR / name).read_bytes(), STATIC_ASSETS[name])
+                asset_path = Path(__file__).with_name("save.js") if name == "save.js" else (UI_DIR / name)
+                return self._send_bytes(asset_path.read_bytes(), STATIC_ASSETS[name])
         return self.send_error(404)
 
     def do_POST(self):
