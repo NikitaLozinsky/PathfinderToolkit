@@ -64,13 +64,14 @@ def http_post(url: str, payload: dict, origin: str | None = None):
 
 class StoryAtlasWebTests(unittest.TestCase):
     def test_offline_assets_have_no_external_urls(self):
-        for name in ("index.html", "app.css", "app.js"):
+        for name in ("index.html", "app.css", "save_overlay.js", "graph.js", "inspector.js", "app.js"):
             text = (UI_DIR / name).read_text(encoding="utf-8")
             cleaned = text.replace("http://www.w3.org/2000/svg", "")
             self.assertNotRegex(cleaned, r"https?://", f"External URL found in {name}")
         # Strict CSP style-src 'self': ensure no inline style attributes in HTML or JS
         self.assertNotRegex((UI_DIR / "index.html").read_text(encoding="utf-8"), r"\bstyle\s*=")
-        self.assertNotRegex((UI_DIR / "app.js").read_text(encoding="utf-8"), r"\bstyle\s*:")
+        for js in ("save_overlay.js", "graph.js", "inspector.js", "app.js"):
+            self.assertNotRegex((UI_DIR / js).read_text(encoding="utf-8"), r"\bstyle\s*:")
 
     def test_missing_one_game_degrades_gracefully(self):
         with TemporaryDirectory() as tmp:
@@ -96,7 +97,7 @@ class StoryAtlasWebTests(unittest.TestCase):
             self.assertIn("frame-ancestors 'none'", csp)
             self.assertIn("Сюжетный Атлас", html.decode("utf-8"))
 
-            for asset in ("app.css", "app.js"):
+            for asset in ("app.css", "save.js", "save_overlay.js", "graph.js", "inspector.js", "app.js"):
                 acode, _, abody = http_get(base_url + "assets/" + asset)
                 self.assertEqual(acode, 200)
                 self.assertGreater(len(abody), 500)
@@ -157,6 +158,45 @@ class StoryAtlasWebTests(unittest.TestCase):
             first_dlg_guid = qm["dialogs"][0]["guid"]
             _, dlg = http_post(api_url, {"action": "dialog", "game": "WOTR", "guid": first_dlg_guid}, origin=origin_str)
             self.assertTrue(dlg["ok"] and len(dlg["data"]["nodes"]) >= 1)
+
+            # Full dialog_graph API (25.3.2): MeetCamelia, Dialogue_Arueshalae_Main (+ focusNode), BookEvent, KM
+            _, g_mc = http_post(api_url, {"action": "dialog_graph", "game": "WOTR", "guid": "MeetCamelia"}, origin=origin_str)
+            self.assertTrue(g_mc["ok"] and g_mc["data"]["totalNodes"] == 22)
+            cue23 = next(n for n in g_mc["data"]["nodes"] if n["name"] == "Cue_0023")
+            c23_edges = [e for e in g_mc["data"]["edges"] if e["from"] == cue23["id"]]
+            self.assertEqual([e["order"] for e in c23_edges], [0, 1])
+            self.assertTrue(all(e.get("strategy") == "First" for e in c23_edges))
+
+            _, g_aru = http_post(api_url, {"action": "dialog_graph", "game": "WOTR", "guid": "Dialogue_Arueshalae_Main"}, origin=origin_str)
+            self.assertTrue(g_aru["ok"] and g_aru["data"]["totalNodes"] >= 250)
+            # 25.3.3 fields: refNames, reactivity, hooks (AnswersList_0003), condition AST on Answer_0218
+            self.assertTrue(g_aru["data"]["refNames"])
+            self.assertTrue(len(g_aru["data"]["reactivity"]) >= 5)
+            self.assertTrue(any(h["nodeName"] == "AnswersList_0003" for h in g_aru["data"]["hooks"]))
+            a218 = next(n for n in g_aru["data"]["nodes"] if n["name"] == "Answer_0218")
+            self.assertTrue(a218["conditions"] and a218["conditions"][0]["ast"]["node"] == "group")
+
+            # 25.3.3 raw_node & reactivity_overview
+            _, raw_res = http_post(api_url, {"action": "raw_node", "game": "WOTR", "guid": a218["guid"]}, origin=origin_str)
+            self.assertTrue(raw_res["ok"] and raw_res["data"]["guid"] == a218["guid"])
+            _, react_ov = http_post(api_url, {"action": "reactivity_overview", "game": "WOTR", "category": "mythic", "limit": 20}, origin=origin_str)
+            self.assertTrue(react_ov["ok"] and len(react_ov["data"]["byAct"]) >= 5 and len(react_ov["data"]["items"]) >= 1)
+            _, react_km = http_post(api_url, {"action": "reactivity_overview", "game": "KM", "limit": 10}, origin=origin_str)
+            self.assertTrue(react_km["ok"] and len(react_km["data"]["byCategoryScope"]) >= 3)
+            _, g_aru_focus = http_post(
+                api_url,
+                {"action": "dialog_graph", "game": "WOTR", "guid": "Dialogue_Arueshalae_Main", "rootNode": "03ebad9587cbea0438d901a0f8df44f1"},
+                origin=origin_str,
+            )
+            self.assertTrue(g_aru_focus["ok"] and g_aru_focus["data"]["focusNode"]["name"] == "AnswersList_0003")
+
+            _, g_book = http_post(api_url, {"action": "dialog_graph", "game": "WOTR", "guid": "DLC1Travel_BookEvent"}, origin=origin_str)
+            self.assertTrue(g_book["ok"] and any(n["kind"] == "BookPage" for n in g_book["data"]["nodes"]))
+            self.assertTrue(any(e["kind"] == "success" for e in g_book["data"]["edges"]))
+            self.assertTrue(any(e["kind"] == "fail" for e in g_book["data"]["edges"]))
+
+            _, g_km = http_post(api_url, {"action": "dialog_graph", "game": "KM", "guid": "OlegSvetlana_AfterBattleDialog"}, origin=origin_str)
+            self.assertTrue(g_km["ok"] and g_km["data"]["totalNodes"] >= 10)
 
             # KM quest macro-map
             _, qmap_k = http_post(api_url, {"action": "quest_map", "game": "KM", "guid": "SeedsOfLife"}, origin=origin_str)

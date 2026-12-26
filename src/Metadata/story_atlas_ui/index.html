@@ -4,7 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Сюжетный Атлас · Pathfinder Toolkit</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="assets/app.css">
+  <script defer src="assets/save.js"></script>
+  <script defer src="assets/save_overlay.js"></script>
+  <script defer src="assets/graph.js"></script>
+  <script defer src="assets/inspector.js"></script>
   <script defer src="assets/app.js"></script>
 </head>
 <body>
@@ -95,10 +100,33 @@
           <button id="navBack" class="btn-outline nav-compact" type="button" disabled title="Назад (Alt + ←)">← Назад</button>
           <button id="navForward" class="btn-outline nav-compact" type="button" disabled title="Вперёд (Alt + →)">Вперёд →</button>
           <button id="navHome" class="btn-ghost nav-compact" type="button">Обзор</button>
+          <button id="navReactivity" class="btn-outline nav-compact" type="button" title="Карта RPG-реактивности по актам и категориям">Реактивность RPG</button>
         </div>
         <div id="breadcrumbs" class="breadcrumbs"></div>
         <div id="statusBadge" class="status-badge" role="status"></div>
       </nav>
+
+      <div id="saveBar" class="save-bar" aria-label="Наложение сохранений .zks">
+        <div class="save-bar-slots">
+          <span class="save-bar-title">Сохранения .zks:</span>
+          <label class="save-drop" id="saveDropA" title="Перетащите .zks или выберите файл (Сейв A / До)">
+            <input id="saveInputA" type="file" accept=".zks" hidden>
+            <span id="saveLabelA">Сейв A · перетащите .zks или выберите</span>
+          </label>
+          <button id="saveClearA" class="btn-ghost nav-compact" type="button" hidden title="Убрать Сейв A">✕</button>
+          <label class="save-drop" id="saveDropB" title="Перетащите второй .zks для сравнения веток (Сейв B / После)">
+            <input id="saveInputB" type="file" accept=".zks" hidden>
+            <span id="saveLabelB">+ Сейв B (для сравнения)</span>
+          </label>
+          <button id="saveClearB" class="btn-ghost nav-compact" type="button" hidden title="Убрать Сейв B">✕</button>
+        </div>
+        <div class="save-bar-actions">
+          <button id="saveSwap" class="btn-outline nav-compact" type="button" hidden title="Поменять Сейв A и Сейв B местами">⇄ Поменять</button>
+          <button id="saveDiffBtn" class="btn-outline nav-compact" type="button" hidden title="Показать ленту отличий между A и B">Сводка отличий</button>
+          <button id="saveResetAll" class="btn-ghost nav-compact" type="button" hidden>Сбросить все</button>
+        </div>
+      </div>
+      <div id="saveWarn" class="save-warn" role="alert" hidden></div>
 
       <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
       <div id="mainView" class="main-view"></div>

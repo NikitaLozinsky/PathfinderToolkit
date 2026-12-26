@@ -407,3 +407,51 @@ py -3.13 -B src/Metadata/story_atlas.py WOTR export-md MeetCamelia --lang ru --r
   - Левая панель: дерево актов/глав → `Квесты`, `Книжные`, `Диалоги`, `Этюды` (для Kingmaker квесты сгруппированы по `questGroup`) и быстрый полнотекстовый поиск с фильтром типов и пагинацией.
   - Интерактивная SVG-макрокарта квеста (4 колонки: `Источники и диалоги` → `Квест и цели` → `Этюды и флаги` → `Дальше и эпилоги`), упорядоченный список целей и дополнений, предпросмотр диалога и карточка влияния `Impact` с переходами.
 - **Проверка:** `py -3.13 -B checks/StoryAtlasWebTests.py -v`.
+- **Интерактивный граф диалога (`25.3.2`):** модуль [src/Metadata/story_atlas_ui/graph.js](../src/Metadata/story_atlas_ui/graph.js) поверх `action="dialog_graph"` строит LR-граф ветвления (до 1000 узлов) с гарантией `0` перекрытий, отдельными карточками для `Dialog`, `Cue`, `BookPage`, `AnswersList`, `Answer`, `Check`, `CueSequence`, `SequenceExit`, дугами обратных петель (`↺ петля`), подписями `#0/#1 First/Random` и `✓ Успех`/`✕ Провал`, зумом/панорамированием, миникартой, подсветкой всех путей от корня, автосворачиванием глубоких веток (`> 70` узлов) с режимом «Фокус на поддереве», поиском по холсту (`F3`/`Shift+F3`) и режимом «Линейный скрипт».
+- **Инспектор условий, последствий, реактивности и точек врезки (`25.3.3`):** модуль [src/Metadata/story_atlas_ui/inspector.js](../src/Metadata/story_atlas_ui/inspector.js) добавляет правую 3-вкладочную панель («Узел и условия» с визуальным деревом `AND`/`OR`/`NOT`, явным `? unknown` и ТЗ-сниппетом точки врезки; «Последствия» с деревом `Conditional`/`RandomAction` и встроенным `Impact` с конфликтами и эпилогами; «Сырой JSON» с read-only чтением исходного `.jbp`/`.json`), подсветку реактивности и точек врезки прямо на графе, а также обзорный экран «Реактивность RPG» по актам и 10 категориям.
+- **Наложение сохранений `.zks` и сравнение веток (`25.3.4`):** браузерный парсер [src/Metadata/save.js](../src/Metadata/save.js) и модуль [src/Metadata/story_atlas_ui/save_overlay.js](../src/Metadata/story_atlas_ui/save_overlay.js) разбирают до 2 файлов `.zks` локально в памяти вкладки (без отправки на сервер и без изменения файлов), раскрашивают узлы графа диалога и макро-карты квеста (`available`, `seen`, `blocked`, `unselectable`, `unknown`), подсвечивают каждый лист `AND`/`OR`/`NOT` в инспекторе, показывают diff-бейджи (`+ открылось`, `− закрылось`, `✓ пройдено`) и сводку отличий `A → B`.
+
+
+---
+
+## 9. Сквозная приёмка, замеры и ограничения (`25.4.1`)
+
+### Результаты замеров (26.12.2026)
+
+| Метрика | Wrath of the Righteous (`WOTR`) | Kingmaker (`KM`) |
+|---|---|---|
+| Ревизия снимка (`format=2`) | `e45d1359…` | `28c258ec…` |
+| Размер SQLite (`artifacts/story-atlas/`) | `279,5 МБ` (`293 113 856` Б) | `130,4 МБ` (`136 732 672` Б) |
+| Узлов / ошибок индексации | `133 137` / `0` | `54 317` / `0` |
+| Полная сборка (из `25.1.3`) | `~146,5 с` | `~47,5 с` |
+| `status` / `catalog` (среднее) | `0,9 мс` / `7,0 мс` | `0,9 мс` / `3,2 мс` |
+| `dialog` (хаб, страница) / `dialog_graph` (весь граф) | `33,6 мс` / `60,1 мс` | `8,0 мс` / `16,7 мс` |
+| `quest` / `quest_map` (веб-макрокарта) | `48,8 мс` / `59,0 мс` | `17,1 мс` / `42,6 мс` |
+| `impact` / `reactivity` / `hooks` | `49,6 мс` / `3,0 мс` / `10,3 мс` | `24,9 мс` / `2,5 мс` / `2,6 мс` |
+| `search` (FTS5 RU/EN) | `244,1 мс` | `88,9 мс` |
+| Пиковая память процесса запросов | `33,8 МБ` | `33,8 МБ` |
+
+### Команды повторения полной приёмки
+
+```powershell
+# 1. Модульные и серверные тесты
+py -3.13 -B checks/StoryAtlasIndexTests.py -v
+py -3.13 -B checks/StoryAtlasCliTests.py -v
+py -3.13 -B checks/StoryAtlasSaveTests.py -v
+py -3.13 -B checks/StoryAtlasWebTests.py -v
+
+# 2. MCP и сквозная сверка сырого дампа ↔ CLI ↔ MCP ↔ Web (задать $env:PFKIT_MCP_DLL при занятой Release DLL)
+dotnet src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll test
+py -3.13 -B checks/StoryAtlasMcpTests.py
+py -3.13 -B checks/StoryAtlasAcceptance.py
+py -3.13 -B checks/StoryAtlasBenchmark.py
+
+# 3. Автоматическая проверка веб-Атласа в Chrome через Playwright (снимки в artifacts/story-atlas/viewer/)
+node checks/StoryAtlasViewerTests.cjs
+```
+
+### Ограничения
+
+1. **Только статический дамп (`sourceNote: "static_dump_only"`):** версия дампа не доказывает версию установленной игры и не отражает динамические Harmony/OMM-патчи, меняющие диалоги в памяти. Эта пометка возвращается во всех ответах CLI/MCP `pfkit_story` и отображается в шапке веб-Атласа (`стат. дамп`).
+2. **Границы `.zks`-оценки:** проверки внутри текущего диалога (`CurrentDialog=true`, `ShowOnceCurrentDialog`), кодовые и runtime-only условия (`UnitClass`, `CompanionInParty`, `HasFact`, `MythicRequirement`, `AlignmentRequirement`) всегда сохраняют статус `unknown` (`?`) и никогда не подменяются ложным `true`/`false`.
+3. **Изоляция артефактов:** локальные базы `artifacts/story-atlas/*.sqlite`, JSON-отчёты и скриншоты `artifacts/story-atlas/viewer/` исключены из Git через `.gitignore`.
