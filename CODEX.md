@@ -274,3 +274,28 @@ Client companion читает текущий снимок discovery и лока�
 ## 25.3.1 · Веб-оболочка Сюжетного Атласа (`story_viewer.py`)
 
 Точка запуска `Pathfinder Story Atlas.pyw` и сервер [src/Metadata/story_viewer.py](src/Metadata/story_viewer.py) работают только для чтения на `127.0.0.1` (одноразовый токен, строгий CSP `default-src 'none'; script-src 'self'; style-src 'self'` без inline-стилей, проверка `Host`/`Origin`, автозавершение по `leave`/`quit`). Фронтенд разнесён в `src/Metadata/story_atlas_ui/` (`index.html`, `app.css`, `app.js`) как модульный фундамент для `25.3.2`–`25.3.4`; в Kingmaker квесты группируются в дереве по `questGroup`. Следующий шаг этапа 25 — [25.3.2](tasks/25.3.2.md) (интерактивный граф диалога).
+
+
+## 25.3.2 · Визуальный граф ветвления диалога (`graph.js`)
+
+В [src/Metadata/story_viewer.py](src/Metadata/story_viewer.py) добавлено действие `dialog_graph` (полный BFS-граф до 1000 узлов с опциональным `rootNode`-фокусом и связанными квестами), а в [src/Metadata/story_atlas_ui/graph.js](src/Metadata/story_atlas_ui/graph.js) — 100% офлайн LR-движок раскладки DAG с DFS-выделением обратных петель (`↺ петля`), математической гарантией `0` перекрытий, миникартой, автосворачиванием крупных хабов (`> 70` узлов), подсветкой путей от корня, поиском `F3`/`Shift+F3` и режимом «Линейный скрипт» без нарушения CSP `style-src 'self'`. При прямых вызовах DOM `.append(...)`/`.replaceChildren(...)` обязательно фильтровать `null` (`.filter(Boolean)`), иначе DOM вставляет строку `"null"`. Следующий шаг этапа 25 — [25.3.3](tasks/25.3.3.md).
+
+
+## 25.3.3 · Инспектор условий, последствий, реактивности и точек врезки (`inspector.js`)
+
+Модуль [src/Metadata/story_atlas_ui/inspector.js](src/Metadata/story_atlas_ui/inspector.js) и расширенный [src/Metadata/story_viewer.py](src/Metadata/story_viewer.py) (`raw_node`, `reactivity_overview`, `refNames`/`reactivity`/`hooks`/AST в `dialog_graph`) добавляют правую 3-вкладочную панель («Узел и условия», «Последствия», «Сырой JSON»), оверлеи «Реактивность RPG» и «Точки врезки» на графе диалога (с копированием ТЗ-сниппета для агента) и обзорный экран реактивности по актам и 10 категориям (с CSP-совместимыми SVG-барами). Следующий шаг этапа 25 — [25.3.4](tasks/25.3.4.md) (наложение `.zks` и сравнение сохранений в веб-Атласе).
+
+
+## 25.3.4 · Наложение сохранений `.zks` и сравнение веток в веб-Атласе (`save_overlay.js`)
+
+Веб-Атлас переиспользует [src/Metadata/save.js](src/Metadata/save.js) (раздаётся как `assets/save.js`) и модуль [src/Metadata/story_atlas_ui/save_overlay.js](src/Metadata/story_atlas_ui/save_overlay.js) для клиентского разбора до 2 `.zks` файлов строго в памяти браузера (до 256 МБ, без отправки на сервер и без изменения файлов). Оверлей раскрашивает карточки графа диалога и макро-карты квеста (`available`/`seen`/`blocked`/`unselectable`/`unknown`), подсвечивает каждый лист AST в инспекторе (`✓`/`✕`/`?`), показывает diff-бейджи (`+ открылось`/`− закрылось`/`✓ пройдено`) и сводку отличий `A → B`, а несовпадающую игру отклоняет предупреждением. Ветка веб-Атласа (`25.3.1`–`25.3.4`) закрыта; финальный шаг этапа 25 — [25.4.1](tasks/25.4.1.md).
+
+
+## Этап 25 завершён · Сюжетный Атлас (11/11)
+
+Сквозная приёмка [25.4.1](tasks/25.4.1.md) подтвердила согласованность сырых дампов, CLI (`story_atlas.py`), MCP `pfkit_story` (34 инструмента) и локального веб-Атласа (`Pathfinder Story Atlas.pyw` / `story_viewer.py` + `story_atlas_ui/`) на WotR и Kingmaker (`StoryAtlasAcceptance.py`, `StoryAtlasBenchmark.py`, `StoryAtlasViewerTests.cjs` — все зелёные, `0` ошибок). Во всех ответах `pfkit_story` и в шапке веб-Атласа явно отмечено ограничение статического дампа (`sourceNote: "static_dump_only"` / `стат. дамп`). В `app.js` добавлен токен актуальности `renderSeq`, предотвращающий гонку рендеринга при быстрой смене экранов. Этап 25 полностью закрыт (`11/11`).
+
+
+## Этап 13 завершён · Отчёт о последствиях обновления для модов (`13.3.2`, 10/10)
+
+Инструмент [src/Metadata/update_impact.py](src/Metadata/update_impact.py) (`snapshot`, `compare`, тесты `checks/UpdateImpactTests.py`, инструкция [docs/MODCHECK.md](docs/MODCHECK.md)) сравнивает базовый и новый снимки API, блюпринтов (с локализацией) и карты патчей в пределах одной игры (`WOTR` или `KM`) строго в режиме чтения (`profileMutated: false`). Ключ отслеживания API использует короткое имя сборки (`assemblyShort|owner|memberName`), чтобы обновление `AssemblyVersion` без смены сигнатур не давало ложных поломок. Отсутствие базы фиксируется как `no_baseline`, а потерянный/пустой вход — как `incomplete_input` (код `2`) без массового удаления. Этап 13 полностью закрыт (`10/10`).

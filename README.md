@@ -14,7 +14,7 @@
 <p align="center">
   <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/actions/workflows/offline.yml"><img src="https://github.com/NikitaLozinsky/PathfinderToolkit/actions/workflows/offline.yml/badge.svg?branch=master" alt="Offline checks"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3F826B?style=flat-square" alt="MIT"></a>
-  <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/releases/tag/v0.11.0"><img src="https://img.shields.io/badge/Release-v0.11.0-C69A54?style=flat-square" alt="Release v0.11.0"></a>
+  <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/releases/tag/v0.12.0"><img src="https://img.shields.io/badge/Release-v0.12.0-C69A54?style=flat-square" alt="Release v0.12.0"></a>
   <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/stargazers"><img src="https://img.shields.io/github/stars/NikitaLozinsky/PathfinderToolkit?style=flat-square&color=C69A54" alt="GitHub stars"></a>
   <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/issues"><img src="https://img.shields.io/github/issues/NikitaLozinsky/PathfinderToolkit?style=flat-square" alt="GitHub issues"></a>
   <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/tree/dev"><img src="https://img.shields.io/badge/Development-dev-3F826B?style=flat-square" alt="Development branch"></a>
@@ -52,26 +52,26 @@ The toolkit is designed for Windows and your own legally installed games. All ga
 
 ### Roadmap
 
-**26 stages · 106 of 186 tasks complete** · [Full roadmap](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Tasks and dependencies](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
+**26 stages · 111 of 186 tasks complete** · [Full roadmap](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Tasks and dependencies](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
 
 | Track | Progress | Outcome |
 |---|---:|---|
 | Existing tools | 60/60 | Bridge, saves, companion guide and automation |
 | **Toolkit core** | **7/7** | Blueprint search, GUID registry, party and area snapshots |
 | Companion prototype | 4/4 | Tested recruitment, refusal and a full party in WotR. The Sentry joins the reserve when all six slots are occupied. |
-| Optional work | 35/115 | [WotR controls](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) (24 tools), scene snapshots (`pfkit_snapshot`), Story Atlas agent API (`pfkit_story` + `.zks` evaluation & conflict check) & local web shell (`Pathfinder Story Atlas.pyw`), runtime blueprint diff, UI/HUD inspection, Harmony/Owlcat patch overlap maps, declarative dialog authoring and v2 external mod recipes. |
+| Optional work | 40/115 | [WotR controls](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) (24 tools), scene snapshots (`pfkit_snapshot`), **Story Atlas complete (11/11)** (`pfkit_story` + `Pathfinder Story Atlas.pyw` with dialog graphs, AST/Impact inspector, reactivity, mod hooks & `.zks` diff overlays), **Stage 13 Mod Quality complete (10/10)** (static checks, Harmony/Owlcat patch maps, runtime blueprint diff & game update impact reports `update_impact.py`), UI/HUD inspection, declarative dialog authoring and v2 external mod recipes. |
 
 ### Features
 
 | Area | Available functionality |
 | --- | --- |
 | WotR automation | Declarative v1 read-only recipes and v2 external mod recipes (`inspect_unit`, `inspect_ui`, `act`, `ui_act`, `mod_toggle`, `screenshot`, `save_and_reload`, `logcheck.py`). Preflight validation, step-by-step reports, cancellation and restoration. |
-| Mod verification | Static UMM package checks (`modcheck.py`, including Harmony/`AccessTools`/`Traverse` target checks), Harmony and Owlcat patch overlap maps (`patch_map.py`), runtime blueprint diff (`blueprint_diff.py`), and live isolated profiles (`PathfinderToken`, `KitsunePortrait`, `AbilityPanelResize`). |
+| Mod verification | Static UMM package checks (`modcheck.py`, including Harmony/`AccessTools`/`Traverse` target checks), Harmony and Owlcat patch overlap maps (`patch_map.py`), game update impact reports (`update_impact.py`), runtime blueprint diff (`blueprint_diff.py`), and live isolated profiles (`PathfinderToken`, `KitsunePortrait`, `AbilityPanelResize`). |
 | Local MCP | 34 tools across search, blueprints, Story Atlas (`pfkit_story` with `.zks` evaluation and conflict checks), scene snapshots (`pfkit_snapshot`), live WotR control, recipe preview/execution, status, wait, cancellation and reporting. CLI and MCP share the same runner; reusing `requestKey` returns the existing run. |
 | Game-data search | Search localization, blueprints, C# and DLL signatures, story relationships, project GUID links and mod indexes for both games. Sources and versions are kept separate for each game. |
 | Companion guide | Local HTML and JSON, quests, dialogues, dialogue conditions, story branches, 16 romance routes and additional encounters. |
 | Save analysis | Read `.zks` archives, compare two copies, rank story checkpoints (`checkpoints.py`) and display known romance states and conditions. Missing evidence is explicitly marked. |
-| Story Atlas (Stage 25, 7/11) | Unified WotR & KM SQLite graph (`story_atlas.py`) of dialogs, quests, etudes, flags, full boolean condition trees, actions, and entry points; compact CLI/MCP `pfkit_story` with 3-valued `.zks` evaluation & `check_conflicts`; offline local web Atlas (`Pathfinder Story Atlas.pyw`) with act catalog, RU/EN search, and zoomable quest macro-maps. |
+| Story Atlas (Stage 25, 11/11) | Unified WotR & KM SQLite graph (`story_atlas.py`) of dialogs, quests, etudes, flags, full boolean condition trees, actions, and entry points; compact CLI/MCP `pfkit_story` with 3-valued `.zks` evaluation & `check_conflicts`; offline local web Atlas (`Pathfinder Story Atlas.pyw`) with act catalog, RU/EN search, quest macro-maps, interactive dialog branch canvas, AST/Impact/JSON inspector, RPG reactivity explorer, mod hooks and 2-save `.zks` diff overlays. |
 | WotR story & dialogs | Find dialogue conditions, select a suitable save copy, compare branch outcomes and compile declarative JSON dialogs (`dialog_builder.py`) into C# and transition manifests on MSBuild. |
 | Kingmaker | Dedicated Bridge adapter. A prologue objective has been completed and verified in an isolated profile, including a cold reload. |
 | WotR assets | Generate a model, texture and icon in Blender, build an OMM package in Unity, and check materials and the model in the game. |
@@ -103,18 +103,27 @@ A unified story, quest, dialogue and flag dependency atlas for both modding and 
 
 ![Story Atlas — act catalog, quest overview and interactive quest macro-map](media/story-atlas.png)
 
-- **For people (`Pathfinder Story Atlas.pyw`)**: double-click in Explorer (or run `py -3.13 -B src/Metadata/story_viewer.py`) to browse chapters, companion/DLC quests, book events and dialogues in **RU** or **EN**, search phrases or GUIDs, adjust tile density (`Compact` / `Standard` / `Large`) and zoom (`Fit` / `45%–180%`), and trace interactive 4-column quest macro-maps from entry dialogs through objectives and etudes/flags to dependent quests and epilogues.
+<details>
+<summary>Interactive dialog branch graph, mod injection hooks and AST / Impact / .zks inspector</summary>
+
+Open any dialog to explore its full branching DAG with loop indicators, minimap, linear script mode, RPG reactivity highlights, mod injection hooks (`HOOK · medium`), 3-tab inspector (**Node & Conditions AST**, **Consequences / Impact**, **Raw JSON**) and in-memory 2-save `.zks` diff overlays.
+
+![Story Atlas — interactive dialog graph, mod hook overlay and right-side inspector](media/story-atlas-dialog.png)
+
+</details>
+
+- **For people (`Pathfinder Story Atlas.pyw`)**: double-click in Explorer (or run `py -3.13 -B src/Metadata/story_viewer.py`) to browse chapters, companion/DLC quests, book events and dialogues in **RU** or **EN**, search phrases or GUIDs, adjust tile density (`Compact` / `Standard` / `Large`) and zoom (`Fit` / `45%–180%`), explore 4-column quest macro-maps and interactive dialog DAGs with AST/Impact/JSON inspection, RPG reactivity overview, mod injection hook hints and drag-and-drop 2-save `.zks` diff overlays.
 - **For AI agents (`pfkit_story` & CLI)**: token-efficient traversal with short aliases (`D1`/`C1`/`A1`), `skeleton` / `standard` / `full` detail modes, cursor pagination, `impact` / `reactivity` / `hooks` analytical views, read-only 3-valued `.zks` condition evaluation (`available` / `seen` / `blocked` / `unselectable` / `unknown`), and `check_conflicts` for `m_ConflictingGroups`. See the [Story Atlas specification](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/STORY_ATLAS.md).
 
 ### Check a WotR mod through MCP
 
-Run `pfkit_run` with `scenario="modcheck"` and a verified manual save copy. The [PathfinderToken test profile](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MODCHECK.md) checks the package, compares the loaded module with the build, grants the item twice and verifies that exactly one survives a cold reload. For arbitrary external UMM mods, use declarative **v2 recipes** (`recipes/v2/`, `scenario="recipe"`, `version=2`) combining `modcheck.py`, MVID verification, unit/UI inspection, ability or UI actions, screenshots, `save_and_reload` and `logcheck.py`. To detect patch collisions across an installed mod profile without launching the game, run [patch_map.py](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/PATCH_MAP.md). Inspect `pfkit_report` for the failing step, log differences and cleanup status. Kingmaker supports offline package checks, patch overlap maps and log analysis.
+Run `pfkit_run` with `scenario="modcheck"` and a verified manual save copy. The [PathfinderToken test profile](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MODCHECK.md) checks the package, compares the loaded module with the build, grants the item twice and verifies that exactly one survives a cold reload. For arbitrary external UMM mods, use declarative **v2 recipes** (`recipes/v2/`, `scenario="recipe"`, `version=2`) combining `modcheck.py`, MVID verification, unit/UI inspection, ability or UI actions, screenshots, `save_and_reload` and `logcheck.py`. To detect patch collisions across an installed mod profile without launching the game, run [patch_map.py](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/PATCH_MAP.md), and after a game update compare snapshots with `update_impact.py` to pinpoint broken overloads, removed blueprints and prioritized mod re-checks without mutating your profile. Inspect `pfkit_report` for the failing step, log differences and cleanup status. Kingmaker supports offline package checks, patch overlap maps, update impact reports and log analysis.
 
 ### Controlling WotR through MCP
 
 **24 control tools** (part of 34 MCP tools total, alongside read-only `pfkit_snapshot` and `pfkit_story`) let an agent drive and inspect an isolated WotR session. The MCP server sends requests through a local named pipe to PathfinderBridge, a Unity Mod Manager mod. Bridge calls the game’s own controllers on Unity’s main thread and returns structured JSON. Routine actions need no screen recognition, mouse or keyboard input.
 
-Build the toolkit from the v0.11.0 source archive or a current branch to use these controls.
+Build the toolkit from the v0.12.0 source archive or a current branch to use these controls.
 
 | Goal | Tools |
 | --- | --- |
@@ -317,26 +326,26 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 
 ### План разработки
 
-**26 этапов · 106 из 186 задач выполнены** · [Полная дорожная карта](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Карточки и зависимости](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
+**26 этапов · 111 из 186 задач выполнены** · [Полная дорожная карта](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Карточки и зависимости](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
 
 | Направление | Прогресс | Результат |
 |---|---:|---|
 | Готовые инструменты | 60/60 | Bridge, сохранения, справочник и автоматизация |
 | **Ядро Toolkit** | **7/7** | Поиск блюпринтов, реестр GUID, снимки группы и области |
 | Прототип спутника | 4/4 | В WotR проверены найм, отказ и полная группа. Если все шесть мест заняты, Дозорный уходит в резерв. |
-| По мере необходимости | 35/115 | [Управление WotR](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) (24 инструмента), снимки сцены (`pfkit_snapshot`), агентский API Сюжетного Атласа (`pfkit_story`, оценка `.zks`, конфликты) и веб-оболочка (`Pathfinder Story Atlas.pyw`), сравнение рантайм-блюпринтов, инспекция HUD, карта пересечений Harmony/Owlcat, авторские диалоги из JSON и рецепты v2 для внешних модов. |
+| По мере необходимости | 40/115 | [Управление WotR](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) (24 инструмента), снимки сцены (`pfkit_snapshot`), **Сюжетный Атлас завершён (11/11)** (`pfkit_story` + `Pathfinder Story Atlas.pyw` с графом диалогов, инспектором AST/Impact, реактивностью, точками врезки и оверлеем `.zks`), **Этап 13 завершён (10/10)** (статика, карта патчей Harmony/Owlcat, сравнение рантайм-блюпринтов и отчёты о последствиях обновления `update_impact.py`), инспекция HUD, авторские диалоги из JSON и рецепты v2 для внешних модов. |
 
 ### Возможности
 
 | Область | Что уже доступно |
 | --- | --- |
 | Автоматизация WotR | Декларативные рецепты чтения v1 и рецепты v2 для внешних модов (`inspect_unit`, `inspect_ui`, `act`, `ui_act`, `mod_toggle`, `screenshot`, `save_and_reload`, `logcheck.py`). Предварительная проверка, отчёт по шагам, отмена и восстановление. |
-| Проверка модификаций | Статический анализ UMM-пакетов (`modcheck.py`, включая проверку целей Harmony/`AccessTools`/`Traverse`), карта пересечений патчей Harmony и Owlcat (`patch_map.py`), сравнение блюпринтов в памяти (`blueprint_diff.py`) и живые профили (`PathfinderToken`, `KitsunePortrait`, `AbilityPanelResize`). |
+| Проверка модификаций | Статический анализ UMM-пакетов (`modcheck.py`, включая проверку целей Harmony/`AccessTools`/`Traverse`), карта пересечений патчей Harmony и Owlcat (`patch_map.py`), отчёты о последствиях обновлений игры (`update_impact.py`), сравнение блюпринтов в памяти (`blueprint_diff.py`) и живые профили (`PathfinderToken`, `KitsunePortrait`, `AbilityPanelResize`). |
 | Локальный MCP | 34 инструмента: поиск, блюпринты, Сюжетный Атлас (`pfkit_story` с оценкой `.zks` и проверкой конфликтов), снимки сцены (`pfkit_snapshot`), управление WotR, просмотр плана и запуск рецептов, статус, ожидание, отмена и отчёт. CLI и MCP используют один исполнитель; повтор `requestKey` возвращает существующий прогон. |
 | Поиск игровых данных | Поиск по локализации, блюпринтам, C# и сигнатурам DLL, сюжетным связям, связям GUID проекта и индексам модов обеих игр. Источники и версии разделены по игре. |
 | Справочник спутников | Локальный HTML и JSON, задания, диалоги, условия реплик, сюжетные ветки, 16 романтических маршрутов и отдельные встречи. |
 | Анализ сохранений | Чтение `.zks`, сопоставление двух копий, подбор сюжетных контрольных точек (`checkpoints.py`), отображение известных состояний романа и условий. Отсутствующие доказательства отмечаются явно. |
-| Сюжетный Атлас (Этап 25, 7/11) | Единый граф WotR и KM (`story_atlas.py`): диалоги, квесты, этюды, флаги, полные AST условий, действия и точки входа; компактный CLI/MCP `pfkit_story` с трёхзначной оценкой `.zks` и `check_conflicts`; офлайн веб-Атлас (`Pathfinder Story Atlas.pyw`) с каталогом актов, поиском RU/EN и масштабируемой макро-картой квестов. |
+| Сюжетный Атлас (Этап 25, 11/11) | Единый граф WotR и KM (`story_atlas.py`): диалоги, квесты, этюды, флаги, полные AST условий, действия и точки входа; компактный CLI/MCP `pfkit_story` с трёхзначной оценкой `.zks` и `check_conflicts`; офлайн веб-Атлас (`Pathfinder Story Atlas.pyw`) с каталогом актов, поиском RU/EN, макро-картой квестов, графом диалогов, инспектором AST/Impact/JSON, реактивностью RPG, точками врезки и сравнением 2 сохранений `.zks`. |
 | Сюжет и диалоги WotR | Поиск диалоговых условий, подбор копии сохранения, сравнение результатов веток и компиляция декларативных JSON-диалогов (`dialog_builder.py`) в C# и манифест переходов при сборке. |
 | Kingmaker | Отдельный адаптер Bridge. Проверено завершение цели пролога в изолированном профиле с последующей холодной загрузкой. |
 | Ассеты WotR | Генерация модели, текстуры и иконки в Blender, сборка OMM-пакета в Unity, проверка материалов и модели в игре. |
@@ -368,18 +377,27 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 
 ![Сюжетный Атлас — каталог актов, описание квеста и интерактивная макро-карта связей](media/story-atlas.png)
 
-- **Для человека (`Pathfinder Story Atlas.pyw`)**: двойной щелчок в Проводнике (или `py -3.13 -B src/Metadata/story_viewer.py`) открывает каталог актов и глав в **RU** / **EN**, полнотекстовый поиск по фразам и GUID, настройку плотности плиток (`Компактно` / `Стандарт` / `Крупно`), масштаб (`Вместить` / `45%–180%`), перетаскивание мышью и 4-колоночную макро-карту квеста: `Источники и диалоги → Квест и цели → Этюды и флаги → Зависимые квесты и эпилоги`.
+<details>
+<summary>Интерактивный граф диалога, точки врезки для модов и инспектор AST / последствий / .zks</summary>
+
+Откройте любой диалог, чтобы изучить полный граф ветвления с пометками обратных петель, миникартой, режимом линейного скрипта, подсветкой RPG-реактивности, точками врезки для модов (`HOOK · medium`), 3-вкладочным инспектором (**Узел и условия AST**, **Последствия**, **Сырой JSON**) и сравнением двух сохранений `.zks` прямо в браузере.
+
+![Сюжетный Атлас — интерактивный граф диалога, точки врезки и правая панель инспектора](media/story-atlas-dialog.png)
+
+</details>
+
+- **Для человека (`Pathfinder Story Atlas.pyw`)**: двойной щелчок в Проводнике (или `py -3.13 -B src/Metadata/story_viewer.py`) открывает каталог актов и глав в **RU** / **EN**, полнотекстовый поиск по фразам и GUID, настройку плотности плиток (`Компактно` / `Стандарт` / `Крупно`), масштаб (`Вместить` / `45%–180%`), 4-колоночные макро-карты квестов и интерактивные графы диалогов с инспектором AST/последствий/JSON, обзором RPG-реактивности, точками врезки и drag-and-drop сравнением двух `.zks`.
 - **Для ИИ-агентов (`pfkit_story` и CLI)**: компактный обход графов с короткими алиасами (`D1`/`C1`/`A1`), режимы `skeleton` / `standard` / `full`, курсорная пагинация, витрины `impact` / `reactivity` / `hooks`, read-only трёхзначная оценка `.zks` (`available` / `seen` / `blocked` / `unselectable` / `unknown`) и `check_conflicts` по `m_ConflictingGroups`. Подробности в [спецификации Сюжетного Атласа](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/STORY_ATLAS.md).
 
 ### Проверка мода WotR через MCP
 
-Передайте в `pfkit_run` параметр `scenario="modcheck"` и ID проверенной копии ручного сохранения. [Тестовый профиль PathfinderToken](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MODCHECK.md) проверяет пакет, сверяет загруженный модуль со сборкой, дважды выдаёт предмет и после перезапуска игры проверяет, что остался ровно один экземпляр. Для произвольных внешних UMM-модов используйте декларативные **рецепты v2** (`recipes/v2/`, `scenario="recipe"`, `version=2`), объединяющие `modcheck.py`, сверку MVID, инспекцию юнита и HUD, переключение способностей или UI-действия, скриншоты, `save_and_reload` и `logcheck.py`. Для поиска конфликтов патчей во всём профиле модов без запуска игры доступен [patch_map.py](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/PATCH_MAP.md). В `pfkit_report` видны шаг сбоя, отличия в логах и результат очистки. Для Kingmaker доступны статическая проверка пакета, карта пересечений патчей и разбор логов.
+Передайте в `pfkit_run` параметр `scenario="modcheck"` и ID проверенной копии ручного сохранения. [Тестовый профиль PathfinderToken](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MODCHECK.md) проверяет пакет, сверяет загруженный модуль со сборкой, дважды выдаёт предмет и после перезапуска игры проверяет, что остался ровно один экземпляр. Для произвольных внешних UMM-модов используйте декларативные **рецепты v2** (`recipes/v2/`, `scenario="recipe"`, `version=2`), объединяющие `modcheck.py`, сверку MVID, инспекцию юнита и HUD, переключение способностей или UI-действия, скриншоты, `save_and_reload` и `logcheck.py`. Для поиска конфликтов патчей во всём профиле модов без запуска игры доступен [patch_map.py](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/PATCH_MAP.md), а после обновления игры `update_impact.py` сравнивает снимки и указывает на сломанные перегрузки, удалённые блюпринты и порядок повторной проверки модов без изменения профиля. В `pfkit_report` видны шаг сбоя, отличия в логах и результат очистки. Для Kingmaker доступны статическая проверка пакета, карта пересечений патчей, отчёт последствий обновления и разбор логов.
 
 ### Управление WotR через MCP
 
 **24 инструмента управления** (в составе 34 инструментов MCP вместе с read-only `pfkit_snapshot` и `pfkit_story`) позволяют агенту управлять изолированным сеансом WotR и инспектировать его. Сервер MCP передаёт запросы по локальному именованному каналу в PathfinderBridge, мод для Unity Mod Manager. Bridge вызывает игровые контроллеры в главном потоке Unity и возвращает структурированный JSON. Для штатных действий не нужны распознавание экрана, мышь и клавиатура.
 
-Для управления игрой соберите проект из архива исходников v0.11.0 или из актуальной ветки.
+Для управления игрой соберите проект из архива исходников v0.12.0 или из актуальной ветки.
 
 | Задача | Инструменты |
 | --- | --- |

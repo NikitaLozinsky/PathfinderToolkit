@@ -50,3 +50,20 @@ dotnet $mcp --repo $PWD cli pfkit_report ($query | ConvertTo-Json -Compress)
 ## Проверка произвольных внешних UMM-модов (Рецепт v2)
 
 Для сторонних модов WotR (пилоты — `KitsunePortrait` и UI-мод `AbilityPanelResize`) используется декларативный [формат рецептов v2](RECIPES.md) с блоком `targetMod` и локальной привязкой в `artifacts/recipes/mods/<modId>.json`. Исполнитель `RunRecipe.ps1` запускает `modcheck.py` (включая проверку строковых целей Harmony/`AccessTools` и поддержку `allowReview` для дженерик-сигнатур `API_UNRESOLVED`), сверяет загруженный MVID и версию через `mod_state`, прогоняет шаги `inspect_unit`/`inspect_ui`/`act`/`ui_act`/`mod_toggle`/`screenshot`/`save_and_reload`/`assert`, выполняет разбор логов `logcheck.py` и гарантирует `cleanup=true`.
+
+## Отчёт о последствиях обновления игры (`update_impact.py`)
+
+[Карточка 13.3.2](../tasks/13.3.2.md). Инструмент [src/Metadata/update_impact.py](../src/Metadata/update_impact.py) сопоставляет базовый и новый снимки API, блюпринтов (включая локализацию) и карты патчей в пределах одной игры (`WOTR` или `KM`) без изменения пользовательского профиля модов.
+
+```powershell
+# 1. Зафиксировать базовый снимок до обновления игры
+py -3.13 -B src/Metadata/update_impact.py snapshot WOTR --out artifacts/update-impact/WOTR/baseline.json
+
+# 2. После обновления игры и пересборки индексов сравнить с базой
+py -3.13 -B src/Metadata/update_impact.py compare WOTR --before artifacts/update-impact/WOTR/baseline.json --output artifacts/update-impact/WOTR/report.json
+
+# Автономные приёмочные тесты (7 сценариев)
+py -3.13 -B checks/UpdateImpactTests.py -v
+```
+
+Отчёт различает изменения сигнатур/перегрузок API (`api_signature_changed`, `api_member_removed`, `api_type_removed`, `harmony_patch_unresolved`, `harmony_argument_lost`), удаление или смену типа блюпринтов (`blueprint_removed`, `blueprint_kind_changed`) и правки локализации (`localization_changed`, `breaksApi=false`), привязывает их к подтверждённым модам и формирует приоритетный порядок повторной проверки (`recheckOrder`). При первом запуске без базы возвращается `status="no_baseline"` (код `0`), при отсутствующих/повреждённых/пустых входах — `status="incomplete_input"` (код `2`) без ложного массового удаления, при поломке API/блюпринтов — код `1`, при чистом сравнении — `status="clean"` (код `0`).

@@ -895,3 +895,99 @@ py -3.13 -B src/Metadata/story_viewer.py --no-open
 - **Ограничения:** экран диалога в `25.3.1` показывает структурированное дерево реплик и условий; полноценный интерактивный граф ветвления с панорамированием, зумом, петлями и миникартой реализуется в [25.3.2](../tasks/25.3.2.md).
 
 - **Доработка UX и масштаба макро-карты (25.12.2026):** убрано авто-растягивание SVG по `width: 100%` (раздувавшее плитки на ультрашироких экранах); заданы физические размеры с переключением плотности (`Компактно` `186×34`, `Стандарт` `214×42`, `Крупно` `248×50`), масштабом `−`/`100%`/`+`/`Вместить` (`45%–180%`), `Ctrl + колесо`, панорамированием мышью, кнопкой `Показать все`, живой инфо-строкой при наведении, сворачиванием каталога (`◧ Каталог` / `[`), очисткой `{mf|м|ж}`, переводом групп Kingmaker (`Пролог`, `Глава 7 · Финал`, `Прочие квесты`), подсветкой поиска `<mark>` и сохранением открытых актов при фильтрации. Повторно подтверждено `StoryAtlasWebTests.py` (`4/4 OK`) и живой проверкой в браузере на `BitterRival` («Злейший соперник») с `0` консольных/CSP-ошибок.
+
+
+## 26.12.2026 · [25.3.2](../tasks/25.3.2.md) · Интерактивный визуальный граф ветвления диалога
+
+Добавлен эндпоинт `action="dialog_graph"` в [src/Metadata/story_viewer.py](../src/Metadata/story_viewer.py) и 100% офлайн графовый движок [src/Metadata/story_atlas_ui/graph.js](../src/Metadata/story_atlas_ui/graph.js) (подключён в `index.html`, `app.css`, `app.js`). Расширены автотесты [checks/StoryAtlasWebTests.py](../checks/StoryAtlasWebTests.py) и документация [STORY_ATLAS.md](STORY_ATLAS.md). Игры не запускались.
+
+```powershell
+py -3.13 -B checks/StoryAtlasWebTests.py -v
+py -3.13 -B src/Metadata/story_viewer.py --no-open
+```
+
+- **Офлайн-тесты (`StoryAtlasWebTests.py`, `4/4 OK`):** проверены отсутствие внешних URL и inline-стилей (`style-src 'self'`) в `graph.js`, раздача `/assets/graph.js` и ответы `dialog_graph` на `MeetCamelia` (`22` узла, `Cue_0023` `Continue[0..1]` `First`), `Dialogue_Arueshalae_Main` (полный граф и фокус `AnswersList_0003`), `DLC1Travel_BookEvent` (`BookPage`, `Check`, `success`/`fail`) и `OlegSvetlana_AfterBattleDialog` (KM).
+- **Живая сквозная проверка в браузере (`1440×900`):**
+  - `MeetCamelia`: `22/22` узла, **`0` перекрытий карточек**, `4` петли возврата (`↺ петля` к `AnswersList_0009`), метки `#0 First`/`#1 First`, миникарта, подсветка путей от корня, поиск `Answer_0020` (`1/2`), переключение «Линейный скрипт» (`5` ссылок `↺ Переход к`) ↔ «Граф», копирование GUID/имени/пути.
+  - `Dialogue_Arueshalae_Main`: автосворачивание глубоких подветвей (`77/291`, `55` кнопок `+N`), фокус `AnswersList_0003` (`90/232`, `23` петли) и полный граф (`291/291`, `82` петли) — **`0` перекрытий карточек и меток веера** во всех режимах; поиск `Answer_0218` (`1/1`) с авторазворачиванием и центровкой.
+  - `DLC1Travel_BookEvent`: `49/49` узлов (`0` перекрытий), свёрнутые точки входа (`4 + ещё 15`), `6` `BookPage`, `2` `Check`, зелёные `✓ Успех` и красные `✕ Провал`.
+  - **`0` консольных/CSP-ошибок**, **`0` посторонних `null` в DOM**, штатное завершение сервера (`exit code 0`).
+- **Ограничения:** правая панель инспектора с деревом `AND`/`OR`/`NOT`, вкладкой `Impact`, фильтром RPG-реактивности и режимом точек врезки реализуется в [25.3.3](../tasks/25.3.3.md).
+
+
+## 26.12.2026 · [25.3.3](../tasks/25.3.3.md) · Инспектор условий, последствий, реактивности и точек врезки
+
+Расширен [src/Metadata/story_viewer.py](../src/Metadata/story_viewer.py) (AST условий/действий, `refNames`, `reactivity`, `hooks` в `dialog_graph`, `action="raw_node"` и `action="reactivity_overview"`), создан 100% офлайн модуль [src/Metadata/story_atlas_ui/inspector.js](../src/Metadata/story_atlas_ui/inspector.js) и интегрирован в `graph.js`, `app.js`, `app.css`, `index.html`. Расширены [checks/StoryAtlasWebTests.py](../checks/StoryAtlasWebTests.py) и [docs/STORY_ATLAS.md](STORY_ATLAS.md). Игры не запускались.
+
+```powershell
+py -3.13 -B checks/StoryAtlasWebTests.py -v
+py -3.13 -B src/Metadata/story_viewer.py --no-open
+```
+
+- **Офлайн-тесты (`StoryAtlasWebTests.py`, `4/4 OK`):** проверены отсутствие внешних URL и inline-стилей (`style-src 'self'`) в `inspector.js`, выдача `/assets/inspector.js`, поля `refNames`/`reactivity`/`hooks`/`ast` в `dialog_graph`, чтение `.jbp` через `raw_node` и `reactivity_overview` для WotR и Kingmaker.
+- **Живая сквозная проверка в браузере (`1440×900`):**
+  - `Dialogue_Arueshalae_Main / Answer_0218`: в правой панели инспектора отображено полное визуальное дерево `ShowConditions → AND(EtudeStatus PlayerIsAeon, NOT QuestStatus ArueshalaeQ3_WhatYouDreamOf_Quest, OR(AnswerSelected Answer_0293, AnswerSelected Answer_0100_ArushaAeon))`; по клику на `PlayerIsAeon` загружен встроенный Impact (`4` писателя, `266` читателей, `2` эпилога); вкладка «Сырой JSON» показала исходный `.jbp` (`3455` символов).
+  - Режим «Точки врезки (64)» разметил `AnswersList_0003` (`HOOK · medium`) с карточкой риска и кнопкой «Копировать ТЗ для агента»; фильтр реактивности `Мифик (5)` подсветил `5` узлов `.is-react-hit` прямо на графе.
+  - Экран «Реактивность RPG»: `10` категорий и `18` актов, фильтр `Мифик (2247)` → переход в `Wardstone_BookEvent` → возврат `← Назад` по истории; глобальный поиск `ArueshalaeRomance_Active` открыл Impact (`5` писателей, `89` читателей).
+  - **`0` консольных/CSP-ошибок**, **`0` посторонних `null`**, штатное завершение сервера (`exit code 0`).
+- **Ограничения:** наложение `.zks` сохранений и визуальное сравнение двух сохранений на графе реализуются в [25.3.4](../tasks/25.3.4.md).
+
+
+## 26.12.2026 · [25.3.4](../tasks/25.3.4.md) · Наложение сохранений `.zks` и сравнение веток в веб-Атласе
+
+Подключён браузерный парсер [src/Metadata/save.js](../src/Metadata/save.js) через `assets/save.js` в [src/Metadata/story_viewer.py](../src/Metadata/story_viewer.py), создан модуль [src/Metadata/story_atlas_ui/save_overlay.js](../src/Metadata/story_atlas_ui/save_overlay.js) и интегрирован в `index.html`, `app.js`, `graph.js`, `inspector.js`, `app.css`. Обновлены [checks/StoryAtlasWebTests.py](../checks/StoryAtlasWebTests.py) и [docs/STORY_ATLAS.md](STORY_ATLAS.md). Игры не запускались.
+
+```powershell
+py -3.13 -B checks/StoryAtlasWebTests.py -v
+py -3.13 -B src/Metadata/story_viewer.py --no-open
+```
+
+- **Офлайн-тесты (`StoryAtlasWebTests.py`, `4/4 OK`):** проверены отсутствие внешних URL и inline-стилей (`style-src 'self'`) в `save_overlay.js` и выдача `assets/save.js` и `assets/save_overlay.js`.
+- **Живая сквозная проверка в браузере (`1440×900`) на реальных `.zks` этапа 05 (`pos.zks` = `29AD2F39...`, `neg.zks` = `482EE5F0...`) и `km.zks` (`05D03225...`):**
+  - Одиночный оверлей (`pos.zks`): `Dialogue_Arueshalae_Main / Answer_0237` — статус `Доступно сейчас` (`sv-available`), ветка `ArueshalaeRomance_Active` подсвечена `✓` (`факт=Playing, нужно=Playing`).
+  - Сравнение двух сохранений (`pos.zks → neg.zks`): `Answer_0237` — статус `Заблокировано` (`sv-blocked`), diff-бейдж `Изменение: − закрылось` (`diff-closed`), ветка `ArueshalaeRomance_Active` подсвечена `✕` (`факт=Completed, нужно=Playing`).
+  - `⇄ Поменять` (`neg.zks → pos.zks`): `Answer_0237` переключился на `Доступно сейчас` + `Изменение: + открылось` (`diff-opened`); «Сводка отличий» показала `10` изменений (`Флаги (1)`, `Этюды (5)`, `Выбранные ответы (2)`, `Показанные реплики (2)`).
+  - Кросс-игровая защита (`km.zks` в WotR): выведено предупреждение `Не удалось загрузить km.zks: Сохранение другой игры. Откройте соответствующее досье.`, интерфейс не упал.
+  - **`0` консольных/CSP-ошибок**, **`0` неудачных сетевых запросов**, штатная остановка сервера (`exit code 0`).
+- **Ограничения:** финальная сквозная приёмка всех контуров этапа 25 (WotR + Kingmaker, CLI + MCP + веб-Атлас + документация) выполняется в завершающей карточке [25.4.1](../tasks/25.4.1.md).
+
+
+## 26.12.2026 · [25.4.1](../tasks/25.4.1.md) · Сквозная приёмка этапа 25 (WotR + Kingmaker) — Этап 25 завершён (11/11)
+
+Созданы сквозная сверка [checks/StoryAtlasAcceptance.py](../checks/StoryAtlasAcceptance.py), бенчмарк [checks/StoryAtlasBenchmark.py](../checks/StoryAtlasBenchmark.py) и автоматический Playwright UI-тест [checks/StoryAtlasViewerTests.cjs](../checks/StoryAtlasViewerTests.cjs). Добавлена явная маркировка статического дампа (`"sourceNote": "static_dump_only"` в CLI/MCP `pfkit_story` и `стат. дамп` в веб-Атласе), устранён race condition рендеринга при быстрой смене экранов (`renderSeq`) и 404 `/favicon.ico` в `index.html`. Игры не запускались.
+
+```powershell
+dotnet build src/Mcp/Mcp.csproj -c Release -o artifacts/mcp/staging-2541
+$env:PFKIT_MCP_DLL = (Resolve-Path artifacts/mcp/staging-2541/PathfinderMcp.dll).Path
+dotnet $env:PFKIT_MCP_DLL test
+py -3.13 -B checks/StoryAtlasIndexTests.py -v
+py -3.13 -B checks/StoryAtlasCliTests.py -v
+py -3.13 -B checks/StoryAtlasSaveTests.py -v
+py -3.13 -B checks/StoryAtlasWebTests.py -v
+py -3.13 -B checks/StoryAtlasMcpTests.py
+py -3.13 -B checks/StoryAtlasAcceptance.py
+py -3.13 -B checks/StoryAtlasBenchmark.py
+node checks/StoryAtlasViewerTests.cjs
+```
+
+- **Результаты всех проверок:**
+  - `PathfinderMcp.dll test`: PASS; `StoryAtlasIndexTests.py`: `3/3 OK`; `StoryAtlasCliTests.py`: `1/1 OK`; `StoryAtlasSaveTests.py`: `3/3 OK`; `StoryAtlasWebTests.py`: `4/4 OK`; `StoryAtlasMcpTests.py`: PASS (`31` вызов).
+  - `StoryAtlasAcceptance.py`: PASS (подтверждён паритет сырых `.jbp`/`.json` ↔ CLI ↔ MCP ↔ Web для WotR `MeetCamelia`, `Dialogue_Arueshalae_Main / Answer_0218`, `DLC1Travel_BookEvent`, парных `.zks` этапа 05 с неизменностью SHA-256 и `check_conflicts`, а также Kingmaker `OlegSvetlana_AfterBattleDialog`, `SeedsOfLife`, `BookEvent_Boasting` и всех отрицательных контрактов; отчёт в `artifacts/story-atlas/acceptance-report.json`).
+  - `StoryAtlasBenchmark.py`: WotR (`279,5 МБ`, `rev e45d1359`, `dialog_hub=33,6 мс`, `dialog_graph=60,1 мс`, `quest_map=59,0 мс`, `impact=49,6 мс`, `search=244,1 мс`), KM (`130,4 МБ`, `rev 28c258ec`, `dialog_hub=8,0 мс`, `dialog_graph=16,7 мс`, `quest_map=42,6 мс`, `impact=24,9 мс`, `search=88,9 мс`), пиковая память `33,8 МБ` (отчёт в `artifacts/story-atlas/acceptance-benchmark.json`).
+  - `StoryAtlasViewerTests.cjs` (Playwright Chrome `1440×900`): PASS (`0` pageerror, `0` console error, `0` перекрытий карточек на `MeetCamelia`, подтверждены макро-карта квеста, граф диалога, инспектор AST/Impact/Raw JSON, точки врезки `AnswersList_0003`, парные `.zks` `pos.zks`/`neg.zks` с `⇄ Поменять` и кросс-игровым предупреждением `km.zks`, обзор «Реактивность RPG», Kingmaker `SeedsOfLife` + поиск `Oleg`, `6` снимков в `artifacts/story-atlas/viewer/`).
+- **Ограничения:** резидентный процесс MCP-клиента удерживает `src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll`, поэтому проверка выполнялась на `artifacts/mcp/staging-2541/PathfinderMcp.dll`; после перезапуска MCP-клиента пересобрать `src/Mcp/Mcp.csproj -c Release`. Этап 25 закрыт полностью (`11/11`).
+
+
+## 26.12.2026 · [13.3.2](../tasks/13.3.2.md) · Отчёт о последствиях обновления для модов — Этап 13 завершён (10/10)
+
+Создан анализатор [src/Metadata/update_impact.py](../src/Metadata/update_impact.py) (`snapshot`, `compare`), автономные приёмочные тесты [checks/UpdateImpactTests.py](../checks/UpdateImpactTests.py) и раздел в [docs/MODCHECK.md](MODCHECK.md). Игры не запускались, пользовательский профиль модов не изменялся (`profileMutated: false`).
+
+```powershell
+py -3.13 -B checks/UpdateImpactTests.py -v
+py -3.13 -B src/Metadata/update_impact.py snapshot WOTR --out artifacts/update-impact/WOTR/baseline.json
+py -3.13 -B src/Metadata/update_impact.py compare WOTR --before artifacts/update-impact/WOTR/baseline.json --output artifacts/update-impact/WOTR/self-compare.json
+```
+
+- **Офлайн-тесты (`UpdateImpactTests.py`, `7/7 OK` за `1,04 с`):** подтверждены классификация `api_signature_changed` с указанием на конкретный Harmony-патч (`CombatOverhaul.DamagePatch.Prefix`), `blueprint_removed` с указанием на OMM-мод (`ItemTweaks`), приоритетный `recheckOrder` (сначала активные API-поломки, затем блюпринты, затем локализация и выключенные моды), неразрушающее поведение правок локализации (`localization_changed`, `breaksApi=false`, `apiStatus="ok"`), пустая разница на том же снимке (`status="clean"`), корректная обработка смены `AssemblyVersion` без поломки сигнатур, защита от ложного массового удаления при пустом/отсутствующем входе (`status="incomplete_input"`, код `2`, `0` ложных удалений), статус `no_baseline` при первом запуске без базы и запрет кросс-игрового сравнения (`WOTR` vs `KM`).
+- **Проверка на реальном локальном профиле WotR (`Assembly-CSharp.dll` SHA-256 `2CB7160B7154D4FFACC77B9C51B1EB26199E1294300F04FDFC073367B2EF8953`, ревизия блюпринтов `2861742a340cbf487bf039e61029b05d985fbf8702e0ee1ccdeb39f7b1a8d276`):** `snapshot` зафиксировал `1266` отслеживаемых целей API и `5134` отслеживаемых блюпринтов в `artifacts/update-impact/WOTR/baseline.json`; повторный `compare` на том же снимке вернул `status="clean"`, `totalChanges=0`, `affectedMods=0`, `exit code 0` (артефакт в `artifacts/update-impact/WOTR/self-compare.json`).
+- **Ограничения:** анализ опирается на статические индексы API/блюпринтов и карту патчей (`patch_map.py`); динамически вычисляемые в рантайме цели (`HarmonyTargetMethod`, рефлексия из строковых выражений) и поведение сторонних DLL вне `Managed` требуют подтверждения отдельным изолированным прогоном. Этап 13 закрыт полностью (`10/10`).
