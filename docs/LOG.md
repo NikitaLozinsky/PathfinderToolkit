@@ -991,3 +991,56 @@ py -3.13 -B src/Metadata/update_impact.py compare WOTR --before artifacts/update
 - **Офлайн-тесты (`UpdateImpactTests.py`, `7/7 OK` за `1,04 с`):** подтверждены классификация `api_signature_changed` с указанием на конкретный Harmony-патч (`CombatOverhaul.DamagePatch.Prefix`), `blueprint_removed` с указанием на OMM-мод (`ItemTweaks`), приоритетный `recheckOrder` (сначала активные API-поломки, затем блюпринты, затем локализация и выключенные моды), неразрушающее поведение правок локализации (`localization_changed`, `breaksApi=false`, `apiStatus="ok"`), пустая разница на том же снимке (`status="clean"`), корректная обработка смены `AssemblyVersion` без поломки сигнатур, защита от ложного массового удаления при пустом/отсутствующем входе (`status="incomplete_input"`, код `2`, `0` ложных удалений), статус `no_baseline` при первом запуске без базы и запрет кросс-игрового сравнения (`WOTR` vs `KM`).
 - **Проверка на реальном локальном профиле WotR (`Assembly-CSharp.dll` SHA-256 `2CB7160B7154D4FFACC77B9C51B1EB26199E1294300F04FDFC073367B2EF8953`, ревизия блюпринтов `2861742a340cbf487bf039e61029b05d985fbf8702e0ee1ccdeb39f7b1a8d276`):** `snapshot` зафиксировал `1266` отслеживаемых целей API и `5134` отслеживаемых блюпринтов в `artifacts/update-impact/WOTR/baseline.json`; повторный `compare` на том же снимке вернул `status="clean"`, `totalChanges=0`, `affectedMods=0`, `exit code 0` (артефакт в `artifacts/update-impact/WOTR/self-compare.json`).
 - **Ограничения:** анализ опирается на статические индексы API/блюпринтов и карту патчей (`patch_map.py`); динамически вычисляемые в рантайме цели (`HarmonyTargetMethod`, рефлексия из строковых выражений) и поведение сторонних DLL вне `Managed` требуют подтверждения отдельным изолированным прогоном. Этап 13 закрыт полностью (`10/10`).
+
+
+## 26.12.2026 · [23.1.1](../tasks/23.1.1.md) · Реестр игровых классов и границы охвата (WotR + Kingmaker)
+
+Создан построитель и инспектор реестров классов и архетипов [src/Metadata/class_registry.py](../src/Metadata/class_registry.py) (`build`, `summary`, `inspect`) и регрессионные тесты [checks/ClassRegistryTests.py](../checks/ClassRegistryTests.py). Игры не запускались.
+
+```powershell
+py -3.13 -B checks/ClassRegistryTests.py -v
+py -3.13 -B src/Metadata/class_registry.py build ALL
+py -3.13 -B src/Metadata/class_registry.py inspect WOTR DivineHunterArchetype
+```
+
+- **Офлайн-тесты (`ClassRegistryTests.py`, `3/3 OK` за `0,33 с`):** подтверждены разделение категорий (`base`/`prestige`/`mythic`/`service`/`uncertain`), сохранение одинаковых имён под разными GUID без объединения (`DivineHunterArchetype` у `HunterClass` и `PaladinClass`), явная пометка непривязанного архетипа (`unlinked_archetype`), безопасная деградация в `uncertain` (`missing_blueprint_root`) при отсутствии `BlueprintRoot` и формат Kingmaker (`Blueprint:<guid>:<name>`).
+- **Реальные снимки обеих игр (сохранены в `artifacts/classes/{WOTR,KM}-registry.json`):**
+  - **WotR** (ревизия блюпринтов `2861742a340cbf487bf039e61029b05d985fbf8702e0ee1ccdeb39f7b1a8d276`, `Assembly-CSharp.dll` SHA-256 `2CB7160B7154D4FFACC77B9C51B1EB26199E1294300F04FDFC073367B2EF8953`): `74` класса (`27` base, `13` prestige, `14` mythic, `20` service, `0` uncertain) и `213` архетипов (`197` base, `12` service, `4` uncertain — `unlinked_archetype`: `BodyguardArchetype`, `CauldronWitchArchetype`, `ElementalMasterArchetype`, `FighterSwordAndBoard`). Коллизии имён сохранены отдельно: `DivineHunterArchetype` (`f996f0a1...` Hunter vs `fec08c1a...` Paladin), `SeekerArchetype` (`c539d65b...` Oracle vs `7229db6f...` Sorcerer), `5` локализованных дубликатов классов (в т.ч. `LegendClass`/`FakeLegendClass`).
+  - **Kingmaker** (ревизия блюпринтов `6e8003d4ad004cda32dda651006f17bbe599cf02f9dbb09853db641c8d6b1654`, `Assembly-CSharp.dll` SHA-256 `3B6450FFEC440E296E586F71C711B195AED144B28D53E1CBB29406D18FEF5AFB`): `41` класс (`17` base, `7` prestige, `0` mythic, `17` service, `0` uncertain) и `51` архетип (`48` base, `2` service, `1` uncertain — `FighterSwordAndBoard`).
+- **Ручная сверка эталонов с исходными полями:** WotR — `FighterClass` (`base`, `D10`), `DuelistClass` (`prestige`, `PrestigeClass=true`), `AngelMythicClass` (`mythic`, `m_CharacterMythics`), служебные `MonsterMythicClass` (`service/monster_mythic`, `IsMythic=true` вне `m_CharacterMythics`) и `AnimalClass` (`service/pet`); Kingmaker — `FighterClass` (`base`, `D10`), `SwordlordClass` (`prestige`, «Владыка мечей Алдори»), служебные `AnimalClass` (`service/pet`) и `AberrationClass` (`service/npc_or_monster`). У 100% кандидатов обеих игр указана категория либо `uncertaintyReason`.
+- **Ограничения:** реестр отражает статические дампы ванильных игр без рантайм-патчей модов, проверок владения DLC и живого UI генерации персонажа. Следующий шаг этапа 23 — [23.1.2](../tasks/23.1.2.md).
+
+
+## 26.12.2026 · [23.1.2](../tasks/23.1.2.md) · Источники и достоверность выводов о классе (WotR + Kingmaker)
+
+Создан движок модели свидетельств [src/Metadata/class_evidence.py](../src/Metadata/class_evidence.py) (`extract`, `evaluate`), приёмочные тесты [checks/ClassEvidenceTests.py](../checks/ClassEvidenceTests.py) и документация этапа 23 [docs/CLASS_LAB.md](CLASS_LAB.md). Игры не запускались.
+
+```powershell
+py -3.13 -B checks/ClassEvidenceTests.py -v
+py -3.13 -B src/Metadata/class_evidence.py extract WOTR FighterClass
+py -3.13 -B src/Metadata/class_evidence.py extract KM SwordlordClass
+```
+
+- **Офлайн-тесты (`ClassEvidenceTests.py`, `5/5 OK` за `0,13 с`):** подтверждены все 6 видов свидетельств (`data`, `code`, `observation`, `calculation`, `interpretation`, `hypothesis`), отклонение неизвестного вида, выявление конфликта `observation_vs_interpretation` на одном свойстве с сохранением обеих версий и их ссылок `sourceRef`, пометка устаревания (`freshness="stale"`) при смене `blueprintRevision`, `gameAssemblySha256`, `apiAssemblyVersion` или `modProfile`, а также правило `observationStatus="not_observed"` (`absenceOfObservationDoesNotDisprove=true`: отсутствие наблюдения не доказывает отсутствие механики).
+- **Сверка на реальных данных обеих игр** (WotR rev `2861742a...`, `Assembly-CSharp` SHA-256 `2CB7160B...`; Kingmaker rev `6e8003d4...`, `Assembly-CSharp` SHA-256 `3B6450FF...`): для `WOTR` (`FighterClass`, `AngelMythicClass`) и `KM` (`FighterClass`, `SwordlordClass`) извлечены по `7` проверяемых утверждений видов `data`, `code` (с подтверждённым `type_declaration` в декомпиле C# для `BlueprintCharacterClass::HitDie` и `PrestigeClass`) и `interpretation` (`LocalizedDescription`), `stale=0`, все свойства без живого прогона явно помечены `not_observed`.
+- **Ограничения:** извлечение `extract` покрывает базовые статические свойства класса/архетипа (`vanilla_static`); живые наблюдения (`observation`) и расчёты прогрессии (`calculation`) подключаются на следующих шагах этапа 23 ([23.1.3](../tasks/23.1.3.md), [23.2.1](../tasks/23.2.1.md), [23.6.2](../tasks/23.6.2.md)).
+
+
+## 26.12.2026 · [12.1.2](../tasks/12.1.2.md) · Прогрессии персонажей и требования (WotR + Kingmaker)
+
+Создан анализатор прогрессий, замен архетипов и обратного поиска способностей [src/Metadata/progressions.py](../src/Metadata/progressions.py) (`build`, `diff-archetype`, `who-grants`, `mythic-paths`), тесты [checks/ProgressionsTests.py](../checks/ProgressionsTests.py) и раздел в [docs/CLASS_LAB.md](CLASS_LAB.md). Игры не запускались.
+
+```powershell
+py -3.13 -B checks/ProgressionsTests.py -v
+py -3.13 -B src/Metadata/progressions.py build ALL
+py -3.13 -B src/Metadata/progressions.py diff-archetype WOTR FighterClass TwoHandedFighterArchetype --level 3
+py -3.13 -B src/Metadata/progressions.py diff-archetype KM FighterClass TwoHandedFighterArchetype --level 3
+py -3.13 -B src/Metadata/progressions.py who-grants WOTR PowerAttackFeature
+py -3.13 -B src/Metadata/progressions.py mythic-paths KM
+```
+
+- **Офлайн-тесты (`ProgressionsTests.py`, `2/2 OK` за `0,06 с`):** подтверждены сопоставление базового класса и архетипа на одном уровне с `fieldPath`, разделение `guaranteed: true` vs `optional_selection` (`guaranteed: false`), разбор `Prerequisites` на `allOf`/`anyOf` и явное `supported: false` (`mythic_paths_not_supported_in_KM`) для Kingmaker.
+- **Проверка на реальных данных обеих игр** (`artifacts/classes/{WOTR,KM}-progressions.json`):
+  - **WotR** (rev `2861742a340cbf487bf039e61029b05d985fbf8702e0ee1ccdeb39f7b1a8d276`): `74` класса, `213` архетипов, `633` прогрессии, `460` выборов, `35` рас, `5263` фичи, `15` мифических классов (`mythicPaths.supported=true`). На уровне 3 `FighterClass` vs `TwoHandedFighterArchetype` подтверждено исключение `ArmorTraining` (`Data.RemoveFeatures[5].m_Features[0]`) и добавление `TwoHandedFighterOverhandChop` (`Data.AddFeatures[9].m_Features[0]`); `PowerAttackFeature` найден в `34` опциональных выборах (`guaranteed=false`) и `1` прямой выдаче; `ArmorTraining` — `11` прямых выдач и `20` исключений архетипами.
+  - **Kingmaker** (rev `6e8003d4ad004cda32dda651006f17bbe599cf02f9dbb09853db641c8d6b1654`): `41` класс, `51` архетип, `217` прогрессий, `157` выборов, `13` рас, `1804` фичи, `mythicPaths.supported=false` (`mythic_paths_not_supported_in_KM`). На уровне 3 `FighterClass` vs `TwoHandedFighterArchetype` подтверждено исключение `ArmorTraining` (`RemoveFeatures[5].Features[0]`) и добавление `TwoHandedFighterOverhandChop` (`AddFeatures[9].Features[0]`); `PowerAttackFeature` — `0` прямых выдач и `15` опциональных выборов (`guaranteed=false`).
+- **Ограничения:** статический разбор дампов не учитывает динамические выдачи через C# (`AddFacts` в рантайме, квестовые награды) и модовые патчи прогрессий; открывает [23.1.3](../tasks/23.1.3.md) и [18.2.3](../tasks/18.2.3.md).

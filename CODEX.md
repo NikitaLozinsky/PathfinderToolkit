@@ -299,3 +299,18 @@ Client companion читает текущий снимок discovery и лока�
 ## Этап 13 завершён · Отчёт о последствиях обновления для модов (`13.3.2`, 10/10)
 
 Инструмент [src/Metadata/update_impact.py](src/Metadata/update_impact.py) (`snapshot`, `compare`, тесты `checks/UpdateImpactTests.py`, инструкция [docs/MODCHECK.md](docs/MODCHECK.md)) сравнивает базовый и новый снимки API, блюпринтов (с локализацией) и карты патчей в пределах одной игры (`WOTR` или `KM`) строго в режиме чтения (`profileMutated: false`). Ключ отслеживания API использует короткое имя сборки (`assemblyShort|owner|memberName`), чтобы обновление `AssemblyVersion` без смены сигнатур не давало ложных поломок. Отсутствие базы фиксируется как `no_baseline`, а потерянный/пустой вход — как `incomplete_input` (код `2`) без массового удаления. Этап 13 полностью закрыт (`10/10`).
+
+
+## Этап 23 · Реестр игровых классов (`23.1.1`)
+
+Модуль [src/Metadata/class_registry.py](src/Metadata/class_registry.py) (`build`, `summary`, `inspect`, тесты `checks/ClassRegistryTests.py`) строит раздельные реестры `artifacts/classes/{WOTR,KM}-registry.json` с первичным ключом `(game, guid)` без слияния одинаковых имён (`DivineHunterArchetype`, `SeekerArchetype`, `LegendClass`/`FakeLegendClass`). Категории (`base`/`prestige`/`mythic`/`service`/`uncertain`) определяются по `BlueprintRoot.Progression` (`m_CharacterClasses`, `m_CharacterMythics`, `m_PetClasses`) и полям `BlueprintCharacterClass` (`MonsterMythicClass` вне `m_CharacterMythics` относится к `service/monster_mythic`; базовые архетипы `BardClass`, переиспользуемые служебным `BardClass_Penta`, сохраняют категорию `base` с указанием обоих родителей). Следующий шаг этапа 23 — [23.1.2](tasks/23.1.2.md).
+
+
+## Этап 23 · Источники и достоверность выводов о классе (`23.1.2`)
+
+Модуль [src/Metadata/class_evidence.py](src/Metadata/class_evidence.py) (`extract`, `evaluate`, тесты `checks/ClassEvidenceTests.py`, инструкция [docs/CLASS_LAB.md](docs/CLASS_LAB.md)) задаёт единую модель утверждений для Лаборатории классов: поле/метод (`sourceRef`), версия (`blueprintRevision`, `gameAssemblySha256`, `apiAssemblyVersion`), профиль модов (`modProfile`) и 6 видов свидетельств (`data`, `code`, `observation`, `calculation`, `interpretation`, `hypothesis`). Конфликты на одном свойстве сохраняют все версии и их ссылки, смена версии/профиля помечает записи как `stale` без удаления, а отсутствие `observation` всегда фиксируется как `not_observed` (`absenceOfObservationDoesNotDisprove=true`). Следующие шаги этапа 23 — [23.1.3](tasks/23.1.3.md) и [23.2.1](tasks/23.2.1.md).
+
+
+## Этап 12 · Прогрессии персонажей и требования (`12.1.2`)
+
+Модуль [src/Metadata/progressions.py](src/Metadata/progressions.py) (`build`, `diff-archetype`, `who-grants`, `mythic-paths`, тесты `checks/ProgressionsTests.py`) индексирует расы, классы, архетипы, `BlueprintFeatureSelection`, `BlueprintProgression` и мифические пути WotR в `artifacts/classes/{WOTR,KM}-progressions.json`. Опциональные варианты выборов всегда помечаются `optional_selection` (`guaranteed=false`), `Prerequisites` разделяются на `allOf`/`anyOf`, а в Kingmaker мифические пути явно возвращают `supported=false` (`mythic_paths_not_supported_in_KM`). Открыта карточка [23.1.3](tasks/23.1.3.md).
