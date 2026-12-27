@@ -86,7 +86,7 @@ def build():
                     ref = (ROOT / p.parent / name).resolve()
                     if ref.is_relative_to(ROOT):
                         dst = ref.relative_to(ROOT).as_posix()
-                        if path == "tasks/README.md" and dst.startswith("tasks/"):
+                        if path in ("tasks/README.md", "tasks/graph/DEPENDENCIES.md") and dst.startswith("tasks/"):
                             continue
                         link(path, dst, "contains" if path.startswith("stages/") and dst.startswith("tasks/") else "links")
         if p.suffix == ".csproj":

@@ -97,7 +97,7 @@ foreach ($id in $cards.Keys) {
     $body = $card.Body -replace $statusPattern,"**Статус** — $($card.Status)"
     Sync-CardText $card.Path ($body -replace $pattern,"**Следующие карточки** — $next")
 }
-$index = @('[Главная](../README.md) · [Дорожная карта](../ROADMAP.md) · [Правила и статусы](../docs/CARDS.md)', '',
+$index = @('[Главная](../README.md) · [Дорожная карта](../ROADMAP.md) · [Правила и статусы](../docs/CARDS.md) · [Граф](graph/DEPENDENCIES.md)', '',
     '# Статусы задач Pathfinder Toolkit', '',
     "**Всего задач — $($cards.Count)** · [Журнал проверок](../docs/LOG.md)", '',
     '| Статус | Задач |', '|---|---:|')
@@ -144,14 +144,71 @@ foreach ($stage in $stages) {
     $stageText = Get-Content $stage.FullName -Raw
     foreach ($id in $ids) {
         $card = $cards[$id]
-        $index += "| $id | [$($card.Name)]($id.md)$($card.Hint) | $($card.Topic) | $($card.Tier) | $($labels[$card.Status]) $($card.Status) | $($card.Dependencies) |"
+        $depLinks = if ($card.Needs.Count) {
+            ($card.Needs | Sort-Object -Unique | ForEach-Object { "$($labels[$cards[$_].Status]) [$_]($_.md)" }) -join ', '
+        } else { 'Нет' }
+        $index += "| $id | [$($card.Name)]($id.md)$($card.Hint) | $($card.Topic) | $($card.Tier) | $($labels[$card.Status]) $($card.Status) | $depLinks |"
         $mark = if ($card.Done) { 'x' } else { ' ' }
         $stageText = $stageText -replace ('(?m)^- \[[ x]\] ' + [regex]::Escape($id) + ' '),"- [$mark] $id "
     }
     Sync-CardText $stage.FullName $stageText
 }
 Sync-CardText "$root/tasks/README.md" ($index -join "`n")
-foreach ($file in Get-ChildItem "$root/*.md","$root/docs/*.md","$root/stages/*.md","$root/tasks/*.md") {
+
+$graphDir = "$root/tasks/graph"
+if ($Refresh) { New-Item -ItemType Directory -Force -Path $graphDir | Out-Null }
+$graphNodes = foreach ($id in $cards.Keys) {
+    $c = $cards[$id]
+    [ordered]@{
+        id = $id
+        name = $c.Name
+        status = $c.Status
+        category = $c.Category
+        tier = $c.Tier
+    }
+}
+$graphEdges = foreach ($id in $cards.Keys) {
+    foreach ($dep in $cards[$id].Needs) {
+        [ordered]@{
+            source = $id
+            target = $dep
+            relation = 'depends_on'
+        }
+    }
+}
+$graphJson = ([ordered]@{
+    nodes = @($graphNodes)
+    edges = @($graphEdges)
+} | ConvertTo-Json -Depth 4).Replace("`r`n", "`n")
+Sync-CardText "$graphDir/graph.json" $graphJson
+
+$depLines = @('[Реестр](../README.md)', '', '# Зависимости', '', 'Стрелка ведёт от задачи к её предпосылке.', '')
+if ($cards.Count) {
+    $depLines += '```mermaid', 'flowchart LR'
+    foreach ($id in $cards.Keys) {
+        $c = $cards[$id]
+        $nodeId = 'n' + $id.Replace('.', '_')
+        $depLines += "  $nodeId[`"$($labels[$c.Status]) $id`"]"
+    }
+    foreach ($id in $cards.Keys) {
+        $srcId = 'n' + $id.Replace('.', '_')
+        foreach ($dep in $cards[$id].Needs) {
+            $dstId = 'n' + $dep.Replace('.', '_')
+            $depLines += "  $srcId --> $dstId"
+        }
+    }
+    $depLines += '```', ''
+}
+foreach ($id in $cards.Keys) {
+    $c = $cards[$id]
+    $links = if ($c.Needs.Count) {
+        ($c.Needs | Sort-Object -Unique | ForEach-Object { "[$_](../$_.md)" }) -join ', '
+    } else { 'Нет' }
+    $depLines += "- [$id · $($c.Name)](../$id.md) → $links"
+}
+Sync-CardText "$graphDir/DEPENDENCIES.md" ($depLines -join "`n")
+
+foreach ($file in Get-ChildItem "$root/*.md","$root/docs/*.md","$root/stages/*.md","$root/tasks/*.md","$root/tasks/graph/*.md") {
     foreach ($link in [regex]::Matches((Get-Content $file -Raw),'\]\(([^)]+)\)')) {
         $target = $link.Groups[1].Value
         if ($target -notmatch '^(https?://|#)' -and !(Test-Path -LiteralPath (Join-Path $file.DirectoryName $target))) { throw "Broken link $target in $file" }
