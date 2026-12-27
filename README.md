@@ -52,14 +52,14 @@ The toolkit is designed for Windows and your own legally installed games. All ga
 
 ### Roadmap
 
-**26 stages · 111 of 186 tasks complete** · [Full roadmap](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Tasks and dependencies](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
+**26 stages · 114 of 186 tasks complete** · [Full roadmap](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Tasks and dependencies](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
 
 | Track | Progress | Outcome |
 |---|---:|---|
 | Existing tools | 60/60 | Bridge, saves, companion guide and automation |
 | **Toolkit core** | **7/7** | Blueprint search, GUID registry, party and area snapshots |
 | Companion prototype | 4/4 | Tested recruitment, refusal and a full party in WotR. The Sentry joins the reserve when all six slots are occupied. |
-| Optional work | 40/115 | [WotR controls](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) (24 tools), scene snapshots (`pfkit_snapshot`), **Story Atlas complete (11/11)** (`pfkit_story` + `Pathfinder Story Atlas.pyw` with dialog graphs, AST/Impact inspector, reactivity, mod hooks & `.zks` diff overlays), **Stage 13 Mod Quality complete (10/10)** (static checks, Harmony/Owlcat patch maps, runtime blueprint diff & game update impact reports `update_impact.py`), UI/HUD inspection, declarative dialog authoring and v2 external mod recipes. |
+| Optional work | 43/115 | [WotR controls](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) (24 tools), scene snapshots (`pfkit_snapshot`), **Story Atlas complete (11/11)** (`pfkit_story` + `Pathfinder Story Atlas.pyw` with dialog graphs, AST/Impact inspector, reactivity, mod hooks & `.zks` diff overlays), **Stage 13 Mod Quality complete (10/10)** (static checks, Harmony/Owlcat patch maps, runtime blueprint diff & game update impact reports `update_impact.py`), **Class Lab & Progressions** (`class_registry.py`, `class_evidence.py`, `progressions.py` for WotR & KM), UI/HUD inspection, declarative dialog authoring and v2 external mod recipes. |
 
 ### Features
 
@@ -72,6 +72,7 @@ The toolkit is designed for Windows and your own legally installed games. All ga
 | Companion guide | Local HTML and JSON, quests, dialogues, dialogue conditions, story branches, 16 romance routes and additional encounters. |
 | Save analysis | Read `.zks` archives, compare two copies, rank story checkpoints (`checkpoints.py`) and display known romance states and conditions. Missing evidence is explicitly marked. |
 | Story Atlas (Stage 25, 11/11) | Unified WotR & KM SQLite graph (`story_atlas.py`) of dialogs, quests, etudes, flags, full boolean condition trees, actions, and entry points; compact CLI/MCP `pfkit_story` with 3-valued `.zks` evaluation & `check_conflicts`; offline local web Atlas (`Pathfinder Story Atlas.pyw`) with act catalog, RU/EN search, quest macro-maps, interactive dialog branch canvas, AST/Impact/JSON inspector, RPG reactivity explorer, mod hooks and 2-save `.zks` diff overlays. |
+| Class Lab & Progressions | Separate WotR & KM class/archetype registries (`class_registry.py`, keeping duplicate names distinct by GUID), 6-kind evidence/provenance/conflict/staleness model (`class_evidence.py`), and character progression analyzer (`progressions.py`) with level-by-level archetype diffs, `Prerequisites` (`allOf`/`anyOf`), reverse feature lookup (`guaranteed` vs `optional_selection`), and explicit WotR-only mythic path reporting. |
 | WotR story & dialogs | Find dialogue conditions, select a suitable save copy, compare branch outcomes and compile declarative JSON dialogs (`dialog_builder.py`) into C# and transition manifests on MSBuild. |
 | Kingmaker | Dedicated Bridge adapter. A prologue objective has been completed and verified in an isolated profile, including a cold reload. |
 | WotR assets | Generate a model, texture and icon in Blender, build an OMM package in Unity, and check materials and the model in the game. |
@@ -304,13 +305,13 @@ Reports and the package are in `artifacts/scenario/`. If a run fails, check the 
 | --- | --- |
 | [Recipes](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/RECIPES.md) · [Mod checks](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MODCHECK.md) · [Patch map](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/PATCH_MAP.md) | JSON recipes v1/v2, static UMM checks and Harmony/Owlcat overlap maps |
 | [MCP](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) | 34 agent tools, schema, Story Atlas (`pfkit_story`), snapshots, UI/HUD controls, reconnect and cancellation |
-| [Blueprints](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/BLUEPRINTS.md) · [Story Atlas](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/STORY_ATLAS.md) · [Discovery](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DISCOVERY.md) · [Indexes](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/INDEXES.md) | Blueprint browser, Story Atlas (WotR/KM), local search and SQLite snapshots |
+| [Blueprints](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/BLUEPRINTS.md) · [Story Atlas](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/STORY_ATLAS.md) · [Class Lab](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/CLASS_LAB.md) · [Discovery](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DISCOVERY.md) · [Indexes](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/INDEXES.md) | Blueprint browser, Story Atlas, Class Lab & Progressions (WotR/KM), local search and SQLite snapshots |
 | [Companions](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMPANIONS.md) · [Dialog authoring](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DIALOG_AUTHORING.md) | Dossiers, romance, save comparison and declarative JSON dialogs |
 | [Saves](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/SAVES.md) · [Story](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/STORY.md) | Isolated profiles, story conditions and checkpoint ranking |
 | [Token](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/TOKEN.md) · [Assets](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/ASSETS.md) · [Kingmaker](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/KINGMAKER.md) | Game-specific workflows |
 
 - **master** — runnable source code, build configuration, operational scripts, recipe examples, and illustrated README.
-- **dev** — full development tree, including tests, [task cards](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md), [roadmap](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md), [verification log](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/LOG.md) and [architecture graph](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/graphify-out/GRAPH_REPORT.md).
+- **dev** — full development tree, including tests, [task cards](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md), [task dependency graph](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/graph/DEPENDENCIES.md), [roadmap](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md), [verification log](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/LOG.md) and [architecture graph](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/graphify-out/GRAPH_REPORT.md).
 
 Local artifacts, generated game-data indices, dumps and saves are excluded from Git.
 
@@ -326,14 +327,14 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 
 ### План разработки
 
-**26 этапов · 111 из 186 задач выполнены** · [Полная дорожная карта](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Карточки и зависимости](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
+**26 этапов · 114 из 186 задач выполнены** · [Полная дорожная карта](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Карточки и зависимости](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
 
 | Направление | Прогресс | Результат |
 |---|---:|---|
 | Готовые инструменты | 60/60 | Bridge, сохранения, справочник и автоматизация |
 | **Ядро Toolkit** | **7/7** | Поиск блюпринтов, реестр GUID, снимки группы и области |
 | Прототип спутника | 4/4 | В WotR проверены найм, отказ и полная группа. Если все шесть мест заняты, Дозорный уходит в резерв. |
-| По мере необходимости | 40/115 | [Управление WotR](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) (24 инструмента), снимки сцены (`pfkit_snapshot`), **Сюжетный Атлас завершён (11/11)** (`pfkit_story` + `Pathfinder Story Atlas.pyw` с графом диалогов, инспектором AST/Impact, реактивностью, точками врезки и оверлеем `.zks`), **Этап 13 завершён (10/10)** (статика, карта патчей Harmony/Owlcat, сравнение рантайм-блюпринтов и отчёты о последствиях обновления `update_impact.py`), инспекция HUD, авторские диалоги из JSON и рецепты v2 для внешних модов. |
+| По мере необходимости | 43/115 | [Управление WotR](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) (24 инструмента), снимки сцены (`pfkit_snapshot`), **Сюжетный Атлас завершён (11/11)** (`pfkit_story` + `Pathfinder Story Atlas.pyw` с графом диалогов, инспектором AST/Impact, реактивностью, точками врезки и оверлеем `.zks`), **Этап 13 завершён (10/10)** (статика, карта патчей Harmony/Owlcat, сравнение рантайм-блюпринтов и отчёты о последствиях обновления `update_impact.py`), **Лаборатория классов и прогрессии** (`class_registry.py`, `class_evidence.py`, `progressions.py` для WotR и KM), инспекция HUD, авторские диалоги из JSON и рецепты v2 для внешних модов. |
 
 ### Возможности
 
@@ -346,6 +347,7 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 | Справочник спутников | Локальный HTML и JSON, задания, диалоги, условия реплик, сюжетные ветки, 16 романтических маршрутов и отдельные встречи. |
 | Анализ сохранений | Чтение `.zks`, сопоставление двух копий, подбор сюжетных контрольных точек (`checkpoints.py`), отображение известных состояний романа и условий. Отсутствующие доказательства отмечаются явно. |
 | Сюжетный Атлас (Этап 25, 11/11) | Единый граф WotR и KM (`story_atlas.py`): диалоги, квесты, этюды, флаги, полные AST условий, действия и точки входа; компактный CLI/MCP `pfkit_story` с трёхзначной оценкой `.zks` и `check_conflicts`; офлайн веб-Атлас (`Pathfinder Story Atlas.pyw`) с каталогом актов, поиском RU/EN, макро-картой квестов, графом диалогов, инспектором AST/Impact/JSON, реактивностью RPG, точками врезки и сравнением 2 сохранений `.zks`. |
+| Лаборатория классов и прогрессии | Раздельные реестры классов и архетипов WotR и KM (`class_registry.py` без слияния одинаковых имён), 6-видовая модель источников, конфликтов и устаревания (`class_evidence.py`), а также анализатор прогрессий (`progressions.py`) с поуровневым сравнением архетипов, разбором `Prerequisites` (`allOf`/`anyOf`), обратным поиском выдачи способностей (`guaranteed` vs `optional_selection`) и явным разделением мифических путей WotR/KM. |
 | Сюжет и диалоги WotR | Поиск диалоговых условий, подбор копии сохранения, сравнение результатов веток и компиляция декларативных JSON-диалогов (`dialog_builder.py`) в C# и манифест переходов при сборке. |
 | Kingmaker | Отдельный адаптер Bridge. Проверено завершение цели пролога в изолированном профиле с последующей холодной загрузкой. |
 | Ассеты WotR | Генерация модели, текстуры и иконки в Blender, сборка OMM-пакета в Unity, проверка материалов и модели в игре. |
@@ -578,13 +580,13 @@ $copy = Import-TestCopy (Read-Host 'Full path to a manual WotR .zks')
 | --- | --- |
 | [Рецепты](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/RECIPES.md) · [Проверка модов](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MODCHECK.md) · [Карта патчей](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/PATCH_MAP.md) | JSON-рецепты v1/v2, статическая проверка UMM и карта пересечений Harmony/Owlcat |
 | [MCP](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) | 34 инструмента агента, схема, Сюжетный Атлас (`pfkit_story`), снимки, управление UI/HUD, переподключение и отмена |
-| [Блюпринты](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/BLUEPRINTS.md) · [Сюжетный Атлас](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/STORY_ATLAS.md) · [Поиск](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DISCOVERY.md) · [Индексы](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/INDEXES.md) | Браузер блюпринтов, Сюжетный Атлас (WotR/KM), локальный поиск и снимки SQLite |
+| [Блюпринты](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/BLUEPRINTS.md) · [Сюжетный Атлас](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/STORY_ATLAS.md) · [Лаборатория классов](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/CLASS_LAB.md) · [Поиск](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DISCOVERY.md) · [Индексы](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/INDEXES.md) | Браузер блюпринтов, Сюжетный Атлас, Лаборатория классов и прогрессии (WotR/KM), локальный поиск и снимки SQLite |
 | [Спутники](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMPANIONS.md) · [Авторские диалоги](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DIALOG_AUTHORING.md) | Досье, романы, сравнение сохранений и декларативные JSON-диалоги |
 | [Сохранения](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/SAVES.md) · [Сюжет](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/STORY.md) | Изолированные профили, сюжетные условия и контрольные точки |
 | [Жетон](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/TOKEN.md) · [Ассеты](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/ASSETS.md) · [Kingmaker](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/KINGMAKER.md) | Специализированные игровые сценарии |
 
 - **master** — исполняемый исходный код, конфигурация сборки, рабочие скрипты, примеры рецептов и README с иллюстрациями.
-- **dev** — полный набор разработки, включая тесты, [карточки](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md), [дорожную карту](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md), [журнал проверок](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/LOG.md) и [граф архитектуры](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/graphify-out/GRAPH_REPORT.md).
+- **dev** — полный набор разработки, включая тесты, [карточки](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md), [граф зависимостей задач](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/graph/DEPENDENCIES.md), [дорожную карту](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md), [журнал проверок](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/LOG.md) и [граф архитектуры](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/graphify-out/GRAPH_REPORT.md).
 
 Локальные артефакты, сгенерированные индексы игровых данных, дампы и сохранения исключены из Git.
 
