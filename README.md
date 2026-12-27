@@ -52,14 +52,16 @@ The toolkit is designed for Windows and your own legally installed games. All ga
 
 ### Roadmap
 
-**26 stages · 114 of 186 tasks complete** · [Full roadmap](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Tasks and dependencies](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
+**26 stages · 139 of 186 tasks complete** · [Full roadmap](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Tasks and dependencies](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
 
 | Track | Progress | Outcome |
 |---|---:|---|
 | Existing tools | 60/60 | Bridge, saves, companion guide and automation |
 | **Toolkit core** | **7/7** | Blueprint search, GUID registry, party and area snapshots |
 | Companion prototype | 4/4 | Tested recruitment, refusal and a full party in WotR. The Sentry joins the reserve when all six slots are occupied. |
-| Optional work | 43/115 | [WotR controls](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) (24 tools), scene snapshots (`pfkit_snapshot`), **Story Atlas complete (11/11)** (`pfkit_story` + `Pathfinder Story Atlas.pyw` with dialog graphs, AST/Impact inspector, reactivity, mod hooks & `.zks` diff overlays), **Stage 13 Mod Quality complete (10/10)** (static checks, Harmony/Owlcat patch maps, runtime blueprint diff & game update impact reports `update_impact.py`), **Class Lab & Progressions** (`class_registry.py`, `class_evidence.py`, `progressions.py` for WotR & KM), UI/HUD inspection, declarative dialog authoring and v2 external mod recipes. |
+| Optional work | 68/115 | [WotR controls](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) (24 tools), scene snapshots (`pfkit_snapshot`), **Story Atlas complete (11/11)** (`pfkit_story` + `Pathfinder Story Atlas.pyw`), **Stage 13 Mod Quality complete (10/10)** (static checks, Harmony/Owlcat patch maps, runtime blueprint diff & `update_impact.py`), **Class Lab (20/35)** (dossiers, action economy, build planner, power curves, dip analysis, Markdown export & live WotR/KM verification), **Dialog Editor** (`Pathfinder Dialog Editor.pyw`), reproducible combat baseline (`10.1.1`), HUD/UI inspection and v2 external mod recipes. |
+
+Class Lab offers level-by-level class dossiers, reverse lookup for counterattacks and resource spending in both games, [mechanic portability and Magus action economy](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/CLASS_LAB.md), resource budgets and combat plans, level 1–20 build comparison (`curve` / `dip`), [Markdown dossier export](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/CLASS_LAB.md) and the [defender concept](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/CLASS_CONCEPT.md). Live verification confirmed `SpellCombatAbility` toggling and diffed 24 runtime Class Lab blueprints in WotR 2.7.0x plus an isolated Kingmaker 2.1.7b load. Next up: [mythic synergies](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/23.4.5.md), [on-demand class context via MCP](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/23.5.1.md) or [combat snapshots](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/10.1.2.md).
 
 ### Features
 
@@ -73,7 +75,7 @@ The toolkit is designed for Windows and your own legally installed games. All ga
 | Save analysis | Read `.zks` archives, compare two copies, rank story checkpoints (`checkpoints.py`) and display known romance states and conditions. Missing evidence is explicitly marked. |
 | Story Atlas (Stage 25, 11/11) | Unified WotR & KM SQLite graph (`story_atlas.py`) of dialogs, quests, etudes, flags, full boolean condition trees, actions, and entry points; compact CLI/MCP `pfkit_story` with 3-valued `.zks` evaluation & `check_conflicts`; offline local web Atlas (`Pathfinder Story Atlas.pyw`) with act catalog, RU/EN search, quest macro-maps, interactive dialog branch canvas, AST/Impact/JSON inspector, RPG reactivity explorer, mod hooks and 2-save `.zks` diff overlays. |
 | Class Lab & Progressions | Separate WotR & KM class/archetype registries (`class_registry.py`, keeping duplicate names distinct by GUID), 6-kind evidence/provenance/conflict/staleness model (`class_evidence.py`), and character progression analyzer (`progressions.py`) with level-by-level archetype diffs, `Prerequisites` (`allOf`/`anyOf`), reverse feature lookup (`guaranteed` vs `optional_selection`), and explicit WotR-only mythic path reporting. |
-| WotR story & dialogs | Find dialogue conditions, select a suitable save copy, compare branch outcomes and compile declarative JSON dialogs (`dialog_builder.py`) into C# and transition manifests on MSBuild. |
+| WotR story & dialogs | [Visual editor](docs/DIALOG_AUTHORING.md) with RU/EN previews, undo and transition validation (`Pathfinder Dialog Editor.pyw`). Find dialogue conditions, select a suitable save copy, compare branch outcomes and compile declarative JSON dialogs (`dialog_builder.py`) into C# and transition manifests on MSBuild. |
 | Kingmaker | Dedicated Bridge adapter. A prologue objective has been completed and verified in an isolated profile, including a cold reload. |
 | WotR assets | Generate a model, texture and icon in Blender, build an OMM package in Unity, and check materials and the model in the game. |
 
@@ -151,6 +153,12 @@ Pass the printed `session` and `area` to MCP. Give each action a new `actionId` 
 **Verified in WotR 2.7.0x.** Two save copies reached different dialogue outcomes with Arueshalae. Reconnecting after a choice did not repeat it. The party also travelled between two floors of Drezen Citadel and back, cancelled a camp and completed nine hours of rest. Global map travel is outside this workflow. If the game pauses after loading, resume it before the next action.
 
 The [Sentry prototype](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/TEST_COMPANION.md) is a separate test mod. Earlier live sessions verified camera restoration, movement cancellation, conversations and blocked destinations. The recruitment tests also covered refusal and a full party. After a restart, the Sentry kept his equipment in the party or reserve.
+
+### Visual dialog editor (WotR)
+
+Edit declarative companion dialog specs (`src/TestCompanion/dialogs/recruitment.dialog.json`) with a live node graph, loop highlighting, RU/EN previews, expected effect notes, undo history and pre-save compilation through `dialog_builder.py` (which also runs during MSBuild). Double-click `Pathfinder Dialog Editor.pyw` on Windows to open it.
+
+![Visual dialog editor — node graph, loop indicators and RU/EN inspector](media/dialog-editor.png)
 
 ### Companion chronicle
 
@@ -254,6 +262,14 @@ After preparing the local indexes, run the following commands.
 $client = 'src/Client/bin/Release/net8.0-windows/Client.dll'
 dotnet $client search WOTR RuleAttackRoll --text
 dotnet $client search KM 'Amiri'
+dotnet $client search WOTR Fireball --source effects
+dotnet $client search KM HoldPerson --source effects
+py -3.13 -B src/Metadata/mechanics.py spellbook WOTR WizardClass --level 3
+py -3.13 -B src/Metadata/class_lab.py dossier WOTR MagusClass
+py -3.13 -B src/Metadata/class_lab.py dossier KM FighterClass
+py -3.13 -B src/Metadata/class_lab.py find WOTR counterattack
+py -3.13 -B src/Metadata/class_lab.py find KM resource-spend
+py -3.13 -B src/Metadata/mechanics.py spellbook KM MagusClass --archetype EldritchScionArchetype
 dotnet $client companion WOTR --all
 dotnet $client companion KM --all
 ```
@@ -327,14 +343,16 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 
 ### План разработки
 
-**26 этапов · 114 из 186 задач выполнены** · [Полная дорожная карта](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Карточки и зависимости](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
+В обеих играх доступны досье классов по уровням и обратный поиск контратак и расхода ресурсов. Разобраны [перенос механик и раунд магуса](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/CLASS_LAB.md), бюджеты ресурсов и боевые планы, сравнение сборок до 20-го уровня (`curve` / `dip`), [выгрузка досье в Markdown](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/CLASS_LAB.md) и [замысел защитника](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/CLASS_CONCEPT.md). Живая проверка подтвердила переключение `SpellCombatAbility` и сверила 24 рантайм-блюпринта Class Lab в WotR 2.7.0x, а также изолированную загрузку Kingmaker 2.1.7b. Далее: [мифические синергии](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/23.4.5.md), [контекст класса через MCP](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/23.5.1.md) или [боевые снимки](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/10.1.2.md).
+
+**26 этапов · 139 из 186 задач выполнены** · [Полная дорожная карта](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Карточки и зависимости](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
 
 | Направление | Прогресс | Результат |
 |---|---:|---|
 | Готовые инструменты | 60/60 | Bridge, сохранения, справочник и автоматизация |
 | **Ядро Toolkit** | **7/7** | Поиск блюпринтов, реестр GUID, снимки группы и области |
 | Прототип спутника | 4/4 | В WotR проверены найм, отказ и полная группа. Если все шесть мест заняты, Дозорный уходит в резерв. |
-| По мере необходимости | 43/115 | [Управление WotR](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) (24 инструмента), снимки сцены (`pfkit_snapshot`), **Сюжетный Атлас завершён (11/11)** (`pfkit_story` + `Pathfinder Story Atlas.pyw` с графом диалогов, инспектором AST/Impact, реактивностью, точками врезки и оверлеем `.zks`), **Этап 13 завершён (10/10)** (статика, карта патчей Harmony/Owlcat, сравнение рантайм-блюпринтов и отчёты о последствиях обновления `update_impact.py`), **Лаборатория классов и прогрессии** (`class_registry.py`, `class_evidence.py`, `progressions.py` для WotR и KM), инспекция HUD, авторские диалоги из JSON и рецепты v2 для внешних модов. |
+| По мере необходимости | 68/115 | [Управление WotR](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) (24 инструмента), снимки сцены (`pfkit_snapshot`), **Сюжетный Атлас завершён (11/11)** (`pfkit_story` + `Pathfinder Story Atlas.pyw`), **Этап 13 завершён (10/10)** (статика, карта патчей Harmony/Owlcat, сравнение рантайм-блюпринтов и `update_impact.py`), **Лаборатория классов (20/35)** (досье, экономика действий, калькулятор сборок, кривые урона, мультикласс, выгрузка в Markdown и живая сверка WotR/KM), **Редактор диалогов** (`Pathfinder Dialog Editor.pyw`), воспроизводимая боевая сцена (`10.1.1`), инспекция HUD и рецепты v2 для внешних модов. |
 
 ### Возможности
 
@@ -348,7 +366,7 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 | Анализ сохранений | Чтение `.zks`, сопоставление двух копий, подбор сюжетных контрольных точек (`checkpoints.py`), отображение известных состояний романа и условий. Отсутствующие доказательства отмечаются явно. |
 | Сюжетный Атлас (Этап 25, 11/11) | Единый граф WotR и KM (`story_atlas.py`): диалоги, квесты, этюды, флаги, полные AST условий, действия и точки входа; компактный CLI/MCP `pfkit_story` с трёхзначной оценкой `.zks` и `check_conflicts`; офлайн веб-Атлас (`Pathfinder Story Atlas.pyw`) с каталогом актов, поиском RU/EN, макро-картой квестов, графом диалогов, инспектором AST/Impact/JSON, реактивностью RPG, точками врезки и сравнением 2 сохранений `.zks`. |
 | Лаборатория классов и прогрессии | Раздельные реестры классов и архетипов WotR и KM (`class_registry.py` без слияния одинаковых имён), 6-видовая модель источников, конфликтов и устаревания (`class_evidence.py`), а также анализатор прогрессий (`progressions.py`) с поуровневым сравнением архетипов, разбором `Prerequisites` (`allOf`/`anyOf`), обратным поиском выдачи способностей (`guaranteed` vs `optional_selection`) и явным разделением мифических путей WotR/KM. |
-| Сюжет и диалоги WotR | Поиск диалоговых условий, подбор копии сохранения, сравнение результатов веток и компиляция декларативных JSON-диалогов (`dialog_builder.py`) в C# и манифест переходов при сборке. |
+| Сюжет и диалоги WotR | [Визуальный редактор](docs/DIALOG_AUTHORING.md) с предпросмотром RU/EN, отменой и проверкой переходов (`Pathfinder Dialog Editor.pyw`). Поиск диалоговых условий, подбор копии сохранения, сравнение результатов веток и компиляция декларативных JSON-диалогов (`dialog_builder.py`) в C# и манифест переходов при сборке. |
 | Kingmaker | Отдельный адаптер Bridge. Проверено завершение цели пролога в изолированном профиле с последующей холодной загрузкой. |
 | Ассеты WotR | Генерация модели, текстуры и иконки в Blender, сборка OMM-пакета в Unity, проверка материалов и модели в игре. |
 
@@ -426,6 +444,12 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 **Проверено в WotR 2.7.0x.** На двух копиях сохранения диалог с Арушалай завершился по-разному. После обрыва связи выбор не повторился. Группа прошла между двумя этажами цитадели Дрезена и вернулась, отменила один привал и отдохнула девять часов на следующем. Переходы по глобальной карте не поддерживаются. Если после загрузки игра встала на паузу, перед следующим действием снимите её вручную.
 
 [Прототип Дозорного](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/TEST_COMPANION.md) реализован отдельным тестовым модом. В предыдущих сеансах проверены возврат камеры, отмена движения, начало разговора и отказ для недоступных целей. В испытаниях найма также проверены отказ и полная группа. После перезапуска Дозорный сохранил экипировку в отряде и резерве.
+
+### Визуальный редактор диалогов (WotR)
+
+Редактор декларативных диалогов спутника (`src/TestCompanion/dialogs/recruitment.dialog.json`) с графом переходов, подсветкой циклов, предпросмотром RU/EN, заметками ожидаемого эффекта, отменой изменений и проверкой через `dialog_builder.py` до сохранения файла. На Windows запускается двойным щелчком по `Pathfinder Dialog Editor.pyw`.
+
+![Визуальный редактор диалогов — граф переходов, циклы и панель RU/EN](media/dialog-editor.png)
 
 ### Летопись спутников
 
@@ -529,6 +553,14 @@ SDK 10 используется для сборки решения .slnx. Client
 $client = 'src/Client/bin/Release/net8.0-windows/Client.dll'
 dotnet $client search WOTR RuleAttackRoll --text
 dotnet $client search KM 'Amiri'
+dotnet $client search WOTR Fireball --source effects
+dotnet $client search KM HoldPerson --source effects
+py -3.13 -B src/Metadata/mechanics.py spellbook WOTR WizardClass --level 3
+py -3.13 -B src/Metadata/class_lab.py dossier WOTR MagusClass
+py -3.13 -B src/Metadata/class_lab.py dossier KM FighterClass
+py -3.13 -B src/Metadata/class_lab.py find WOTR counterattack
+py -3.13 -B src/Metadata/class_lab.py find KM resource-spend
+py -3.13 -B src/Metadata/mechanics.py spellbook KM MagusClass --archetype EldritchScionArchetype
 dotnet $client companion WOTR --all
 dotnet $client companion KM --all
 ```
@@ -591,3 +623,5 @@ $copy = Import-TestCopy (Read-Host 'Full path to a manual WotR .zks')
 Локальные артефакты, сгенерированные индексы игровых данных, дампы и сохранения исключены из Git.
 
 [К началу](#top) · [English](#english)
+
+[Стратегические события](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/STRATEGY.md), [снаряжение и ИИ](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DISCOVERY.md) доступны через общий поиск. Далее на этапе 12 — [индекс ресурсов](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/12.2.3.md).

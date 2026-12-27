@@ -9,7 +9,7 @@ function New-ExampleSlot($File,$Amount) {
         $entries=@{
             'header.json'='{"Type":"Manual","Name":"Twin","GameId":"game","Area":"here","CompatibilityVersion":2,"m_DlcRewards":["extra"]}'
             'player.json'='{"PartyCharacters":["a"],"Money":'+$Amount+'}'
-            'party.json'='{}'
+            'party.json'=$(if ($Amount -eq -1) {'{"m_Blueprint": "94c78aad3d124516bd300efd60b86fb2"}'} else {'{}'})
         }
         foreach ($key in $entries.Keys) {
             $w=[IO.StreamWriter]::new($zip.CreateEntry($key).Open())
@@ -21,6 +21,9 @@ function Assert-Rejected([scriptblock]$Operation,[string]$Reason) {
     try { & $Operation | Out-Null } catch { if ($_.Exception.Message -notmatch $Reason) {throw}; return }
     throw "Unexpected success: $Reason"
 }
+New-ExampleSlot "$test/token.zks" -1
+Assert-Rejected {Assert-TokenDependency "$test/token.zks"} 'save_requires_PathfinderToken'
+Remove-Item -LiteralPath "$test/token.zks"
 $a="$test/a.zks"
 New-ExampleSlot $a 10
 . "$PSScriptRoot/KingmakerSaves.ps1"

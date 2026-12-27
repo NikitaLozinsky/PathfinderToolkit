@@ -1044,3 +1044,204 @@ py -3.13 -B src/Metadata/progressions.py mythic-paths KM
   - **WotR** (rev `2861742a340cbf487bf039e61029b05d985fbf8702e0ee1ccdeb39f7b1a8d276`): `74` класса, `213` архетипов, `633` прогрессии, `460` выборов, `35` рас, `5263` фичи, `15` мифических классов (`mythicPaths.supported=true`). На уровне 3 `FighterClass` vs `TwoHandedFighterArchetype` подтверждено исключение `ArmorTraining` (`Data.RemoveFeatures[5].m_Features[0]`) и добавление `TwoHandedFighterOverhandChop` (`Data.AddFeatures[9].m_Features[0]`); `PowerAttackFeature` найден в `34` опциональных выборах (`guaranteed=false`) и `1` прямой выдаче; `ArmorTraining` — `11` прямых выдач и `20` исключений архетипами.
   - **Kingmaker** (rev `6e8003d4ad004cda32dda651006f17bbe599cf02f9dbb09853db641c8d6b1654`): `41` класс, `51` архетип, `217` прогрессий, `157` выборов, `13` рас, `1804` фичи, `mythicPaths.supported=false` (`mythic_paths_not_supported_in_KM`). На уровне 3 `FighterClass` vs `TwoHandedFighterArchetype` подтверждено исключение `ArmorTraining` (`RemoveFeatures[5].Features[0]`) и добавление `TwoHandedFighterOverhandChop` (`AddFeatures[9].Features[0]`); `PowerAttackFeature` — `0` прямых выдач и `15` опциональных выборов (`guaranteed=false`).
 - **Ограничения:** статический разбор дампов не учитывает динамические выдачи через C# (`AddFacts` в рантайме, квестовые награды) и модовые патчи прогрессий; открывает [23.1.3](../tasks/23.1.3.md) и [18.2.3](../tasks/18.2.3.md).
+
+<a id="books-2313"></a>
+## 27.12.2026 · [23.1.3](../tasks/23.1.3.md) · Книги заклинаний
+
+Здесь и для 12.1.1 использованы индексы формата 2, WotR `2861742a340cbf487bf039e61029b05d985fbf8702e0ee1ccdeb39f7b1a8d276`, KM `6e8003d4ad004cda32dda651006f17bbe599cf02f9dbb09853db641c8d6b1654`. После сборки прогрессий выполнить `py -3.13 -B checks/MechanicsTests.py`. Пример для каждой игры — `py -3.13 -B src/Metadata/mechanics.py spellbook WOTR WizardClass --level 3` (заменить WOTR на KM).
+
+Обе игры, WizardClass (Intelligence, подготовка) 2→3 — в Levels[3].Count[2] одна ячейка, SorcererClass (Charisma, спонтанное) 3→4 — три ячейки и одно известное заклинание второго круга. До перехода индекса 2 нет. FighterClass без собственной книги, EldritchScionArchetype заменяет книгу MagusClass. PaladinClass на 4-м уровне имеет уровень заклинателя 1 и ноль базовых ячеек первого круга. Прочитаны все 74 и 41 записи классов без ошибок. Сверено с Spellbook и BlueprintSpellsTable. Модель одного класса без бонусов, объединения книг, особой прогрессии и состояния персонажа.
+
+<a id="effects-1211"></a>
+## 27.12.2026 · [12.1.1](../tasks/12.1.1.md) · Способности и эффекты
+
+Индексы обеих игр указаны в [23.1.3](#books-2313). Повторить из корня после индексации блюпринтов и C#.
+
+```powershell
+$client = 'src/Client/bin/Release/net8.0-windows/Client.dll'
+foreach ($game in 'WOTR','KM') {
+    dotnet $client search $game Fireball --source effects
+    dotnet $client search $game HoldPerson --source effects
+}
+py -3.13 -B checks/MechanicsTests.py
+py -3.13 -B checks/DiscoveryCheck.py --cli
+py -3.13 -B checks/ProgressionsTests.py
+```
+
+Обе игры прошли CLI и регрессию (3 теста механик, 2 прогрессий). Пути ниже для KM, в WotR добавляется префикс Data.
+
+- Fireball входит в WizardSpellList на круге 3 (SpellsByLevel[3].Spells[5] в KM, Data.SpellsByLevel[3].m_Spells[7] в WotR). Components[3].Actions.Actions[0] — огонь, D6 по рангу из Components[5], уровень заклинателя с пределом 10, Reflex уменьшает урон вдвое. Опущенные нулевые значения KM сверены с DamageEnergyType, ContextRankBaseValueType и ContextRankProgression. Проверены файлы C# и тексты RU/EN.
+- HoldPerson — Will, Components[3].Actions.Actions[0].Failed.Actions[0] накладывает HoldPersonBuff (11cb2fe4fe9c44b448cfe1788ae1ab59), ветка Succeed пуста. ChannelEnergy указывает расход единицы ресурса. На копии ResistEnergy в памяти подменены два варианта — отсутствующий GUID и ссылка на себя. Ветка ResistFireBuff осталась доступна.
+- Сопоставление с [10.2.2](../tasks/10.2.2.md) — если после броска и спасброска наблюдается 12 огненного урона, сопротивление 5 оставляет 7, временные HP поглощают 3, обычные HP падают с 40 до 36. Из описания Fireball доступны тип и формула, но нет наблюдений защиты, броска и списания. Для [10.2.3](../tasks/10.2.3.md) известны условие и GUID баффа, факт наложения и снятия требует игрового события. Этап 10 открыт, живой трассы нет.
+- Обход ссылок на способности и баффы ограничен глубиной 5 и 32 узлами. Обратные ссылки не гарантируют выдачу. Неизвестные компоненты сохраняются по полям, фактический урон не вычисляется.
+
+## 27.12.2026 · 23.1.4 · Досье
+
+Для 23.1.4 и 23.2.1 индексы формата 2, WotR `2861742a340cbf487bf039e61029b05d985fbf8702e0ee1ccdeb39f7b1a8d276`, KM `6e8003d4ad004cda32dda651006f17bbe599cf02f9dbb09853db641c8d6b1654`. После сборки прогрессий выполнить `py -3.13 -B src/Metadata/class_lab.py dossier WOTR MagusClass`, повторить с FighterClass и для KM. Регрессия — `py -3.13 -B checks/ClassLabTests.py`.
+
+Обе игры, по 20 уровней. MagusProgression LevelEntries[0].Features[0] → ArcanePoolFeature Components[0].Facts[0] → ArcaneWeaponSwitchAbility Components[0].Actions.Actions[0].IfTrue.Actions[0] → ContextActionWeaponEnchantPool. В WotR пути начинаются с Data, ссылки m_Features и m_Facts. FighterFeatSelection содержит 155 уникальных вариантов WotR и 108 KM до фильтрации требований. В памяти дублирована ссылка и добавлен цикл, сохранены оба пути и независимая MagusArcanaSelection. Базовый класс без архетипов. Раскрываются AddFacts и действия способностей, выборы перечислены без применения. Неполные ветви магуса (включая переключаемые способности) указаны в unresolved.
+
+## 27.12.2026 · 23.2.1 · Обратный поиск
+
+Ревизии указаны в 23.1.4 выше. Выполнены `py -3.13 -B checks/ClassLabTests.py` и `py -3.13 -B checks/MechanicsTests.py` (3 + 3 теста). Повторение CLI для каждой игры
+
+```powershell
+foreach ($game in 'WOTR','KM') {
+    py -3.13 -B src/Metadata/class_lab.py find $game 'контратаки'
+    py -3.13 -B src/Metadata/class_lab.py find $game 'расход ресурса'
+}
+```
+
+В обеих играх найдены две реализации. DuelistClass 5 → DuelistRiposte → Components[0].m_Feature. FighterClass, только SwordlordArchetype 10 → AddFeatures[8] → SwordlordCounterattack → Components[0].ActionsOnAttacker.Actions[0].IfTrue.Actions[0]. Вторая требует попадания в ближнем бою и проверки DuelingSword у владельца. В WotR поля начинаются с Data. Расход — 233 пути WotR и 88 KM, включая MagusClass 1 → ArcanePoolFeature → ArcaneWeaponSwitchAbility → Components[1].m_IsSpendResource (KM IsSpendResource), базовая цена 1 с возможными модификаторами. Подмена значения флага при сохранённом имени DuelistRiposte и отключение списания исключили совпадения.
+
+Ссылки на C# с путями и строками находятся в code отчёта. Сверенные места относительно WOTR_DECOMPILED и KM_DECOMPILED соответственно
+
+- Kingmaker.UnitLogic.FactLogic/AddMechanicsFeature.cs 227/144 → DuelistParry.cs 91–93/74–76.
+- Kingmaker.UnitLogic.Mechanics.Components/AddTargetAttackRollTrigger.cs 57–78/50–72 → Kingmaker.UnitLogic.Mechanics.Conditions/ContextConditionIsWeaponEquipped.cs 104–173/30–58 → Kingmaker.UnitLogic.Mechanics.Actions/ContextActionProvokeAttackFromCaster.cs 21/19.
+- Kingmaker.UnitLogic.FactLogic/AddFacts.cs 143/30 → Kingmaker.UnitLogic.Abilities.Components/AbilityResourceLogic.cs 98/85.
+
+Охват — прямые записи прогрессий и добавления архетипов через AddFacts. Учитываются две формы контратаки и включённый AbilityResourceLogic со ссылкой на ресурс. Нет разворачивания опциональных выборов, симуляции боя или расчёта фактического списания.
+
+## 27.12.2026 · 19.1.2 · Визуальный редактор WotR
+
+Вход PathfinderTestCompanion 0.1.0, диалог 1.0 schema 1, SHA-256 `02E49448131FDB1701B6C60032DDE954624A38F327AF6B403AD268938A7F1334`, реестр `CD62C196080AA5011BCE44E6680AF6155FE45FF114B62AF03DE52BDEB27DF1EF`. Повторить из корня с настроенным WOTR_PATH
+
+```powershell
+py -3.13 -B checks/DialogBuilderTests.py
+py -3.13 -B checks/DialogEditorTests.py --build
+py -3.13 -B "Pathfinder Dialog Editor.pyw"
+```
+
+Тесты 6/6 и 2/2. Проверены запуск окна, выбор InspectPass на графе и предпросмотр. На копии изменены RU/EN и ожидаемый эффект AskDuty, переход DutyReply заменён на ReturnCue. DutyReply отмечен как недостижимый, отмена восстановила ветку. После повторного изменения, сохранения и открытия совпали все 14 пар ключ/GUID и порядок 18 переходов, изменилась только выбранная цель. Missing подсвечен как BROKEN_REF в nextCues[0] до записи, файл и повторно сгенерированный C# остались прежними. Внешнее изменение защищено от перезаписи. Изолированная сборка Release/net48 с изменённым JSON — DLL и C# с новым текстом, 0 ошибок, 0 предупреждений. Временная копия удалена. Игра не запускалась, сохранения и Mods не затрагивались. Достижимость структурная, без вычисления игрового состояния.
+
+## 27.12.2026 · 10.1.1 · Исследование боевой сцены
+
+Установлен Psionics 1.2.1. Хеш DLL и исходников сохранён в локальном artifacts/combat/fixtures/10.1.1-research.json. Соответствие установленной DLL исходникам и загрузка в игре ещё не подтверждены.
+
+Кандидаты CrystalShard и EnergyRay из PsionicsCode/Powers/Level1. Проверить наличие обоих у персонажа перед выбором сцены. CrystalShard без усиления и расходования фокуса описан как 1d6 колющего урона, базовая цена 1. При усилении ожидается (1 + число дополнительных очков) d6. Вариант с расходом фокуса требует отдельной проверки. EnergyRay.ConfigureDamage рассчитывает число кубиков и поправку по типу фокуса. Нужны наблюдения фактического фокуса и усиления.
+
+В декомпиле ContextActionDealDamage создаёт RuleDealDamage и вызывает TriggerRule. Сопоставить бросок, сопротивление, временные и обычные HP с ресурсом. Заведомо неверный пример — ожидать потерю 7 обычных HP при 12 огня, сопротивлении 5 и 3 временных HP. При отсутствии прочих эффектов ожидается потеря 4.
+
+Индекс прочитан, 134 ручных слота, один некорректный слот среди всех типов. Боевые условия, временный бонус и пару до/после штатной выдачи не установил. Холодные запуски не проводились. Для приёмки нужны изолированные копии, версии и SHA256, режим боя, сложность, участники, дистанция, эффекты и контрольные наблюдения двух запусков. Статус оставлен «Есть проблемы».
+
+## 27.12.2026 · 10.1.1 · Уточнение Kitchen Sink
+
+По уточнению владельца проверен WrathMods.KitchenSink 0.9.0 из Modifications. DLL SHA256 525BFC535163402B2E478D2A834BFEB882CD17CCCA9A0CFF9DC44CA1874CC040. Локальная запись artifacts/combat/fixtures/10.1.1-kitchensink.json. Мод не отключался. Psionics не используется как целевой мод.
+
+ILSpy подтвердил классы Gunslinger, Psychic, Mesmerist, Summoner и связанные компоненты. Кандидаты для дальнейшей проверки — Gunslinger, Focused Aim и Deadeye. FocusedAimEffect.Bonus вычисляет max(1, бонус Харизмы) с множителем числа попаданий Dead Shot при уровне от 7 и числе попаданий больше 1. Grit.Cost учитывает True Grit, Grit.Spend списывает фактическую цену. ContextActionGunShot выполняет действия выстрела. Эти кандидаты пока не образуют подтверждённую пару сопоставимых способностей. Требуются игровые GUID, выдачи, проверка загрузки, копии сохранений и два холодных запуска. Приёмка остаётся открытой.
+
+## 27.12.2026 · 10.1.1 · Поиск сохранений Gunslinger
+
+GUID GunslingerClass 75d6cb49e4824f56a812be2c5fd0252a и двух баффов взяты из установленной KitchenSink.dll, KitchenSink.Gunslinger.Ids. В режиме только чтения просмотрены party.json в 31 копии artifacts/saves и 296 файлах обычного Saved Games. Совпадений по этим трём GUID нет. Это подтверждает отсутствие выбранного набора Gunslinger в сохранённых партиях, но не исключает другие классы Kitchen Sink. Исходные сохранения не менялись. Для закрытия карточки требуется игровое состояние, где модовая боевая способность получена штатно, и второй снимок до её выдачи.
+
+## 27.12.2026 · 10.1.1 · Исключение Kitchen Sink
+
+По решению владельца WrathMods.KitchenSink исключён из разработки Toolkit. Из OwlcatModificationManagerSettings.json удалён только элемент EnabledModifications, каталог мода оставлен. Перед изменением сделана копия OwlcatModificationManagerSettings.json.pfkit-backup-20261227. Повторное чтение показывает три прежних включённых мода и отсутствие Kitchen Sink. Эффект настройки в запущенной игре ещё не проверен.
+
+Для 10.1.1 выбраны базовые Fireball (2d81362af43aeac4387a3d4fced489c3) и ControlledFireball. Оба имеют ContextActionDealDamage с огненным D6 по рангу в индексе WotR. Формулу, ячейки, эффект и исходные сохранения ещё нужно сопоставить в игре. Модовая боевая проверка этапа 10 остаётся для 10.3.1 и будущего собственного мода.
+
+## 27.12.2026 · 10.1.1 · Подтверждение отключения Kitchen Sink
+
+Владелец запустил игру после изменения OwlcatModificationManagerSettings.json и подтвердил, что WrathMods.KitchenSink выключен, игра работает нормально. Проверка боевой сцены 10.1.1 остаётся открытой.
+## 27.12.2026 · 12.1.5 · [Стратегические режимы](STRATEGY.md)
+
+Сверены CapitalCity и Aeon2FireElementals по дампам и локальному C#. Ревизии индекса KM 6e8003d4ad004cda32dda651006f17bbe599cf02f9dbb09853db641c8d6b1654 и WOTR 2861742a340cbf487bf039e61029b05d985fbf8702e0ee1ccdeb39f7b1a8d276. Повторить по GUID и командам в разборе, затем выполнить `rg -n 'TriggerCondition.Check|Actions.Run|MatchesMargin' $env:KM_DECOMPILED $env:WOTR_DECOMPILED -g BlueprintKingdomEventBase.cs -g KingdomEvent.cs`. Фактическое списание и состояние кампании не проверялись.
+
+## 27.12.2026 · 12.1.6 · Поиск стратегических событий
+
+На ревизиях из 12.1.5 выполнено `py -3.13 -B checks/MechanicsTests.py` (4 теста). Для [обеих трасс](STRATEGY.md) совпали поля прямых и обратных ссылок. Проверены неизвестная цена AbadarPriest и отсутствие пресета WOTR в KM. Вывод статический, без расчёта скрытых модификаторов.
+
+## 27.12.2026 · 12.1.3 и 12.1.4 · Снаряжение и ИИ
+
+Ревизии KM и WOTR те же, что в записи 12.1.5. Повторить `py -3.13 -B checks/MechanicsTests.py` и [пять запросов CLI](DISCOVERY.md). Прошли 7 тестов и все 5 запросов. Для 12.1.3 в обеих играх сверены AWayOutItem и BreastPlateofConstitution, активация, эффекты и обратные ссылки. В WOTR проверены GUID иконок, ArmyKnightWeapon без зачарований и триггер укуса BloodlineSerpentineSerpentsFangBite1d4Poison1. Для 12.1.4 сопоставлены два мага Бревоя, подготовка AcidArrow и общий обработчик в C#. На синтетической ссылке проверены цикл шаблона и пропавший мозг. Живой выбор цели, списание зарядов и применение бонусов не проверялись.
+
+## 27.12.2026 · 23.1.5 и 23.2.2 · [Охват классов и обработчики движка](CLASS_LAB.md)
+
+Индексы блюпринтов формата 2, ревизии из записи 12.1.5. SHA-256 сборок по реестрам KM 3B6450FFEC440E296E586F71C711B195AED144B28D53E1CBB29406D18FEF5AFB и WOTR 2CB7160B7154D4FFACC77B9C51B1EB26199E1294300F04FDFC073367B2EF8953. Повторить команды из разбора и `py -3.13 -B checks/ClassLabTests.py` (4 теста), `py -3.13 -B checks/MechanicsTests.py` (7 тестов). Все прошли.
+
+23.1.5. В KM 22 ok и 19 partial, в WOTR 28 ok и 46 partial. Нет gap и расхождений полей прогрессии. Снимок прогрессий пересобран из тех же дампов в памяти, повторный обход дал идентичные отчёты. Для обеих игр сверены поля первого уровня FighterFeatSelection, SpecialistSchoolSelection, RageFeature, ArcanePoolFeature, BurnFeature и DruidSpontaneousSummon. В тестовой копии изменение уровня первой выдачи DruidClass попало в changed, удалённый из индекса класс получил gap. Наличие DLC и недоступные в дампе классы установить нельзя.
+
+23.2.2. Вручную сверены обе цепочки с локальным C# и полями обеих игр. Четыре вызова find подтвердили выдачу границ engine. Для DuelistRiposte доказана постановка в очередь при выполнении условий, для ArcaneWeaponSwitchAbility описана штатная ветвь вплоть до изменения Amount. Динамический выбор реализации и порядок исполнения не наблюдались. Игры не запускались.
+
+## 27.12.2026 · 23.2.4 и 23.3.1 · [Перенос механик и раунд магуса](CLASS_LAB.md)
+
+Индексы формата 2 и SHA-256 сборок KM и WotR из записи 23.1.5 и 23.2.2. Повторить `py -3.13 -B checks/ClassLabTests.py` и сверить указанные в разборе ветви C# с локальным декомпилем. Прошли 4 теста. Сверены ClassLevel, GUID магуса, потеря ссылки на ресурс, два Standard из списка магуса и Swift с заменой на Free в памяти.
+
+23.2.4. Расход настраивается ссылкой, выбор книги WotR привязан к системному классу. В KM проверена запись класса при активации SpellCombat. 23.3.1. В обоих режимах Swift и Standard совместимы, второй Standard блокируется. Различия движения приведены отдельно. Проверка статическая, игры не запускались. Реальные тайминги и подмены обработчиков не проверены. Далее 23.2.3.
+
+## 27.12.2026 · 23.2.3 · [Class Lab](CLASS_LAB.md)
+
+WotR rev 2861742a…, SHA-256 сборки по реестру 2CB7160B7154D4FFACC77B9C51B1EB26199E1294300F04FDFC073367B2EF8953. Повторить `py -3.13 -B checks/ClassCombatTests.py` и сверить с указанными в разборе исходниками. Сверены сериализация, отдых, удаление, два удержания и перенос при переобучении. Тест исходников и дампа прошёл. Повторный старт режима и объединение фактов не подтверждены. Игра не запускалась.
+
+## 27.12.2026 · 23.3.2 · [Class Lab](CLASS_LAB.md)
+
+WotR rev 2861742a…, SHA-256 сборки по реестру 2CB7160B7154D4FFACC77B9C51B1EB26199E1294300F04FDFC073367B2EF8953. Повторить `py -3.13 -B checks/ClassCombatTests.py` и сверить с указанными в разборе исходниками. Ручная сверка и расчёт по дампу совпали. Остатки магуса 4, 3, 2, 1, 0, 0 и паладина 2, 1, 1, 0, 0, 0. После отдыха 5 и 4. Без внешних модификаторов. Игра не запускалась.
+
+## 27.12.2026 · 23.3.3 · [Class Lab](CLASS_LAB.md)
+
+WotR rev 2861742a…, SHA-256 сборки по реестру 2CB7160B7154D4FFACC77B9C51B1EB26199E1294300F04FDFC073367B2EF8953. Повторить `py -3.13 -B checks/ClassCombatTests.py` и сверить с указанными в разборе исходниками. Проверены четыре плана на три раунда, смены цели и режима, вариант без резерва. Условия выбывания целей заданы, боевые результаты не измерялись. Игра не запускалась.
+
+## 27.12.2026 · 23.3.4 · [Class Lab](CLASS_LAB.md)
+
+WotR rev 2861742a…, SHA-256 сборки по реестру 2CB7160B7154D4FFACC77B9C51B1EB26199E1294300F04FDFC073367B2EF8953. Повторить `py -3.13 -B checks/ClassBuildTests.py` и сверить с указанными в разборе исходниками. Две разницы прогрессий проверены на уровнях 2, 3 и 7, сохранены 11 боевых выборов. Условия первой и последующих атак сверены с C#. Игра не запускалась.
+
+## 27.12.2026 · 23.3.5 · [Class Lab](CLASS_LAB.md)
+
+WotR rev 2861742a…, SHA-256 сборки по реестру 2CB7160B7154D4FFACC77B9C51B1EB26199E1294300F04FDFC073367B2EF8953. Повторить `py -3.13 -B checks/ClassBuildTests.py` и сверить с указанными в разборе исходниками. Сверены общая таблица атаки, NewRound ярости и общий ресурс трёх мутагенов. Интерпретация ролей отделена от фактов. Игра не запускалась.
+
+## 27.12.2026 · 23.4.1 · [Class Lab](CLASS_LAB.md)
+
+WotR rev 2861742a…, SHA-256 сборки по реестру 2CB7160B7154D4FFACC77B9C51B1EB26199E1294300F04FDFC073367B2EF8953. Повторить `py -3.13 -B checks/ClassBuildTests.py` и сверить с указанными в разборе исходниками. Два рецепта пройдены до 20. CriticalFocus отклонён на 6, замена IronWill изменила Волю на −2 только с 11-го. Проверка ограничена боевыми выборами двух чистых классов. Игра не запускалась.
+
+## 27.12.2026 · 23.4.2 · [Class Lab](CLASS_LAB.md)
+
+WotR rev 2861742a…, SHA-256 сборки по реестру 2CB7160B7154D4FFACC77B9C51B1EB26199E1294300F04FDFC073367B2EF8953. Повторить `py -3.13 -B checks/ClassBuildTests.py` и сверить с указанными в разборе исходниками. Проверены два профиля воина и варвара. В смешанной паре изменяется только оружие 50 → 400. Проверены предупреждения о сложности и бюджете, отказ для KM. Урон не моделировался. Игра не запускалась.
+
+## 27.12.2026 · 23.4.3 · [Class Lab](CLASS_LAB.md)
+
+WotR rev 2861742a…, SHA-256 сборки по реестру 2CB7160B7154D4FFACC77B9C51B1EB26199E1294300F04FDFC073367B2EF8953. Повторить `py -3.13 -B checks/ClassBuildTests.py` и сверить с указанными в разборе исходниками. Проверены уровни 1–20 обеих сборок. При КБ 20 на уровнях 5 и 6 ручной расчёт воина совпал с 8,47 и 14,63 за раунд. Проверены крайние броски, здоровье и СЛ. Только стационарные атаки без активных усилений. Игра не запускалась.
+
+## 27.12.2026 · 23.4.4 · [Class Lab](CLASS_LAB.md)
+
+WotR rev 2861742a…, SHA-256 сборки по реестру 2CB7160B7154D4FFACC77B9C51B1EB26199E1294300F04FDFC073367B2EF8953. Повторить `py -3.13 -B checks/ClassBuildTests.py` и сверить с указанными в разборе исходниками. Сравнены воин 5 и 6 с веткой через варвара. Проверены Стойкость, задержка тренировки, синтетический цикл, повтор и схождение путей. На исходных связях предупреждений нет. Обход ограничен указанными в рецепте связями. Игра не запускалась.
+
+## 27.12.2026 · 23.7.1 · [Замысел защитника](CLASS_CONCEPT.md)
+
+WotR rev 2861742a…, сборка 2CB7160B…. Повторить `py -3.13 -B src/Metadata/class_lab.py find WOTR counterattack`. DuelistRiposte найден у DuelistClass на 5-м уровне. Сверены проверки DuelistParry.cs:82–94. Ручной расчёт после двух оплат дал 1 и 0. Без входящих ударов на втором ходу 0 и 1. Альтернатива проверена для дуэлянта. Числа предложены для обсуждения. Мод не создавался, игра не запускалась.
+
+## 27.12.2026 · 23.5.5 · [Выгрузка досье](CLASS_LAB.md)
+
+WotR rev 2861742a…, KM rev 6e8003d4…, формат индекса 2. Повторить `py -3.13 -B checks/ClassExportTests.py`. Три профиля, шесть относительных ссылок. Обратный порядок запросов дал идентичные байты. Воин имеет одинаковый GUID в обеих играх, имена страниц различаются. Проверены защита от перезаписи, пустая выдача и отказ источника без утечки текста ошибки. Пример локально в artifacts/class-lab/portable-20261227. Игры не запускались. Описания боевого цикла ограничены четырьмя классами.
+
+
+## 27.12.2026 · Живая сверка Class Lab в Kingmaker и WotR
+
+Выполнены и завершены оба тестовых сеанса (по очереди). Сеанс WotR после обрыва прошлой сессии чисто восстановлен через `pwsh -NoProfile -Command "& ./checks/Bridge.ps1 restore"`.
+
+- **Kingmaker 2.1.7b** (`artifacts/kingmaker/bridge/86a952050ef44c8095ae71b73ff70f1b`, `class-lab-live.json`): PID 3468, изолированная копия, герой «Сказка» (`735c2f4b-1e8a-43bf-9da2-2a2a0086e5a1`), `gameId=733862c8-59ae-47e9-933a-97bbbf9db6bb`, область `0a89ba823d7eab045949d98cf22dcd2c`, деньги `411`, цель `319ba8947403b03429e749f07aeb0af4` (`Started`). В `delta.csv` только `KingmakerCPUFix.log`.
+- **WotR 2.7.0x** (`artifacts/bridge/3485d8829a1145fda2b72a4034e28301`): PID 31104, изолированная копия `BD8DB9C813D44B7E4C343B5CC4297926F19A665E41FE9A3554772FF8D18F897C` (SHA-256 после выхода совпал), герой «Луна» (`77b413a5-aa31-410e-bf81-64b89cbaaa7a`), `gameId=577603bed8294a5dbe61c2efd966400f`, область `8217b05e37078414981d994151f0ffb1`, деньги `2506608`, группа из 6 + 8 в резерве.
+  - **Переключение способности `SpellCombatAbility` (`8898a573e8a8a184b8186dbc3a26da74`):** выключение (`spell-off.json`, `party-off.json`) дало `changed=true`, `isOn=false`, `isStarted=false`, `hasBuff=false` (баффы `31 → 30`); включение (`spell-on.json`, `party-on.json`) вернуло `changed=true`, `isOn=true`, `isStarted=true`, `hasBuff=true` (баффы `30 → 31`).
+  - **Снимки сцены:** сохранены 2 снимка (`993c7582f29b4de28c7107306bef8615`, `7d88b4fade234c579326d1a79515e7be`, `partial=false`, `issues=[]`).
+  - **Сверка 24 живых блюпринтов Class Lab (`blueprint_diff.py` против дампа `2861742a…`):**
+    - Без отличий (1/24): `PowerAttackToggleAbility`.
+    - Подтверждённые OMM-патчи `HomebrewArchetypes 1.1Zwt` (4/24): `MagusClass` (+2 архетипа), `FighterClass` (+3 архетипа), `BarbarianClass`, `MutagenStrength` (131 отличие, замена `ContextActionRemoveBuff` на `Conditional`).
+    - Неатрибутированные отличия (`unknown`, 19/24): в основном служебные/дефолтные поля сериализатора (`IsDomainAbility`, `m_IsOneHanded`, `PropertyName`, `m_Flags`), а также содержательные изменения в профиле модов — `FighterProgression` (правки `LevelEntries[2]`/`[6]`, `ArmorTraining`), `BarbarianProgression` (`LevelEntries[19]`, `UIGroups[0]`), `WeaponTrainingHeavyBlades` (`Descriptor: WeaponTraining → 3127`), `SpellCombatAbility` (`ThisIsSpellCombat=true`), `ArmorTraining` (28 полей, 7 компонентов).
+- **Восстановление:** `Bridge.ps1 restore` для WotR завершился успешно (`Originals unchanged. Cloud change 337, slots 296`), `artifacts/bridge/run.json` и `Mods/PathfinderBridge` удалены, `artifacts/kingmaker/bridge/run.json` отсутствует. В `delta.csv` WotR — только файлы сторонних модов (`!ManyModsPerformanceFix`, `BardBouzouki`, `EbonsContentMod`, `ExpandedContent`, `SingingBlade`).
+- **Ограничение:** в группе нет точных эталонных сборок из `recipes/class-builds.json` (чистый воин/варвар). Следующий шаг по статусу карточек — завершить [10.1.1](../tasks/10.1.1.md) (🔵 Выполняется) либо перейти к [23.4.5](../tasks/23.4.5.md) / [23.5.1](../tasks/23.5.1.md) / [23.6.1](../tasks/23.6.1.md).
+
+
+## 27.12.2026 · 10.1.1 · Воспроизводимая сцена и правила проверки (Выполнена)
+
+Завершена фиксация исходных условий и двух холодных изолированных запусков для базовой WotR `2.7.0x` (без Kitchen Sink и Psionics).
+
+- **Ранняя диагностика зависимости от жетона:** выяснено, что сбой прежней копии был вызван отсутствием `PathfinderToken` (`94c78aad3d124516bd300efd60b86fb2`). В `checks/Saves.ps1` и `checks/SaveCycle.ps1` добавлена проверка `Assert-TokenDependency`, покрытая `checks/SaveTests.ps1` (`6/6` проверок пройдены через `pwsh`).
+- **Локальные фикстуры (`artifacts/combat/fixtures/`):**
+  - `midnight.json` — базовая копия `CF364864505E52B7BE4C8B5EC54D236999E8D1834060BD161DE4A7B0587B35FE.zks` (SHA-256 проверен), сложность `Core`, режим `RTwP per general_settings`, область `8c78892604c58f443a8fa522ca99fcfc`, кастер Уголек (`19AA2`, `16355|4500|-10619`), цель `345210` (`a1b06220efb4f0545a870ce52fadd678`, дистанция `22.3514` м), слоты `[0,12,12,12,7,7,7,5,0,0,0]`.
+  - `witch.json` — пара до/после выдачи способности для Уголька (`19AA2`): `685E5E054282FAC2B667DBC322421D68D7AE2C9B9DF4FC1F3CB26357C619E1F3.zks` (ведьма 9 ур.) и `4D87CEF508416B110062D89C362B222E7E1C9E5BC31AB20AD3EB9761FFFA8C3D.zks` (ведьма 10 ур., все прежние выборы совпадают, SHA-256 обеих копий проверены).
+- **Проверяемые эффекты, формулы и источники (`WOTR` rev `2861742a…`):**
+  - `Fireball` (`2d81362af43aeac4387a3d4fced489c3`, с метамагией `Selective` в копии): `ContextActionDealDamage` — `D6` × `Rank` (`CasterLevel`, `cap: 10`), `Fire`, `halfIfSaved=true`.
+  - `ControlledFireball` (`f72f8f03bf0136c4180cd1d70eb773a5`, с метамагией `Selective` в копии): `IfTrue` — `D6` × `Rank` (`CasterLevel`, `cap: 10`), `IfFalse` — `1` × `Rank`, `Fire`, `halfIfSaved=true`.
+  - Короткий эффект: `EldritchArcaneAccuracyAbility` (`98a5a678a1b69b248b672d106553ad9a`, расход `1` ресурса `17b6158d363e4844fa073483eb2655f8`) → `ContextActionApplyBuff` `ArcaneAccuracyBuff` (`dd2d0de63be31854794c006dc1077294`) на `1` раунд (`Descriptor: Insight`, `Stat: AdditionalAttackBonus`, `Value.Property: StatBonusIntelligence`, при этом `Components[1].Stat=Intelligence` — численный бонус требует живого замера).
+- **Два холодных изолированных запуска:** `a81ebe755efc46c78894e7a899cf2a51` (PID `7360`) и `b3d46539c92a4dba86ca2963b8e43098` (PID `34208`). Оба дошли до `area_ready` с одинаковым составом партии (6+7), областью, целью и координатами; хеши `PathfinderBridge.dll` и `Info.json` совпали; Steam Cloud без изменений (`Change 337`, `Count 296`, `95A8EBE9…`). В `delta.csv` обоих прогонов — только служебные файлы сторонних модов (`!ManyModsPerformanceFix`, `BardBouzouki`, `EbonsContentMod`, `ExpandedContent`, `SingingBlade`, `TabletopTweaks-Base`, `TabletopTweaks-Core`).
+- **Примеры заведомо неверного результата (`badExamples`):** `11` кубов урона на немодифицированном CL15; списание `2` ячеек за один обычный каст; сохранение бонуса `ArcaneAccuracyBuff` после истечения 1 раунда; наличие `Hoarfrost` на 9-м уровне ведьмы.
+- **Ограничение:** оба запуска фиксируют стартовое состояние до каста (`start only; no cast`), фактический каст и трасса `Rulebook` относятся к `10.1.2`–`10.2.3`. Следующий открытый шаг этапа 10 — [10.1.2](../tasks/10.1.2.md).

@@ -111,6 +111,9 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
     if ($RecipePlan) {Test-RecipeDeadline}
     $base=Get-SlotInfo (Join-Path $library "$Id.zks") -WithPlayer
     if ($base.status -ne 'indexed' -or $base.id -ne $Id -or $base.Type -ne 'Manual') {throw 'Invalid source'}
+    if (!$TokenAttempt -and !(Test-Path "$env:WOTR_PATH/Mods/PathfinderToken")) {
+        Assert-TokenDependency (Join-Path $library "$Id.zks")
+    }
     if ($recruit) {
         $full=$Choice -eq 'Full'
         $area=if ($full) {'8217b05e37078414981d994151f0ffb1'} else {'bad465e5404604346bdf71ef50b3299a'}

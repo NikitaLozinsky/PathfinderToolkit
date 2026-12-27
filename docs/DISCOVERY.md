@@ -56,3 +56,29 @@ py -3.13 -B src/Metadata/refresh.py KM --apply
 Единица публикации — снимок Toolkit в artifacts/indexes/ИГРА. current.json указывает на неизменяемые каталоги ревизий. Старые поколения сохраняются, так как файлы из них могут использоваться текущим снимком и читателями. При отсутствии первого снимка поиск обращается напрямую к внешним источникам. Самостоятельная команда api.py build обновляет исходный индекс 11.1.3. Для опубликованного набора запускай refresh.py.
 
 Внешние дампы, декомпилы и их первичные SQLite готовит владелец соответствующего экспорта. При изменении дерева без обновления соответствующей SQLite команда останавливается с Re-export external index. Обнови указанный внешний экспорт и повтори --apply. После патча игры проверь, что декомпил и дамп соответствуют DLL. Для больших деревьев .cs и дампов отпечаток учитывает относительный путь, размер и время изменения. Правку с тем же размером и восстановленным временем он пропустит. Для DLL, переводов, настроек, графа C# и SQLite используется SHA-256. Перед запуском локальных экспортёров проверяются их хеши. Если экспортёр изменился, нужно проверить код и схему перед обновлением EXPORTERS.
+
+## Снаряжение и ИИ
+
+После индексации блюпринтов используйте точное имя или GUID. Для ссылок на C# нужен снимок code. Команды выполняются из корня проекта.
+
+```powershell
+py -3.13 -B src/Metadata/discovery.py WOTR AWayOutItem --source equipment
+py -3.13 -B src/Metadata/discovery.py WOTR BreastPlateofConstitution --source equipment
+py -3.13 -B src/Metadata/discovery.py KM BrevoySoldierMage --source ai
+py -3.13 -B src/Metadata/discovery.py KM BrevoySoldierSupportMage --source ai
+py -3.13 -B src/Metadata/discovery.py WOTR Octavia_Companion_AshGiant --source ai
+```
+
+Начните с nodes[root]. Поле links содержит путь исходного поля и GUID цели. В nodes раскрываются связанные объекты выбранных типов, каждый GUID один раз, до 128 узлов. Остальные ссылки можно использовать для отдельного поиска. missing означает отсутствие определения, unreadable — ошибку чтения, limit — предел обхода.
+
+### Оружие и броня
+
+В intrinsic указаны собственные поля предмета и его типа. В activation собраны параметры применения. У AWayOutItem компонент WeaponEnhancementBonus зачарования Enhancement5 даёт значение 5. DeathWardCast ведёт к отдельному эффекту DeathWard. В BreastPlateofConstitution зачарование Constitution4 содержит AddStatBonusEquipment с Value 4 в wear. В items каждого зачарования перечислены ссылающиеся предметы и позиции m_Enchantments. Пустой список не задаёт величину бонуса.
+
+В attackTriggers вынесены компоненты с полями OnlyHit или OnlyOnFirstHit. Проверяйте значения флагов и условия самих действий. Остальные компоненты доступны по исходным путям. Для WOTR iconGuid и iconReferences связывают записи через Data.m_Icon.guid, сам спрайт не извлекается. В KM имя спрайта не преобразуется в GUID.
+
+### Как ИИ выбирает действие
+
+У BrevoySoldierMage и BrevoySoldierSupportMage поле Brain ведёт к BrevoyMageSupportBrain. В Actions есть AcidArrowAiAction с Ability → AcidArrow. Отдельная ветвь AddFacts ведёт к BrevoyMageSupportLevel5 или BrevoyMageSupportLevel7. В обеих есть Components[0].SelectSpells[1] и MemorizeSpells[5–6] с тем же GUID заклинания.
+
+В KM DecisionContext.cs:243 устанавливает начальный балл BaseScore (здесь 1,5). AiAction.cs:69–94 учитывает ActorConsiderations и TargetConsiderations, включая дополнительные проверки. Среди критериев цели есть TrollRegenerationRemoval и AttackTargetsPriority. BlueprintAiCastSpell.cs проверяет способность, книгу и исчерпание через GetAbilityForUse, GetSpellbookForUse и IsExpended. В WOTR начальный балл задаётся в DecisionContext.cs:299, а у AcidArrowAiAction в m_TargetConsiderations только AttackTargetsPriority. Ссылки на исходники типов находятся в code. computedPriority остаётся null до наблюдения боя. Порядок применения шаблонов и фактическая доступность заклинания в конкретном раунде не моделируются.
