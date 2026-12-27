@@ -167,11 +167,21 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("game", choices=api.FOLDERS)
     p.add_argument("query")
-    p.add_argument("--source", default="all", choices=("all", *SOURCES))
+    reports = ("effects", "strategy", "strategy-in", "equipment", "ai")
+    p.add_argument("--source", default="all", choices=("all", *reports, *SOURCES))
     p.add_argument("--limit", type=int, default=5)
     p.add_argument("--page", type=int, default=1)
     p.add_argument("--text", action="store_true")
     args = vars(p.parse_args())
+    if args["source"] in reports:
+        from mechanics import search_report
+        if args["text"] or args["page"] != 1 or args["limit"] != 5:
+            p.error("This source returns one JSON report without pagination")
+        try:
+            print(json.dumps(search_report(args["game"], args["query"], args["source"])))
+        except (ValueError, OSError, KeyError, sqlite3.Error) as exc:
+            p.error(str(exc))
+        raise SystemExit
     brief = args.pop("text")
     try:
         result = lookup(**args)

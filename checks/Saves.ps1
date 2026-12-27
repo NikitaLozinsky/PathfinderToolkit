@@ -58,6 +58,20 @@ function Read-SlotJson($Zip,[string]$Entry,[int]$Limit) {
     try { $reader.ReadToEnd() | ConvertFrom-Json -AsHashtable -Depth 512 -ErrorAction Stop }
     finally {$reader.Dispose()}
 }
+function Assert-TokenDependency([string]$Path) {
+    $zip=[IO.Compression.ZipFile]::OpenRead($Path)
+    try {
+        $item=$zip.GetEntry('party.json')
+        if (!$item -or $item.Length -gt 134217728) {throw 'Missing or oversized party.json'}
+        $reader=[IO.StreamReader]::new($item.Open())
+        try {
+            if ($reader.ReadToEnd() -match '"m_Blueprint"\s*:\s*"94c78aad3d124516bd300efd60b86fb2"') {
+                throw 'save_requires_PathfinderToken: use -TokenAttempt with a verified build or choose a copy without the token'
+            }
+        } finally {$reader.Dispose()}
+    } finally {$zip.Dispose()}
+}
+
 function Get-SlotInfo([string]$Path,[string[]]$AvailableDlc,[switch]$WithPlayer) {
     $entry=[ordered]@{schema=1;file=[IO.Path]::GetFileName($Path);status='invalid';dependencies='unknown'}
     try {

@@ -1,0 +1,42 @@
+{
+  "game": "WOTR",
+  "revision": "2861742a340cbf487bf039e61029b05d985fbf8702e0ee1ccdeb39f7b1a8d276",
+  "race": "HalfOrc",
+  "stats": {"Strength": 18, "Dexterity": 14, "Constitution": 14, "Intelligence": 14, "Wisdom": 12, "Charisma": 8},
+  "increase": "Strength",
+  "BasicFeatSelection": ["PowerAttackFeature", "CleaveFeature", "CleavingFinish", "GreatCleaveFeature", "ImprovedCleavingFinish", "IronWill", "LightningReflexes", "GreatFortitude", "Toughness", "BlindFight"],
+  "triggers": [
+    ["RageFeature", "StandartRageActivateableAbility"],
+    ["RageFeature", "StandartRageFact"],
+    ["StandartRageFact", "RageResourse"],
+    ["StandartRageActivateableAbility", "NewRound"],
+    ["NewRound", "SpendRage"],
+    ["FastMovement", "SpeedBonusInArmorCategory"],
+    ["WeaponTrainingHeavyBlades", "WeaponGroupAttackBonus"],
+    ["WeaponTrainingHeavyBlades", "WeaponGroupDamageBonus"]
+  ],
+  "conditions": {
+    "budget": 400,
+    "party": "solo",
+    "difficulty": "Core",
+    "rest": "full before each encounter",
+    "buffs": [],
+    "targets": [{"count": 1, "ac": 20}, {"count": 3, "ac": 16}],
+    "rounds": 3
+  },
+  "profiles": {
+    "baseline": {"weapon": {"game": "WOTR", "guid": "2fff2921851568a4d80ed52f76cccdb6"}},
+    "optimized": {"weapon": {"game": "WOTR", "guid": "13b519f8573403f4da841b29f99c6987"}}
+  },
+  "builds": {
+    "FighterClass": {
+      "FighterFeatSelection": ["Dodge", "CombatExpertiseFeature", "ImprovedTrip", "GreaterTrip", "FurysFall", "HammerTheGap", "CriticalFocus", "StaggeringCriticalFeature", "BlindingCriticalFeature", "CombatReflexes", "ImprovedUnarmedStrike"],
+      "WeaponTrainingSelection": ["WeaponTrainingHeavyBlades", "WeaponTrainingBows", "WeaponTrainingHammers", "WeaponTrainingCrossbows"],
+      "WeaponTrainingRankUpSelection": ["WeaponTrainingHeavyBlades", "WeaponTrainingHeavyBlades", "WeaponTrainingHeavyBlades"],
+      "WeaponMasterySelection": ["WeaponMasteryParametrized:Greatsword"]
+    },
+    "BarbarianClass": {
+      "RagePowerSelection": ["GuardedStanceFeature", "BeastTotemLesserFeature", "BeastTotemFeature", "ReflexiveDodgeFeature", "ProtectVitalsFeature", "BeastTotemGreaterFeature", "IncreasedDamageReductionFeature", "FearlessRageFeature", "IncreasedDamageReductionFeature", "IncreasedDamageReductionFeature"]
+    }
+  }
+}
