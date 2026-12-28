@@ -70,6 +70,16 @@ DISPLAY = {"WillasGunderson":"Виллас Гундерсон","FulsomeQueen":"�
            "Glowworm":"Безумный светлячок","CephalLorentus":"Сепал Лорентус","MaegarVarn":"Маэгар Варн"}
 
 
+def decisions(game, token):
+    result = []
+    for path in sorted(Path(__file__).parent.glob(f"decisions_{game}*.json")):
+        for pair in json.loads(path.read_bytes()).get(token, []):
+            if not all(pair.get(k) for k in ("bad", "good", "proof", "step", "reason", "repair")):
+                raise ValueError(f"Неполное решение {token} в {path.name}")
+            result.append(pair)
+    return result
+
+
 def guides(game):
     result = {}
     for path in sorted(Path(__file__).parent.glob(f"romance_{game}*.json")):
@@ -180,6 +190,8 @@ def dossier(game, query):
         anchor = anchors[0]
         steps = guides(game).get(token, [])
         evidence = {uid for step in steps for uid in step["ids"]}
+        pairs = decisions(game, token)
+        evidence.update(p[key] for p in pairs for key in ("bad", "good"))
         names = [a.lower() for a in aliases if a.isascii()]
         forms = {i for i,(n,f) in units.items() if any(n.lower().startswith(a+"_") or
                  n.lower().endswith("_"+a+"_companion") or n.lower().startswith(a+"level") for a in names)}
@@ -366,8 +378,14 @@ def dossier(game, query):
         return priority,f,i
     if any(records[i].get("unverified") for i in evidence):
         raise ValueError(f"{token}: не удалось проверить первоисточники маршрута")
+    for pair in pairs:
+        a, b = (records[pair[key]] for key in ("bad", "good"))
+        if (a is b or any(x["kind"] != "Answer" or not x.get("texts") for x in (a, b))
+                or not any(records[i]["kind"] in ("AnswersList", "Cue", "BookPage")
+                           for i in set(a.get("before", [])).intersection(b.get("before", [])))):
+            raise ValueError(f"{token}: нет общей развилки для {pair['bad']} и {pair['good']}")
     data = dict(version=1,game=game,revision=revision,title=DISPLAY.get(token,title),token=token,
-                guide=steps,side=token in SPECIAL and token!="Nyrissa",anchor=anchor,labels=labels,
+                guide=steps,decisions=pairs,side=token in SPECIAL and token!="Nyrissa",anchor=anchor,labels=labels,
                 sections={k:sorted(v,key=order) for k,v in sections.items()}, records=records)
     if game == "WOTR" and token == "Camelia":
         try:

@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][ValidatePattern('^[A-F0-9]{64}$')][string]$SaveId, [string]$CancelFile, [switch]$Drive, [switch]$ReadOnly,
+param([Parameter(Mandatory)][ValidatePattern('^[A-F0-9]{64}$')][string]$SaveId, [string]$CancelFile, [switch]$Drive, [switch]$RosterCycle, [switch]$ProgressionCycle, [switch]$ReadOnly,
     [ValidateSet('Meeting','Join','Decline','Full')][string]$Choice='Meeting')
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
@@ -21,7 +21,13 @@ Write-Host "Test installation journal $backup"
 New-Item -ItemType Directory -Path $dest | Out-Null
 try {
     foreach ($file in $known.Keys) {Copy-Item -LiteralPath "$bin/$file" -Destination $dest}
-    if ($ReadOnly) {
+    if ($RosterCycle) {
+        if ($Drive -or $ProgressionCycle -or $Choice -ne "Meeting") {throw 'Choose one companion scenario'}
+        & "$PSScriptRoot/SaveCycle.ps1" -SaveId $SaveId -RosterCycle -ReadOnly:$ReadOnly -CancelFile $CancelFile
+    } elseif ($ProgressionCycle) {
+        if ($Drive -or $Choice -ne "Meeting") {throw 'Choose one companion scenario'}
+        & "$PSScriptRoot/SaveCycle.ps1" -SaveId $SaveId -ProgressionCycle -ReadOnly:$ReadOnly -CancelFile $CancelFile
+    } elseif ($ReadOnly) {
         if ($Drive -or $Choice -ne "Meeting") {throw "ReadOnly cannot select a choice"}
         & "$PSScriptRoot/SaveCycle.ps1" -SaveId $SaveId -ReadOnly
     } elseif ($Drive) {

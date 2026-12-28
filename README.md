@@ -52,16 +52,17 @@ The toolkit is designed for Windows and your own legally installed games. All ga
 
 ### Roadmap
 
-**26 stages · 139 of 186 tasks complete** · [Full roadmap](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Tasks and dependencies](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
+**26 stages · 150 of 186 tasks complete** · [Full roadmap](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Tasks and dependencies](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
 
 | Track | Progress | Outcome |
 |---|---:|---|
 | Existing tools | 60/60 | Bridge, saves, companion guide and automation |
 | **Toolkit core** | **7/7** | Blueprint search, GUID registry, party and area snapshots |
-| Companion prototype | 4/4 | Tested recruitment, refusal and a full party in WotR. The Sentry joins the reserve when all six slots are occupied. |
-| Optional work | 68/115 | [WotR controls](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) (24 tools), scene snapshots (`pfkit_snapshot`), **Story Atlas complete (11/11)** (`pfkit_story` + `Pathfinder Story Atlas.pyw`), **Stage 13 Mod Quality complete (10/10)** (static checks, Harmony/Owlcat patch maps, runtime blueprint diff & `update_impact.py`), **Class Lab (20/35)** (dossiers, action economy, build planner, power curves, dip analysis, Markdown export & live WotR/KM verification), **Dialog Editor** (`Pathfinder Dialog Editor.pyw`), reproducible combat baseline (`10.1.1`), HUD/UI inspection and v2 external mod recipes. |
+| **Independent companion (Stage 18)** | **7/7** | Full companion lifecycle in WotR: recruitment, refusal, reserve/detach/unrecruit, `LevelUpController` progression, equipment swap, death/resurrection, `v0.2.0` save migration, and a deterministic **companion scaffold generator** (`companion_scaffold.py`) verified with two independent companions in one game |
+| **3D Model Lab (Stage 16)** | **4/4** | Prefab & attachment hierarchy, sword-in-hand & motion pose captures, and automated pixel-diff HTML comparison reports (`BladeCompare.py`) |
+| Optional work | 79/115 | [WotR controls](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md), scene snapshots (`pfkit_snapshot`), **Story Atlas complete (11/11)**, **Stage 13 Mod Quality complete (10/10)**, **Class Lab (24/35)** (MCP class context & comparison, interactive class progression & archetype diff in browser, build planner, `curve`/`dip`, Markdown export), **Unity resource index** (`resources.py`), **romance diagnostics** (WotR & KM), **Dialog Editor** (`Pathfinder Dialog Editor.pyw`), combat baseline (`10.1.1`) and v2 external mod recipes. |
 
-Class Lab offers level-by-level class dossiers, reverse lookup for counterattacks and resource spending in both games, [mechanic portability and Magus action economy](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/CLASS_LAB.md), resource budgets and combat plans, level 1–20 build comparison (`curve` / `dip`), [Markdown dossier export](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/CLASS_LAB.md) and the [defender concept](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/CLASS_CONCEPT.md). Live verification confirmed `SpellCombatAbility` toggling and diffed 24 runtime Class Lab blueprints in WotR 2.7.0x plus an isolated Kingmaker 2.1.7b load. Next up: [mythic synergies](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/23.4.5.md), [on-demand class context via MCP](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/23.5.1.md) or [combat snapshots](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/10.1.2.md).
+Next open milestones: [mythic synergies](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/23.4.5.md), [choosing a class or archetype](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/23.7.2.md), [combat snapshots](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/10.1.2.md) or [companion personal quest](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/19.2.1.md).
 
 ### Features
 
@@ -154,11 +155,43 @@ Pass the printed `session` and `area` to MCP. Give each action a new `actionId` 
 
 The [Sentry prototype](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/TEST_COMPANION.md) is a separate test mod. Earlier live sessions verified camera restoration, movement cancellation, conversations and blocked destinations. The recruitment tests also covered refusal and a full party. After a restart, the Sentry kept his equipment in the party or reserve.
 
-### Visual dialog editor (WotR)
+### Independent companion workshop (Stage 18 · 7/7)
 
-Edit declarative companion dialog specs (`src/TestCompanion/dialogs/recruitment.dialog.json`) with a live node graph, loop highlighting, RU/EN previews, expected effect notes, undo history and pre-save compilation through `dialog_builder.py` (which also runs during MSBuild). Double-click `Pathfinder Dialog Editor.pyw` on Windows to open it.
+Pathfinder Toolkit provides an end-to-end, live-verified pipeline for creating, editing and testing standalone WotR companions — from a single JSON spec to two independent companions recruited side-by-side in the same save.
+
+```mermaid
+flowchart LR
+    S["companion.spec.json"] --> GEN["companion_scaffold.py<br/>GUID & collision checks"]
+    GEN --> G["generated/<br/>CompanionSpec.g.cs · .csproj · Info.json"]
+    GEN --> A["authored/ & dialogs/<br/>CustomHooks.cs · recruitment.dialog.json"]
+    A --> ED["Pathfinder Dialog Editor.pyw<br/>visual graph & RU/EN editor"]
+    G --> B["MSBuild Release<br/>ValidateBlueprintIds + BuildDialogs"]
+    A --> B
+    B --> LIVE["Isolated WotR verification<br/>Join · Roster · LevelUp · Equip · Resurrect · Dual"]
+    classDef spec fill:#23434c,stroke:#73b1c4,color:#fff
+    classDef code fill:#275343,stroke:#84bf9e,color:#fff
+    classDef live fill:#704827,stroke:#deb175,color:#fff
+    class S,GEN spec
+    class G,A,ED,B code
+    class LIVE live
+```
+
+| Capability | Tool / Script | What it does |
+| --- | --- | --- |
+| **Scaffold a new companion** | `src/Metadata/companion_scaffold.py` | Generates a deterministic UMM project from a JSON spec (`recipes/companion-scout.spec.json`), validates vanilla GUIDs against `WOTR.sqlite`, blocks GUID collisions, and preserves authored hooks (`authored/CustomHooks.cs`) & manual dialog edits on regeneration. |
+| **Visual dialog editor** | `Pathfinder Dialog Editor.pyw` | Edits `recruitment.dialog.json` with a live node graph, loop detection, RU/EN previews, undo history and pre-save validation through `dialog_builder.py`. |
+| **Recruitment & reserve** | `checks/TestCompanion.ps1 -Choice Join/Decline/Full`, `-RosterCycle` | Tests hiring, refusal, full-party overflow into reserve, `InParty ↔ Remote ↔ InPartyDetached → ExCompanion`, camp talk and cold reload on the reference companion (**Sentry / Дозорная**, `Female`, `PlayerFemaleHalfElfWarrior_Portrait`). |
+| **Progression, gear & survival** | `checks/TestCompanion.ps1 -ProgressionCycle` | Runs native `LevelUpController` (1→2 Fighter + `CleaveFeature` + skills), swaps weapon/armor via `ItemSlot.InsertItem`, verifies death (`GameHelper.KillUnit`) and allowed/blocked resurrection (`AbilityTargetIsDeadCompanion`: `blocked_alive`, `blocked_petrified`, `ResurrectAndFullRestore`) plus cold reload with `unitCount=1`. |
+| **Two companions in one game** | `checks/DualCompanion.ps1` | Loads both `PathfinderTestCompanion` (**Дозорная**) and generated `PathfinderScoutCompanion` (**Разведчик**), recruits both, moves only one to reserve (`Sentry=reserve, Scout=party`) and verifies independent states after cold reload. |
+| **Save migration (v0.1.0 → v0.2.0)** | `checks/CompanionMigration.ps1` | Verifies safe blueprint upgrades, stub preservation for retired dialog nodes and zero broken `.zks` loads. |
 
 ![Visual dialog editor — node graph, loop indicators and RU/EN inspector](media/dialog-editor.png)
+
+### Visual build comparison & 3D Model Lab (Stage 16 · 4/4)
+
+Compare two visual builds of a weapon or character mod in WotR across synchronized animation phases (idle, 3-stage attack swings, sheathed on belt) with deterministic camera framing, SHA-256 input manifests and per-pixel RGB difference masks (`checks/BladeCompare.py`, `src/Bridge/BladePoses.cs`).
+
+![SingingBlade visual pose comparison — baseline vs modified texture with pixel-diff highlight](media/visual-comparison.png)
 
 ### Companion chronicle
 
@@ -311,7 +344,7 @@ Reports and the package are in `artifacts/scenario/`. If a run fails, check the 
 | Stage 08 (v0.8.0) | Seven successful acceptance cases, including the expected refusal and cancellation, across nine separate game processes. |
 | Isolation | Verification of original saves, the cloud manifest and protected files. Temporary test mods were removed on completion. |
 
-[Static mod checks](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MODCHECK.md) check unpacked UMM packages for GUID collisions, missing references, translations, API signatures, Harmony/`AccessTools`/`Traverse` targets and dependency versions. [Patch overlap maps](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/PATCH_MAP.md) analyze Harmony and Owlcat `.patch`/`.jbp` conflicts across installed profiles without loading game DLLs. Incomplete data is flagged for review. Blueprint formats, runtime blueprint diffs (`blueprint_diff.py`) and the stable blueprint identifier registry have been verified. Local SQLite snapshots are available for both games. The CLI and MCP tool `pfkit_blueprints` support blueprint search, project links and reference traversal in both directions. **Toolkit core complete (7/7).** The WotR Bridge captures units, party state and HUD/UI layouts, while `pfkit_snapshot` compares scenes before and after actions. The [companion prototype](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/18.2.1.md) passed recruitment, refusal, full-party, [v0.2.0 save migration](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMPANION_BASELINE.md) and [declarative dialog authoring](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DIALOG_AUTHORING.md) checks. Other extensions are optional. Results depend on the game version and installed mod set. Back up your saves. Other mods may update their own caches, settings and logs during play.
+[Static mod checks](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MODCHECK.md) check unpacked UMM packages for GUID collisions, missing references, translations, API signatures, Harmony/`AccessTools`/`Traverse` targets and dependency versions. [Patch overlap maps](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/PATCH_MAP.md) analyze Harmony and Owlcat `.patch`/`.jbp` conflicts across installed profiles without loading game DLLs. Incomplete data is flagged for review. Blueprint formats, runtime blueprint diffs (`blueprint_diff.py`) and the stable blueprint identifier registry have been verified. Local SQLite snapshots are available for both games. The CLI and MCP tool `pfkit_blueprints` support blueprint search, project links and reference traversal in both directions. **Toolkit core complete (7/7).** The WotR Bridge captures units, party state and HUD/UI layouts, while `pfkit_snapshot` compares scenes before and after actions. The [companion prototype](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/18.2.1.md) passed [reserve and permanent departure tests](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/18.2.2.md), recruitment, refusal, full-party, [v0.2.0 save migration](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMPANION_BASELINE.md) and [declarative dialog authoring](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DIALOG_AUTHORING.md) checks. Stage 18 is complete (7/7), including [progression/survival](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/18.2.3.md) and the [companion scaffold generator](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/18.3.1.md). Other extensions are optional. Results depend on the game version and installed mod set. Back up your saves. Other mods may update their own caches, settings and logs during play.
 
 ### Documentation and branches
 
@@ -343,16 +376,17 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 
 ### План разработки
 
-В обеих играх доступны досье классов по уровням и обратный поиск контратак и расхода ресурсов. Разобраны [перенос механик и раунд магуса](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/CLASS_LAB.md), бюджеты ресурсов и боевые планы, сравнение сборок до 20-го уровня (`curve` / `dip`), [выгрузка досье в Markdown](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/CLASS_LAB.md) и [замысел защитника](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/CLASS_CONCEPT.md). Живая проверка подтвердила переключение `SpellCombatAbility` и сверила 24 рантайм-блюпринта Class Lab в WotR 2.7.0x, а также изолированную загрузку Kingmaker 2.1.7b. Далее: [мифические синергии](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/23.4.5.md), [контекст класса через MCP](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/23.5.1.md) или [боевые снимки](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/10.1.2.md).
-
-**26 этапов · 139 из 186 задач выполнены** · [Полная дорожная карта](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Карточки и зависимости](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
+**26 этапов · 150 из 186 задач выполнены** · [Полная дорожная карта](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Карточки и зависимости](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
 
 | Направление | Прогресс | Результат |
 |---|---:|---|
 | Готовые инструменты | 60/60 | Bridge, сохранения, справочник и автоматизация |
 | **Ядро Toolkit** | **7/7** | Поиск блюпринтов, реестр GUID, снимки группы и области |
-| Прототип спутника | 4/4 | В WotR проверены найм, отказ и полная группа. Если все шесть мест заняты, Дозорный уходит в резерв. |
-| По мере необходимости | 68/115 | [Управление WotR](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) (24 инструмента), снимки сцены (`pfkit_snapshot`), **Сюжетный Атлас завершён (11/11)** (`pfkit_story` + `Pathfinder Story Atlas.pyw`), **Этап 13 завершён (10/10)** (статика, карта патчей Harmony/Owlcat, сравнение рантайм-блюпринтов и `update_impact.py`), **Лаборатория классов (20/35)** (досье, экономика действий, калькулятор сборок, кривые урона, мультикласс, выгрузка в Markdown и живая сверка WotR/KM), **Редактор диалогов** (`Pathfinder Dialog Editor.pyw`), воспроизводимая боевая сцена (`10.1.1`), инспекция HUD и рецепты v2 для внешних модов. |
+| **Независимый спутник (Этап 18)** | **7/7** | Полный жизненный цикл в WotR: найм, отказ, резерв/возврат/уход, повышение уровня (`LevelUpController`), смена экипировки, смерть и воскрешение, миграция `v0.2.0` и **генератор каркаса второго спутника** (`companion_scaffold.py`) с одновременным наймом двух спутников |
+| **Лаборатория 3D-моделей (Этап 16)** | **4/4** | Иерархия префаба и точек крепления, съёмка меча в руках/движении/на поясе и HTML-отчёт попиксельного сравнения визуальных сборок (`BladeCompare.py`) |
+| По мере необходимости | 79/115 | [Управление WotR](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md), снимки сцены (`pfkit_snapshot`), **Сюжетный Атлас завершён (11/11)**, **Этап 13 завершён (10/10)**, **Лаборатория классов (24/35)** (контекст и сравнение через MCP, интерактивная шкала развития и архетипы в браузере, калькулятор сборок, `curve`/`dip`, выгрузка в Markdown), **индекс ресурсов Unity** (`resources.py`), **диагностика романов** (WotR и KM), **Редактор диалогов** (`Pathfinder Dialog Editor.pyw`), боевая сцена (`10.1.1`) и рецепты v2. |
+
+Следующие открытые цели: [мифические синергии](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/23.4.5.md), [выбор между классом и архетипом](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/23.7.2.md), [боевые снимки](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/10.1.2.md) или [личный квест спутника](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/19.2.1.md).
 
 ### Возможности
 
@@ -445,11 +479,43 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 
 [Прототип Дозорного](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/TEST_COMPANION.md) реализован отдельным тестовым модом. В предыдущих сеансах проверены возврат камеры, отмена движения, начало разговора и отказ для недоступных целей. В испытаниях найма также проверены отказ и полная группа. После перезапуска Дозорный сохранил экипировку в отряде и резерве.
 
-### Визуальный редактор диалогов (WotR)
+### Мастерская независимого спутника (Этап 18 · 7/7)
 
-Редактор декларативных диалогов спутника (`src/TestCompanion/dialogs/recruitment.dialog.json`) с графом переходов, подсветкой циклов, предпросмотром RU/EN, заметками ожидаемого эффекта, отменой изменений и проверкой через `dialog_builder.py` до сохранения файла. На Windows запускается двойным щелчком по `Pathfinder Dialog Editor.pyw`.
+Pathfinder Toolkit включает законченный и проверенный в живой WotR конвейер создания собственных спутников — от JSON-описания персонажа до одновременного найма двух независимых спутников в одной партии.
+
+```mermaid
+flowchart LR
+    S["companion.spec.json"] --> GEN["companion_scaffold.py<br/>GUID и проверка коллизий"]
+    GEN --> G["generated/<br/>CompanionSpec.g.cs · .csproj · Info.json"]
+    GEN --> A["authored/ и dialogs/<br/>CustomHooks.cs · recruitment.dialog.json"]
+    A --> ED["Pathfinder Dialog Editor.pyw<br/>граф диалога и RU/EN"]
+    G --> B["MSBuild Release<br/>ValidateBlueprintIds + BuildDialogs"]
+    A --> B
+    B --> LIVE["Живая проверка в WotR<br/>Найм · Резерв · Уровень · Экипировка · Воскрешение · 2 спутника"]
+    classDef spec fill:#23434c,stroke:#73b1c4,color:#fff
+    classDef code fill:#275343,stroke:#84bf9e,color:#fff
+    classDef live fill:#704827,stroke:#deb175,color:#fff
+    class S,GEN spec
+    class G,A,ED,B code
+    class LIVE live
+```
+
+| Возможность | Инструмент / Скрипт | Что умеет |
+| --- | --- | --- |
+| **Генератор каркаса спутника** | `src/Metadata/companion_scaffold.py` | Собирает воспроизводимый UMM-проект из JSON-спецификации (`recipes/companion-scout.spec.json`), сверяет ванильные ссылки с `WOTR.sqlite`, блокирует коллизии GUID и сохраняет авторские хуки (`authored/CustomHooks.cs`) и ручные реплики при перегенерации. |
+| **Визуальный редактор диалогов** | `Pathfinder Dialog Editor.pyw` | Редактирует `recruitment.dialog.json` с графом переходов, подсветкой циклов, RU/EN предпросмотром, отменой и проверкой через `dialog_builder.py` до сохранения. |
+| **Найм, отказ и резерв** | `checks/TestCompanion.ps1 -Choice Join/Decline/Full`, `-RosterCycle` | Проверяет найм, отказ, уход в резерв при полной группе, переходы `InParty ↔ Remote ↔ InPartyDetached → ExCompanion`, разговор в лагере и холодную загрузку эталонной спутницы (**Дозорная**, `Female`, портрет `PlayerFemaleHalfElfWarrior_Portrait`). |
+| **Прогрессия, экипировка и выживание** | `checks/TestCompanion.ps1 -ProgressionCycle` | Штатно повышает уровень через `LevelUpController` (1→2 Воин + `CleaveFeature` + навыки), меняет оружие и броню (`ItemSlot.InsertItem`), проверяет смерть (`GameHelper.KillUnit`) и разрешённое/запрещённое воскрешение (`AbilityTargetIsDeadCompanion`: `blocked_alive`, `blocked_petrified`, `ResurrectAndFullRestore`) с холодной перезагрузкой без дубликата (`unitCount=1`). |
+| **Два спутника в одной игре** | `checks/DualCompanion.ps1` | Загружает одновременно `PathfinderTestCompanion` (**Дозорная**) и сгенерированного `PathfinderScoutCompanion` (**Разведчик**), нанимает обоих, переводит только Дозорную в резерв (`Sentry=reserve, Scout=party`) и подтверждает независимость после холодной перезагрузки. |
+| **Миграция сохранений (v0.1.0 → v0.2.0)** | `checks/CompanionMigration.ps1` | Проверяет безопасное обновление блюпринтов, сохранение заглушек снятых реплик и загрузку `.zks` без сбоев. |
 
 ![Визуальный редактор диалогов — граф переходов, циклы и панель RU/EN](media/dialog-editor.png)
+
+### Сравнение визуальных сборок и лаборатория 3D-моделей (Этап 16 · 4/4)
+
+Автоматическое сравнение двух визуальных сборок оружия или модели в WotR по синхронизированным фазам анимации (стойка, три фазы замаха атаки, ношение на поясе) с фиксированным ракурсом камеры, SHA-256 манифестами входов и оранжевой попиксельной маской отличий (`checks/BladeCompare.py`, `src/Bridge/BladePoses.cs`).
+
+![Сравнение поз SingingBlade — эталон, изменённая текстура и попиксельная карта отличий](media/visual-comparison.png)
 
 ### Летопись спутников
 
@@ -602,7 +668,7 @@ $copy = Import-TestCopy (Read-Host 'Full path to a manual WotR .zks')
 | Этап 08 (v0.8.0) | 7 успешных контрольных случаев, включая ожидаемые отказ и отмену, в 9 отдельных игровых процессах. |
 | Изоляция | Сверка исходных сохранений, облачного манифеста и защищённых файлов. Тестовые моды были удалены после завершения. |
 
-[Статическая проверка](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MODCHECK.md) распакованных UMM-пакетов выявляет конфликты GUID, отсутствующие ссылки и переводы, несовместимые сигнатуры API, цели Harmony/`AccessTools`/`Traverse` и версии зависимостей. [Карта пересечений патчей](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/PATCH_MAP.md) выявляет конфликты Harmony и `.patch`/`.jbp` Owlcat по всему профилю без загрузки игровых DLL. Неполные данные требуют отдельной проверки. Форматы блюпринтов, сравнение рантайм-блюпринтов (`blueprint_diff.py`) и реестр постоянных идентификаторов проверены. Для обеих игр доступны локальные снимки SQLite. В CLI и инструменте MCP `pfkit_blueprints` доступны поиск, связи исходников проекта и переходы по ссылкам в обе стороны. **Ядро Toolkit готово (7/7).** Bridge WotR снимает юнитов, состояние партии и иерархию HUD/UI, а `pfkit_snapshot` сравнивает снимки до и после действий. [Прототип спутника](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/18.2.1.md) прошёл проверки найма, отказа, полной группы, [миграции сохранений v0.2.0](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMPANION_BASELINE.md) и [авторского описания диалогов](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DIALOG_AUTHORING.md). Остальные расширения необязательны. Результаты зависят от версии игры и установленного набора модов. Делайте резервные копии. Другие моды могут обновлять свои кэши, настройки и журналы во время игры.
+[Статическая проверка](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MODCHECK.md) распакованных UMM-пакетов выявляет конфликты GUID, отсутствующие ссылки и переводы, несовместимые сигнатуры API, цели Harmony/`AccessTools`/`Traverse` и версии зависимостей. [Карта пересечений патчей](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/PATCH_MAP.md) выявляет конфликты Harmony и `.patch`/`.jbp` Owlcat по всему профилю без загрузки игровых DLL. Неполные данные требуют отдельной проверки. Форматы блюпринтов, сравнение рантайм-блюпринтов (`blueprint_diff.py`) и реестр постоянных идентификаторов проверены. Для обеих игр доступны локальные снимки SQLite. В CLI и инструменте MCP `pfkit_blueprints` доступны поиск, связи исходников проекта и переходы по ссылкам в обе стороны. **Ядро Toolkit готово (7/7).** Bridge WotR снимает юнитов, состояние партии и иерархию HUD/UI, а `pfkit_snapshot` сравнивает снимки до и после действий. [Прототип спутника](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/18.2.1.md) прошёл проверки [резерва и окончательного ухода](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/18.2.2.md), найма, отказа, полной группы, [миграции сохранений v0.2.0](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMPANION_BASELINE.md) и [авторского описания диалогов](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DIALOG_AUTHORING.md). Этап 18 закрыт полностью (7/7), включая [прогрессию/выживание](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/18.2.3.md) и [генератор каркаса второго спутника](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/18.3.1.md). Остальные расширения необязательны. Результаты зависят от версии игры и установленного набора модов. Делайте резервные копии. Другие моды могут обновлять свои кэши, настройки и журналы во время игры.
 
 ### Документация и ветки
 
@@ -624,4 +690,4 @@ $copy = Import-TestCopy (Read-Host 'Full path to a manual WotR .zks')
 
 [К началу](#top) · [English](#english)
 
-[Стратегические события](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/STRATEGY.md), [снаряжение и ИИ](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DISCOVERY.md) доступны через общий поиск. Далее на этапе 12 — [индекс ресурсов](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/12.2.3.md).
+[Стратегические события](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/STRATEGY.md), [снаряжение и ИИ](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DISCOVERY.md) доступны через общий поиск. [Индекс ресурсов](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/UNITY_RESOURCES.md) поддерживает обратный поиск. [Сравнение визуальных сборок (Этап 16 · 4/4)](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/16.2.2.md) и [диагностика романов](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMPANIONS.md) (27 пар ответов WotR/KM) доступны офлайн.

@@ -101,6 +101,11 @@ function guide(){
  if(!steps.length)el(detail,'p','Для этого персонажа не найден отдельный маршрут романа. Проверьте именные диалоги и связанные состояния.','note');
  else{
   summaryProgress();
+  if(data.decisions?.length){
+   const list=el(detail,'details',null,'branches');
+   el(list,'summary','Проверенные пары ответов · '+data.decisions.length);
+   for(const pair of data.decisions)branchDetails(list,pair)
+  }
   el(detail,'p','Раскройте шаг и нажмите на реплику, чтобы проверить её условия, предыдущие ответы и последствия. Альтернативы внутри одного шага не обязательно совместимы.');
   const toggle=button(detail,'Раскрыть все шаги',()=>{
    const nodes=detail.querySelectorAll('.step'),open=[...nodes].some(x=>!x.open);

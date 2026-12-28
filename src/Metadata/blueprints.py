@@ -284,9 +284,9 @@ def neighbors(db, guid, direction, depth, candidates, offset, limit):
 
 def query(game, action, term, *, direction="out", depth=1, candidates=False, limit=20, cursor=None,
           revision=None, kind=None):
-    if game not in ("WOTR", "KM") or action not in ("search", "get", "refs"):
+    if game not in ("WOTR", "KM") or action not in ("search", "get", "refs", "classes", "mechanics"):
         raise ValueError("invalid game or operation")
-    if not term.strip() or len(term) > 256 or (action != "search" and not GUID.fullmatch(term)):
+    if not term.strip() or len(term) > 256 or (action not in ("search", "classes", "mechanics") and not GUID.fullmatch(term)):
         raise ValueError("invalid query or GUID")
     if direction not in ("in", "out") or not 1 <= depth <= 5 or not 1 <= limit <= 100:
         raise ValueError("invalid direction, depth or limit")
@@ -303,6 +303,15 @@ def query(game, action, term, *, direction="out", depth=1, candidates=False, lim
         if revision is not None and revision != meta["revision"]:
             raise ValueError("stale revision")
         scope = [game, meta["revision"], action, term, direction, depth, candidates]
+        if action in ("classes", "mechanics"):
+            if action == "classes":
+                from progressions import class_context
+                rows, details = class_context(game, meta["revision"], term)
+            else:
+                from class_lab import mechanic_context
+                rows, details = mechanic_context(game, db, term)
+            meta.update(details)
+            scope.append(details.get("profileVersion"))
         if kind:
             scope.append(kind)
         token = hashlib.sha256(json.dumps(scope).encode()).hexdigest()
@@ -312,7 +321,10 @@ def query(game, action, term, *, direction="out", depth=1, candidates=False, lim
                 raise ValueError("stale or invalid cursor")
             offset = int(cursor.split(":")[1])
         truncated = False
-        if action == "refs":
+        if action in ("classes", "mechanics"):
+            meta["remaining"] = max(0, len(rows) - offset - limit)
+            rows = rows[offset:offset + limit + 1]
+        elif action == "refs":
             rows, truncated = neighbors(db, term.lower(), direction, depth, candidates, offset, limit)
         else:
             rows = objects(db, action, term, offset, limit, kind)
@@ -325,9 +337,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", choices=["KM", "WOTR"])
     actions = parser.add_subparsers(dest="action", required=True)
-    for name in ("build", "status", "verify", "search", "get", "refs"):
+    for name in ("build", "status", "verify", "search", "get", "refs", "classes", "mechanics"):
         command = actions.add_parser(name)
-        if name in ("search", "get", "refs"):
+        if name in ("search", "get", "refs", "classes", "mechanics"):
             command.add_argument("term")
             command.add_argument("--limit", type=int, default=20)
             command.add_argument("--cursor")
@@ -339,7 +351,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     start = time.monotonic()
     try:
-        if args.action in ("search", "get", "refs"):
+        if args.action in ("search", "get", "refs", "classes", "mechanics"):
             result = query(**vars(args))
         else:
             result = build(args.game) if args.action == "build" else status(args.game, args.action == "verify")

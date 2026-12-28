@@ -6,6 +6,7 @@ import sqlite3
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src/Metadata"))
@@ -131,6 +132,24 @@ class ProgressionsTests(unittest.TestCase):
 
         _make_bp_db(db_path, game, f"rev-{game}", objects, strings)
         return pr.build_progression_index(game, bp_db_path=db_path, bp_root_dir=root)
+
+    def test_class_context_partial_and_changed_snapshot(self):
+        with TemporaryDirectory() as tmp, patch.object(pr, "DEFAULT_DIR", Path(tmp)):
+            index = self._build_fixture(tmp, "WOTR")
+            rev = index["versions"]["blueprintRevision"]
+            path = pr.default_progression_path("WOTR")
+            context = lambda: pr.class_context("WOTR", rev, G_FIGHTER + "/" + G_ARCH)
+            self.assertEqual(context()[1]["warning"], "profile_unavailable")
+            path.write_text(json.dumps(index))
+            rows, info = context()
+            self.assertTrue(rows)
+            del index["progressions"][G_FIGHTER_PROG]
+            path.write_text(json.dumps(index))
+            partial, details = context()
+            self.assertTrue(partial)
+            self.assertEqual(details["warning"], "partial_profile")
+            self.assertNotEqual(details["profileVersion"], info["profileVersion"])
+            self.assertEqual(pr.class_context("WOTR", "old", "*")[1]["warning"], "profile_outdated")
 
     def test_archetype_diff_on_single_level_and_reverse_lookup_optional_vs_guaranteed(self):
         with TemporaryDirectory() as tmp:

@@ -1,0 +1,50 @@
+{
+  "Arueshalae": [
+    {
+      "bad": "2acade6ac2c20154b8bcb2e18b4e4a08",
+      "good": "531c7c934b2e11143993ea64c1bff746",
+      "reason": "Ответ о дружбе и соратничестве завершает этюд романа; альтернативный ответ прямо подтверждает любовь.",
+      "step": "Глава 4 · сон под охраной, Arueshalae_Romance_C4_Nightmares",
+      "proof": "World/Dialogs/Companions/CompanionRomances/Arueshalae/Main_C4/Nightmares/AnswersList_0048.jbp:Data.Answers содержит оба GUID; Answer_0041.jbp:Data.OnSelect.Actions[0].Etude",
+      "repair": "Вернитесь к разговору о кошмарах в четвёртой главе и подтвердите любовь вместо дружбы."
+    }
+  ],
+  "Daeran": [
+    {
+      "bad": "4fe7171ef0cd79b42a0a385248f2fdb9",
+      "good": "9dc73164501b10e4fa5c8c4cbfcd0344",
+      "reason": "Отказ сводит связь к развлечению; альтернативный ответ выражает заботу, а его OnSelect запускает этюд Daeran_LetsHideTrue.",
+      "step": "Глава 4 · спрятаться вместе, Event2_LetsHide",
+      "proof": "World/Dialogs/Companions/CompanionRomances/Daeran/Event2_LetsHide/Answer_0022.jbp:Data.ParentAsset,Text; Answer_0028.jbp:Data.ParentAsset,OnSelect.Actions[0].Etude",
+      "repair": "Перед сценой в четвёртой главе повторите разговор, проявите заботу и проверьте отметку LetsHideTrue."
+    }
+  ],
+  "Galfrey": [
+    {
+      "bad": "3783cec5c22742b4991c539928b70ac8",
+      "good": "e58ec368919212c4aae3bab3088f333f",
+      "reason": "Один ответ прогоняет Голфри, второй просит её остаться. У просьбы есть отдельное условие показа. Сама реплика не доказывает окончание романа.",
+      "step": "Глава 5 · после близости, GalfreyAfterSex",
+      "proof": "World/Dialogs/Companions/CompanionRomances/Galfrey/GalfreyAfterSex/AnswersList_0003.jbp:Data.Answers содержит оба GUID; Answer_0010.jbp и Answer_0009.jbp:Data.Text,ShowConditions,NextCue",
+      "repair": "Проверьте условия просьбы остаться на копии до разговора. Если просьбы нет в списке, не считайте её доступной."
+    },
+    {
+      "bad": "4ace2fac51bcc084eb9ecf3d353178e6",
+      "good": "cb9c857f03259f8479d5c30142d06825",
+      "reason": "Отказ от чувств завершает этюд романа Голфри; альтернатива подтверждает любовь и запускает следующий этюд.",
+      "step": "Рубеж · окончательный выбор Голфри",
+      "proof": "World/Dialogs/c6/ThresholdExterior/GalfreyThreshold/AnswersList_0023.jbp:Data.Answers содержит оба GUID; Answer_0029.jbp:Data.OnSelect.Actions[0].Etude и Answer_0028.jbp:Data.OnSelect.Actions[0].Etude",
+      "repair": "На Рубеже повторите разговор до отказа, подтвердите любовь и проверьте следующий этюд."
+    }
+  ],
+  "Ulbrig": [
+    {
+      "bad": "f116c763fa70432fb5082a1f4e782e33",
+      "good": "a95238b247d54c4c96f290924b66eb18",
+      "reason": "Ответ оставляет отношения на уровне друга; соседний романтический ответ запускает этюд романа.",
+      "step": "Глава 2 · начало романа, DLC The Last Sarkorians, UlbrigMourning",
+      "proof": "World/Dialogs/DLC4_Shifter/UlbrigRomance/RomanceMain_c2/UlbrigMourning/Answer_0031.jbp и Answer_0032.jbp:Data.ParentAsset,Text; Answer_0032.jbp:Data.OnSelect.Actions[0].Etude",
+      "repair": "Повторите разговор во второй главе до выбора дружбы и проверьте, стал ли роман активным."
+    }
+  ]
+}

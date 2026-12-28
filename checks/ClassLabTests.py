@@ -17,6 +17,14 @@ class ClassLabTests(unittest.TestCase):
         self.addCleanup(db.close)
         return Reports(game, db), json.loads(default_progression_path(game).read_text(encoding="utf8"))
 
+    def test_mechanics_without_code_index(self):
+        with patch("discovery.lookup", side_effect=OSError), patch("api.search", side_effect=sqlite3.Error):
+            result = bp.query("WOTR", "mechanics", "find:counterattack")
+            self.assertTrue(result["items"][0]["evidence"])
+            code = bp.query("WOTR", "mechanics", "code:DuelistParry")
+            self.assertFalse(code["items"])
+            self.assertTrue(code["unknown"])
+
     def test_coverage(self):
         for game in ("KM", "WOTR"):
             report, saved = self.inputs(game)

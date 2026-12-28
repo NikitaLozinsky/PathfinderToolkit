@@ -5,9 +5,9 @@ param(
     [string]$SaveId,
     [string]$TokenAttempt,
     [string]$StaleAttempt,
-    [ValidateSet('route','lab')][string]$Drive, [switch]$CompanionTest, [switch]$OpenMeeting, [switch]$FullParty,
+    [ValidateSet('route','lab')][string]$Drive, [switch]$CompanionTest, [switch]$OpenMeeting, [switch]$FullParty, [switch]$RosterCycle, [switch]$ProgressionCycle,
     [switch]$Story,
-    [switch]$RecipeMode,
+    [switch]$RecipeMode, [switch]$WeaponModels, [switch]$BladePoses,
     [switch]$Assets,
     [string]$OmmSourceDir,
     [string]$OmmModName,
@@ -163,6 +163,10 @@ if ($Action -in 'start','ordinary') {
         if ($TokenAttempt) {$launchArgs+=" -pftoken=$($expected.mvid)"}
         if ($Drive -and $SaveId -and !$run.ordinary) {$launchArgs+=" -pfdrive=$Drive"}
         if ($Story) {$launchArgs+=" -pfstory"}
+        if ($RosterCycle -and $CompanionTest -and $SaveId) {$launchArgs+=" -pfroster"}
+        if ($ProgressionCycle -and $CompanionTest -and $SaveId) {$launchArgs+=" -pfprogression"}
+        if ($BladePoses) {$launchArgs+=" -pfbladeposes"}
+        if ($WeaponModels) {$launchArgs+=" -pfweapons"}
         if ($RecipeMode) {$launchArgs+=" -pfrecipe"}
         if ($CompanionTest -and $Story) {
             if ($OpenMeeting) {$launchArgs+=" -pfmeeting"}

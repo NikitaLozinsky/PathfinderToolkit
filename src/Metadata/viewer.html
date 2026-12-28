@@ -65,6 +65,9 @@ mark.selected{outline:2px solid var(--gold);outline-offset:2px}
 #content>button:not(.item){margin:0 8px 8px 0}
 #matches{color:var(--gold)}
 @media(max-width:760px){#kind,input{width:100%;flex:auto}h1{font-size:30px}.item,article{padding:12px}nav small{margin:0}details{padding-left:6px}.row{gap:4px}code{display:block;margin:8px 0}nav{gap:6px}}
+.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:1rem}
+.compare section{min-width:0;background:var(--panel);padding:1rem;border-radius:10px}
+.compare small{overflow-wrap:anywhere}
 </style>
 <header><div class="wrap">
 <div class="bar">
@@ -80,7 +83,7 @@ mark.selected{outline:2px solid var(--gold);outline-offset:2px}
 <input id="term" type="search" maxlength="256" aria-label="Поиск" placeholder="Имя, GUID или перевод" autofocus>
 <select aria-label="Тип" id="kind"></select><button class="primary">Найти</button><button type="button" id="clear" title="Сбросить запрос и тип">Сбросить</button>
 </form></div></header>
-<main><nav><button id="back">← Назад</button><button id="forward">Вперёд →</button><button id="home">К поиску</button><button id="matches" hidden title="F3 — следующее, Shift + F3 — предыдущее"></button><small>/ — поиск · Alt + ← / → — история</small></nav>
+<main><nav><button id="back">← Назад</button><button id="forward">Вперёд →</button><button id="home">К поиску</button><button id="classes">Классы</button><button id="matches" hidden title="F3 — следующее, Shift + F3 — предыдущее"></button><small>/ — поиск · Alt + ← / → — история</small></nav>
 <div id="notice" role="status"></div><section id="content"></section></main>
 <script>
 const $=id=>document.getElementById(id)
@@ -225,11 +228,11 @@ async function init(query){
   }
 }
 function showObject(guid,field,path){navigate({action:'get',term:guid,field,path})}
-function item(name,type,detail,fn){
+function item(name,type,detail,fn,parent=content){
   const b=button('',fn,'item'),line=el('span',null,'row')
   line.append(el('b',name),el('span',type,'tag'))
   b.append(line,el('small',detail))
-  content.append(b)
+  parent.append(b)
   return b
 }
 function tree(key,value,path,focus){
@@ -279,6 +282,66 @@ function card(o,view){
   a.append(o.fields?tree('Поля',o.fields,'',focus):el('p','Поля недоступны. Проверьте исходный дамп.','warn'))
   content.append(a)
 }
+$('classes').onclick=()=>{if(meta)navigate({action:'classes',term:'*'})}
+function classView(data,view){
+  const label=o=>o.localizedName?.ru||o.localizedName?.en||o.name||o.guid
+  const open=term=>navigate({action:'classes',term})
+  const c=data.character
+  if(data.warning)notice.textContent=data.warning==='partial_profile'?'Профиль неполный':'Индекс прогрессий недоступен или устарел. Пересоберите его для выбранной игры.'
+  if(!c){
+    for(const o of data.items)item(label(o),o.localizedName?.en,o.name,()=>open(o.guid))
+    return
+  }
+  const [branch,level]=view.term.split(':')
+  const select=el('select')
+  select.setAttribute('aria-label','Архетип')
+  select.add(new Option('Базовый класс',c.guid))
+  for(const a of data.archetypes)select.add(new Option(label(a),c.guid+'/'+a.guid))
+  select.value=branch
+  select.onchange=()=>open(select.value)
+  content.append(button('Все классы',()=>open('*')),el('h2',label(c)),select)
+  if(level)content.append(button('Все уровни',()=>open(branch)),el('h3','Уровень '+level))
+  if(!level){
+    for(const o of data.items)content.append(button(o.level+' · '+o.count,()=>open(branch+':'+o.level)))
+    return
+  }
+  const comparing=branch.includes('/')
+  const grid=el('div',null,'compare')
+  content.append(grid)
+  function column(title){
+    const node=el('section')
+    node.append(el('h3',title))
+    grid.append(node)
+    return node
+  }
+  const base=column('Базовый класс')
+  const changes=comparing?column(select.selectedOptions[0].text):null
+  if(changes)changes.append(el('small','Показаны изменения к базе. Остальные выдачи сохраняются.'))
+  for(const o of data.items){
+    const change={base:'База',remove:'− Потеря',add:'+ Новая связь'}[o.change]
+    const panel=o.change==='base'?base:changes
+    item(label(o),change+(o.isSelection?' · выбор':''),o.fieldPath,()=>showObject(o.source,o.fieldPath,o.path),panel)
+    panel.append(button('Блюпринт →',()=>showObject(o.guid)),
+      button('Связи →',()=>navigate({action:'refs',term:o.guid,name:label(o),trail:[o.guid],
+        names:[change+' · '+label(o)]}),'graph'))
+  }
+}
+function graphView(data,view){
+  content.append(el('p',view.names.join(' → ')))
+  if(data.warning)notice.textContent='Компоненты недоступны. Показаны связи индекса.'
+  else notice.textContent='Ссылки из блюпринта. Срабатывание в игре не проверено.'
+  for(const kind of data.components){
+    content.append(button('Код · '+kind,()=>navigate({action:'mechanics',term:'code:'+kind})))
+  }
+  if(!data.items.length)content.append(el('p','Нет исходящих связей'))
+  for(const link of data.items){
+    const name=link.name||link.target
+    item(name,link.kind||link.state,link.field,()=>showObject(link.source,link.field,link.path))
+    if(view.trail.includes(link.target))content.append(el('small','↩ Цикл свёрнут · '+name))
+    else if(link.state==='resolved')content.append(button('Раскрыть →',()=>navigate({
+      action:'refs',term:link.target,name,trail:[...view.trail,link.target],names:[...view.names,name]})))
+  }
+}
 async function render(){
   const v=invalidate(),view=current()
   content.replaceChildren();$('matches').hidden=true
@@ -296,13 +359,28 @@ async function render(){
   request=new AbortController()
   try{
     const {action,term:query,kind:type,cursor,direction}=view
-    const data=await post({action,term:query,kind:type,cursor,direction,game:game.value,revision:meta.revision},request.signal)
+    const data=await post({action,term:query,kind:type,cursor,direction,graph:!!view.trail,game:game.value,revision:meta.revision},request.signal)
     if(v!==version)return
-    if(data.error==='stale'){await init(term.value);return}
+    if(data.error==='stale' || (action==='classes' && cursor && data.error)){await init(term.value);return}
     if(!data.items)throw Error()
     notice.textContent=data.items.length?'':'Ничего не найдено'
     if(view.action==='refs')content.append(el('h2',(view.direction==='in'?'Входящие · ':'Исходящие · ')+view.name))
-    for(const o of data.items){
+    if(action==='classes'){
+      if(meta.profileVersion && meta.profileVersion!==data.profileVersion){
+        await init('')
+        return
+      }
+      meta.profileVersion=data.profileVersion
+      classView(data,view)
+    }
+    else if(view.trail)graphView(data,view)
+    else if(action==='mechanics'){
+      if(!data.items.length)notice.textContent='Код недоступен для этого компонента'
+      for(const hit of data.items){
+        content.append(el('h3',hit.evidence[3]),el('p',hit.file?hit.file+':'+hit.line:'Источник не подтверждён'))
+      }
+    }
+    else for(const o of data.items){
       if(view.action==='get')card(o,view)
       else if(view.action==='search'){
         const b=item(o.name,o.kind,o.path+' · '+o.guid,()=>showObject(o.guid))

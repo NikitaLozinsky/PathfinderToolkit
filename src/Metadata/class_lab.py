@@ -207,7 +207,7 @@ def classify(report, data, function):
                                code=["AddTargetAttackRollTrigger", "ContextActionProvokeAttackFromCaster"])
 
 
-def reverse(report, index, query):
+def reverse(report, index, query, *, include_code=True):
     from functools import cache
     from discovery import lookup
 
@@ -242,7 +242,7 @@ def reverse(report, index, query):
         for action in actions:
             matches.append(dict(owner=owner, chain=chain, source=info, **action))
             for symbol in action["code"] + (["AddFacts"] if chain else []):
-                if symbol not in code:
+                if include_code and symbol not in code:
                     code[symbol] = lookup(report.game, symbol, "code")["results"]
         for field, child in children:
             scan(child, owner, chain + [dict(**info, field=field)], seen)
@@ -259,6 +259,76 @@ def reverse(report, index, query):
                 scan(entry["guid"], owner, [], set())
     return dict(function=function, matches=matches, code=code, unresolved=missing,
                 scope="base progression and archetype additions via AddFacts; excludes optional selections")
+
+
+def mechanic_context(game, db, term):
+    import api
+    import hashlib
+    from class_build import DEFAULT, compare, curve
+
+    mode, _, value = term.partition(":")
+    info = dict(observed=False, unknown=[], advice=[])
+    rows = []
+    try:
+        if mode == "code":
+            owner, _, method = value.partition(".")
+            hits = api.search(game, method or owner, owner if method else None, limit=100)
+            for hit in hits:
+                if not method and hit["id"][4] != "type":
+                    continue
+                source = api.source_type(game, hit["id"][1], hit["id"][3]) if hit["dll"] == "current" else {}
+                rows.append(dict(evidence=hit["id"], dll=hit["dll"], **source))
+                if not source.get("file") and "source_unverified" not in info["unknown"]:
+                    info["unknown"].append("source_unverified")
+        elif mode in ("find", "compare", "formula"):
+            report = Reports(game, db)
+            index = json.loads(default_progression_path(game).read_bytes())
+            if index["game"] != game or index["versions"]["blueprintRevision"] != report.revision:
+                return [], dict(info, warning="profile_outdated")
+            if mode == "find":
+                result = reverse(report, index, value, include_code=False)
+                info.update(scope=result["scope"], unresolved=len(result["unresolved"]))
+                if result["unresolved"]:
+                    info["unknown"].append("incomplete_sources")
+                for match in result["matches"]:
+                    rows.append(dict(match, evidence=[match["source"]["guid"], match["field"]]))
+            elif game == "WOTR" and value.isdecimal() and 1 <= int(value) <= 20:
+                recipe = json.loads(DEFAULT.read_text(encoding="utf-8-sig"))
+                builds = compare(report, index, recipe, ("baseline", "baseline"))
+                n = int(value) - 1
+                info["recipe"] = hashlib.sha256(json.dumps(recipe, sort_keys=True).encode()).hexdigest()
+                for build in builds["builds"]:
+                    model = curve(build)
+                    info.update(scope=model["scope"], unknown=model["excluded"])
+                    level = model["levels"][n]
+                    ranks = build["levels"][n]["ranks"]
+                    mastery = "WeaponMasteryParametrized" in ranks
+                    row = dict(character=build["character"], level=n+1, mastery=mastery,
+                               training=ranks.get("WeaponTrainingHeavyBlades", 0),
+                               focus=4 if "CriticalFocus" in ranks else 0,
+                               evidence=[report.revision, build["inputs"]["weapon"]["guid"]],
+                               implementation="code:WeaponMasteryParametrized.OnEventAboutToTrigger" if mastery else None)
+                    if mastery:
+                        row["effects"] = ["auto critical confirmation", "+1 critical multiplier"]
+                        row["condition"] = "weapon category matches selected mastery"
+                    if mode == "compare":
+                        row.update(hp=level["hp"], attacks=level["attacks"],
+                                   damage=level["meanHit"], targets=[dict(ac=t["target"]["ac"],
+                                   expected=t["firstRound"]) for t in level["targets"]])
+                    else:
+                        row.update(attacks=level["attacks"], damage=level["meanHit"], targets=level["targets"])
+                        info["formula"] = ("hit=clamp(21+attack-ac,1,19)/20; confirm=1 if mastery else "
+                                           "clamp(21+attack+focus-ac,0,20)/20; expected=damage*"
+                                           "(hit+min(hit,0.1)*confirm*(2 if mastery else 1)); sum per round")
+                    rows.append(row)
+            else:
+                info["unknown"].append("requires_wotr_baseline_level_1_to_20")
+        else:
+            raise ValueError("invalid mechanics query")
+    except (OSError, KeyError, sqlite3.Error, ValueError):
+        info["unknown"].append("source_or_query_unavailable")
+    info["profileVersion"] = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
+    return rows, info
 
 
 def main():

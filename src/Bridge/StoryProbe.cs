@@ -58,7 +58,11 @@ internal static class StoryProbe
             }
             var unit = player.Party.FirstOrDefault(u =>
                 u?.Blueprint != null &&
-                string.Equals(u.Blueprint.AssetGuid.ToString(), parts[1], StringComparison.OrdinalIgnoreCase));
+                string.Equals(u.Blueprint.AssetGuid.ToString(), parts[1], StringComparison.OrdinalIgnoreCase))
+                ?? Game.Instance.LoadedAreaState?.AllEntityData?.OfType<Kingmaker.EntitySystem.Entities.UnitEntityData>().FirstOrDefault(u =>
+                    u != null && u.IsInGame && !u.DestroyMark &&
+                    (string.Equals(u.OriginalBlueprint?.AssetGuid.ToString(), parts[1], StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(u.Blueprint?.AssetGuid.ToString(), parts[1], StringComparison.OrdinalIgnoreCase)));
             if (unit == null)
             {
                 r.state = "blocked";

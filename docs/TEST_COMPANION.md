@@ -130,3 +130,62 @@ py -3.13 -B checks/RecruitmentCheck.py $beforeKey $afterKey
 [Сценарий](../checks/CompanionChoice.ps1) открывает разговор через DialogOnClick.Interact и один раз отправляет выбранный GUID в DialogController.SelectAnswer. Для Full тестовый флаг переносит точку встречи к герою в указанной области. В режиме проверки диалога монеты не добавляются. Ручной подход и щелчок мышью не воспроизводятся.
 
 Для каждого запуска в `artifacts/bridge/<сеанс>` сохраняются снимки. В meeting.json видны доступные реплики, в after-choice.json — выбранный ответ, в area-state.json — юниты области. Сравнить before-choice.json с party-state.json до записи и затем с party-state.json нового процесса. Проверяются кампания, instance, оба GUID, роль, набор оружия и слоты всех персонажей. У Дозорного обязательны меч и кольчуга. При неизвестном результате остановиться, сверить журнал сеанса, выбранную реплику и состояние группы. Не отправлять ответ повторно. После восстановления окружения начинать с исходной копии.
+
+## 18.2.2 · Состояние Дозорного
+
+В тестовом моде лагерь — постоянный пост в Prologue_Caves_1. Это точка встречи (118,70 / 39,81 / 153,57), высоту уточняет поверхность. В других областях резерв не должен идти за группой. Дозорный определяется по Descriptor.OriginalBlueprint из [реестра](../src/TestCompanion/blueprint-ids.json) и UniqueId в party.json. При загрузке проверяются также Descriptor.Blueprint, единственный UnitPartCompanion.State и player.json → PartyCharacters.
+
+| Переход | Источник в WotR 2.7.0x | Ожидаемый результат |
+|---|---|---|
+| InParty → Remote | Player.RemoveCompanion, RemoveCompanionInternal | Уходит из PartyCharacters, остаётся в RemoteCompanions. На посту виден и доступен для беседы |
+| Remote → InParty | Player.AddCompanion | Тот же экземпляр, если в группе меньше шести участников |
+| InParty → InPartyDetached | Player.DetachPartyMember | Временно исключён из состава. Обычный возврат из резерва запрещён |
+| InPartyDetached → InParty | Player.AttachPartyMember | Возвращается только через завершение временного отделения |
+| InParty или Remote → ExCompanion | Unrecruit.RunAction, DoUnrecruit | Исключён из обеих групп. Блокируются обычный возврат и повторный найм |
+
+В [Roster.cs](../src/TestCompanion/Roster.cs) проверяются UnitPartCompanion.State и списки Player. В [Entry.cs](../src/TestCompanion/Entry.cs) AlreadyRecruited ищет существующего Дозорного среди AllCrossSceneUnits, включая ушедшего. Проверка используется перед созданием MeetingNpc и в JoinParty. Игра сама по себе не гарантирует запрет повторного найма через произвольные сценарные действия. На посту CampTalk открывает отдельный CampDialog с репликой CampCue без действия Recruit. При несовпадении состава, дубле или смене экземпляра остановите сценарий и сопоставьте последний control в events.jsonl с party.json.
+
+Для запуска нужен SHA256 изолированной копии после Join из 18.2.1. Вторая сессия открывает результат первой. В режиме -ReadOnly можно отдельно повторить вторую часть по SHA256 копии в резерве. Все действия относятся к тестовой сессии, обычная игра не получает команд управления составом.
+
+~~~powershell
+dotnet build src/TestCompanion/TestCompanion.csproj -c Release
+dotnet build src/Bridge/Bridge.csproj -c Release
+./checks/TestCompanion.ps1 -RosterCycle -SaveId $joinedId
+./checks/TestCompanion.ps1 -RosterCycle -ReadOnly -SaveId $reserveId
+~~~
+
+[Сценарий](../checks/CompanionRoster.ps1) передаёт действия через Bridge control только в отдельном режиме -pfroster. В каждом ответе control указаны исходное и новое состояние, команда, экземпляр, область, координаты и доступность разговора. Поле party внешнего ответа снято до команды. Для подтверждения нового состояния используйте следующий inspect. Переход проверяется через Game.LoadArea с AutoSaveMode.None, без прохождения сюжета.
+
+
+## 18.2.3 · Прогрессия, экипировка, выживание и Дозорная
+
+Тестовый спутник использует женский пол (`Gender.Female`), имя «Дозорная» (`Sentry`), портрет `PlayerFemaleHalfElfWarrior_Portrait` (`fffa210b164ce9549bf8ecc7f6a3fa34`) и префаб `1088cee2dc6a9144fbc95e84efa273b2` (`RuinsRaid_Crusader_Human_PaladinMelee_CutsceneFemale`).
+
+В [Progression.cs](../src/TestCompanion/Progression.cs) и [CompanionProgression.ps1](../checks/CompanionProgression.ps1) реализована проверка жизненного цикла в отдельном режиме `-pfprogression`:
+
+~~~powershell
+dotnet build src/TestCompanion/TestCompanion.csproj -c Release
+dotnet build src/Bridge/Bridge.csproj -c Release
+./checks/TestCompanion.ps1 -SaveId $joinedId -ProgressionCycle
+~~~
+
+- Повышение уровня 1→2 Воин идёт через штатный `LevelUpController.Start` с выбором `CleaveFeature` (`d809b6c4ff2aaff4fa70d712a70f7d7b`) и распределением всех очков навыков (`SkillPointsRemaining == 0`).
+- Смена экипировки идёт через `u.Inventory.Add` + `ItemSlot.InsertItem` (`StandardGreatsword` `2fff2921…` и `BreastplateStandard` `9809987c…`).
+- Смерть и воскрешение проверяются через `GameHelper.KillUnit` + `UnitLifeController.ForceTickOnUnit`, компонент ограничений `RaiseDead` (`AbilityTargetIsDeadCompanion`: отказ `blocked_alive` на живой, разрешение на мёртвой, отказ `blocked_petrified` при `UnitCondition.Petrified` в read-only сессии) и `UnitDescriptor.ResurrectAndFullRestore`.
+- Холодная перезагрузка сверяет `party.json` и живой `inspect`: совпадение `instance`, 2-й уровень, факт `CleaveFeature`, новую экипировку, состояние `Conscious` с полным HP, женский пол/имя/портрет и отсутствие дубликата (`unitCount == 1`).
+
+
+## 18.3.1 · Генератор каркаса второго спутника
+
+Генератор [companion_scaffold.py](../src/Metadata/companion_scaffold.py) создаёт воспроизводимый UMM-проект спутника WotR из JSON-спецификации (`schema: 1`, пример — [companion-scout.spec.json](../recipes/companion-scout.spec.json)).
+
+~~~powershell
+py -3.13 -B src/Metadata/companion_scaffold.py recipes/companion-scout.spec.json --out artifacts/companion-scaffold/PathfinderScoutCompanion
+py -3.13 -B checks/CompanionScaffoldTests.py --build
+./checks/DualCompanion.ps1 -SaveId $caveId
+~~~
+
+- **Генерируемые файлы** (`generated/CompanionSpec.g.cs`, `blueprint-ids.json`, `blueprint-ids.released.json`, `<Id>.csproj`, `Info.json`) пересобираются детерминированно (побайтово идентично при повторе).
+- **Авторские файлы** (`authored/CustomHooks.cs` с partial-хуками `OnLocalizeCustom`, `OnUnitBuilt`, `OnBeforeRegister` и `dialogs/recruitment.dialog.json`) создаются один раз и сохраняются при перегенерации.
+- Перед записью проверяются все ванильные ссылки в `WOTR.sqlite` и отсутствие коллизий GUID с `WOTR.sqlite` и всеми `src/*/blueprint-ids.json`.
+- `checks/DualCompanion.ps1` проверяет в живой WotR одновременную загрузку «Дозорной» и сгенерированного «Разведчика», найм обоих, независимые состояния (`Sentry=reserve, Scout=party`) и холодную перезагрузку без дубликатов.

@@ -214,7 +214,7 @@ Client companion читает текущий снимок discovery и лока�
 
 ### 16.1.1 · Эталон SingingBlade
 
-[BladeAssets.py](checks/BladeAssets.py) сверяет установленный комплект с [фиксированным эталоном](checks/fixtures/SingingBlade.json) только для чтения. При смене экспорта повторно проверьте индексы кольца рукояти и ссылки DLL. Следующий шаг 16.1.2 — подтвердить иерархию и фактические привязки в WotR.
+[BladeAssets.py](checks/BladeAssets.py) сверяет установленный комплект с [фиксированным эталоном](checks/fixtures/SingingBlade.json) только для чтения. При смене экспорта повторно проверьте индексы кольца рукояти и ссылки DLL. [16.1.2](docs/UNITY_RESOURCES.md) проверяет VisualModel активного комплекта через -ReadOnly -WeaponModels. В покое CustomB использует BeltHilt с картой WeaponA. [16.2.1](tasks/16.2.1.md) · Для проверки хвата использовать SaveCycle -ReadOnly -BladePoses. В конце кадра копировать геометрию позы над открытым участком карты с сохранением XZ. Одна маска слоёв оставляла фрагменты окружения. [16.2.2](docs/UNITY_RESOURCES.md) · Для сравнения материалов передать -BladeAlbedo в SaveCycle. Сравнивать poses и variant через BladeCompare.py. Использовать одну замороженную позу, повторные запуски не гарантируют ту же фазу.
 
 ### 12.2.2 · Источники Unity
 
@@ -344,3 +344,31 @@ WrathMods.KitchenSink исключён из разработки и тестов
 [23.4.3 и 23.4.4](docs/CLASS_LAB.md) · WotR. class_build.py curve оценивает полные атаки без баффов. Для подтверждения крита сравнивать сумму с КБ напрямую. dip сравнивает единственную ветвь воин 4 → варвар 1 → воин 5 на уровнях героя 5 и 6. Циклы и повторное масштабирование проверяются только на связях рецепта, observed остаётся false.
 
 [23.7.1](docs/CLASS_CONCEPT.md) и [23.5.5](docs/CLASS_LAB.md). Варианты защитника — проектные предположения. Выбор класса или архетипа зависит также от 23.5.2. Для Markdown сохранять идентичность по игре и GUID, выгружать только разрешённые поля, недоступные данные помечать. Не публиковать локальную выгрузку.
+
+[12.2.3](docs/UNITY_RESOURCES.md) · Индекс ресурсов хранить локально в artifacts/resources по играм. При частичной сборке читать --partial и issues. Для 16.1.2 сохранять составной ключ и путь поля. Совпадение имени и заголовок UnityFS не доказывают идентичность объекта.
+
+## 23.5.1 и 23.5.3 · Классы
+
+Браузер и MCP используют общий запрос `classes` в blueprints.py. Курсор учитывает ревизию блюпринтов и содержимое индекса прогрессий. Базовые выдачи, удаления и добавления показаны отдельно для перехода к исходным полям. [Примеры](docs/CLASS_LAB.md).
+
+## 23.5.2 и 23.5.4 · Сравнение
+
+`pfkit_blueprints` с действием `mechanics` использует reverse, compare, curve и локальный индекс API. Сравнение ограничено эталонной парой WotR. В браузере сравниваем выбранный архетип с базовым классом. Ветка хранит собственный путь GUID, поэтому цикл сворачивается без потери параллельных ветвей. [Примеры](docs/CLASS_LAB.md).
+
+## 12.2.7 · Выборы и восстановление
+
+Досье связывает пары из decisions_*.json с репликами установленной игры. При сборке проверять общий узел, GUID и текст. История выбора не содержит надёжной хронологии. Показывать точку возврата только как кандидат для проверки. В Kingmaker RomanceLock закрывает счётчик и обе границы, в WotR CompleteEtude сам по себе не доказывает разрыв. Покрытие и ограничения — в [справочнике](docs/COMPANIONS.md). Карточка открыта до проверок обеих сторон развилок в игре.
+
+## 18.2.2 · Дозорный в резерве
+
+При подборе сверять AllCrossSceneUnits, включая ExCompanion. В пещерах возвращать на пост тот же экземпляр Remote с отдельной беседой CampDialog. Для перехода в Нитхолм брать m_exitPositon из Caves_To_Neathholm_Transition.jbp. [Проверка и границы](docs/TEST_COMPANION.md).
+
+
+## 28.12.2026 · 18.2.3 и Дозорная
+
+`PathfinderTestCompanion` переведён на `Gender.Female`, имя «Дозорная» (`Sentry`), портрет `PlayerFemaleHalfElfWarrior_Portrait` (`fffa210b164ce9549bf8ecc7f6a3fa34`) и префаб `1088cee2dc6a9144fbc95e84efa273b2`. В [Progression.cs](src/TestCompanion/Progression.cs) и [CompanionProgression.ps1](checks/CompanionProgression.ps1) реализован изолированный цикл `-pfprogression` (`TestCompanion.ps1 -ProgressionCycle`): штатный `LevelUpController` 1→2 Воин (`CleaveFeature`, `d809b6c4…`), `ItemSlot.InsertItem` (`StandardGreatsword` + `BreastplateStandard`), `GameHelper.KillUnit` + `UnitLifeController.ForceTickOnUnit`, `AbilityTargetIsDeadCompanion` (`blocked_alive` и `blocked_petrified`) и `ResurrectAndFullRestore` с холодной перезагрузкой и контролем `unitCount=1`. Проверено в WotR 2.7.0x (`18.2.3` закрыта).
+
+
+## 28.12.2026 · Этап 18 завершён · Генератор каркаса спутника (`18.3.1`, 7/7)
+
+Генератор [companion_scaffold.py](src/Metadata/companion_scaffold.py) (`schema: 1`, спецификация [companion-scout.spec.json](recipes/companion-scout.spec.json)) разделяет генерируемые файлы (`generated/CompanionSpec.g.cs`, `blueprint-ids.json`, `<Id>.csproj`, `Info.json`) и авторские (`authored/CustomHooks.cs`, `dialogs/recruitment.dialog.json`), сохраняя ручные реплики и хуки при перегенерации и останавливаясь при конфликте GUID с `WOTR.sqlite` или соседними реестрами. В [StoryProbe.cs](src/Bridge/StoryProbe.cs) `dialog_open` поддерживает поиск активных `MeetingNpc` области. Офлайн-тесты (`CompanionScaffoldTests.py --build`, 4/4) и живой прогон в WotR 2.7.0x (`DualCompanion.ps1`: одновременный найм «Дозорной» и сгенерированного «Разведчика», перевод только Дозорной в резерв, холодная перезагрузка без дубликатов и `extraNpc=0`) пройдены. Этап 18 полностью закрыт (`7/7`).

@@ -1245,3 +1245,97 @@ WotR rev 2861742a…, KM rev 6e8003d4…, формат индекса 2. Пов�
 - **Два холодных изолированных запуска:** `a81ebe755efc46c78894e7a899cf2a51` (PID `7360`) и `b3d46539c92a4dba86ca2963b8e43098` (PID `34208`). Оба дошли до `area_ready` с одинаковым составом партии (6+7), областью, целью и координатами; хеши `PathfinderBridge.dll` и `Info.json` совпали; Steam Cloud без изменений (`Change 337`, `Count 296`, `95A8EBE9…`). В `delta.csv` обоих прогонов — только служебные файлы сторонних модов (`!ManyModsPerformanceFix`, `BardBouzouki`, `EbonsContentMod`, `ExpandedContent`, `SingingBlade`, `TabletopTweaks-Base`, `TabletopTweaks-Core`).
 - **Примеры заведомо неверного результата (`badExamples`):** `11` кубов урона на немодифицированном CL15; списание `2` ячеек за один обычный каст; сохранение бонуса `ArcaneAccuracyBuff` после истечения 1 раунда; наличие `Hoarfrost` на 9-м уровне ведьмы.
 - **Ограничение:** оба запуска фиксируют стартовое состояние до каста (`start only; no cast`), фактический каст и трасса `Rulebook` относятся к `10.1.2`–`10.2.3`. Следующий открытый шаг этапа 10 — [10.1.2](../tasks/10.1.2.md).
+
+## 28.12.2026 · 12.2.3 · Индекс ресурсов
+
+[Команды сборки и поиска](UNITY_RESOURCES.md). Входы WotR 2.7.0x, ревизия 2861742a340cbf487bf039e61029b05d985fbf8702e0ee1ccdeb39f7b1a8d276, и KM, ревизия 6e8003d4ad004cda32dda651006f17bbe599cf02f9dbb09853db641c8d6b1654. Локально проиндексированы 84 318 ссылок WotR и 112 649 KM. Проверены заголовки 17 655 пакетов WotR и 8 127 пакетов KM с отдельными манифестами. Общий Bundles.manifest исключён из списка индивидуальных манифестов. Обе итоговые базы без ошибок.
+
+- `py -3.13 -B checks/ResourceLive.py` — пять проверок объекта, поля и обратной ссылки. WotR BlizzardServantSpike1d6 (2 ссылки оружия), LeaderArmyGlabrezuStandard (43 ссылки юнитов). KM AWayOutItem (2 ссылки по имени), 12-headHydraCR18 (10 ссылок), Fireball (8 ссылок с учётом повторений). Для 001_Goblin_Male.prefab сохранены два разных пути и пакета.
+- `py -3.13 -B checks/ResourceTests.py` — 2/2. Прерывание после первой записи, продолжение без дублей, повреждённый заголовок, отсутствующий пакет, побайтовое совпадение предыдущей рабочей базы и сохранение доступной части. Различаются fileID, AssetId и повторные поля.
+- WotR возвращает ссылки до GUID без доказательства конкретного пакета. Для KM имя модели без манифеста остаётся неподтверждённым. Содержимое UnityFS не извлекалось.
+
+## 28.12.2026 · 16.1.2 · Крепление оружия в WotR
+
+WotR 2.7.0x, индекс 12.2.3 ревизии 2861742a340cbf487bf039e61029b05d985fbf8702e0ee1ccdeb39f7b1a8d276, SingingBlade 0.0.1 CustomB. [Команды](UNITY_RESOURCES.md). BladeAssets.py подтвердил [SHA256 файлов модели и карт материалов](../checks/fixtures/SingingBlade.json). Для BeltHilt.obj получен f2b6a033f21d4108e25c62c6456502b83c2aa4a83993ecb32386649f1aa95d9f.
+
+SaveCycle -ReadOnly -WeaponModels, изолированная копия Manual_104, кадр 1044. Пути родителей VisualModel в покое получены через Bridge.
+
+- SingingBlade (23 узла) `CharGen_Doll_Female(Clone)[0]/CharGen_Doll_Female(Clone).animator[1]/UMA_Male_Rig[2]/Global[0]/Position[0]/Pelvis[0]/L_front_w____scale_05[2]/L_front_weapon_slot_05[0]/L_front_weapon_slot_05_ADJ[0]`. Модель SingingBlade_BeltHilt_CustomB(Clone), материал SMC_SingingBlade_SingingBladeBeltHilt_Mat0, карта SingingBlade_SingingBladeWeaponA_Albedo.
+- Yaniel_Longsword4HolyAvenger (26 узлов) `Companion_Paladin_Seelah(Clone)[0]/Companion_Paladin_Seelah(Clone).animator[3]/UMA_Male_Rig[2]/Global[0]/Position[0]/Pelvis[0]/L_front_w____scale_05[2]/L_front_weapon_slot_05[0]/L_front_weapon_slot_05_ADJ[0]`. Data.m_VisualParameters.m_WeaponModel.AssetId = 7ffd2599aa5b3c34c8b34d1028eaa39a. Материал SMC_OHW_LongswordHolyIomedaeRadiance. У обоих Owlcat/Lit.
+- Сравнение полное. Сводка группы частичная из-за лимита 32 узлов у HuntersAssuranceItem. BladeHierarchyTests.py на снимке подтвердил missing_material у дочернего OHW_ScimitarHolySarenrae_Blade[0] при подстановке null и пустого массива, missing_shader при удалении шейдера в памяти. У реальной пары пропусков нет. Клинок в руке и движение остаются для 16.2.1.
+- PASS save cycle, Bridge восстановлен, оригиналы и Steam Cloud без изменений (337, 296 слотов). В delta.csv 30 строк по 15 файлам сторонних модов, включая кэши, логи, текстовые файлы и LocalizationPack.json. Локальные отчёты и копии сохранений не публикуются.
+
+## 28.12.2026 · 23.5.1 и 23.5.3 · Контекст класса
+
+Снимки WotR 2861742a… и KM 6e8003d4…, формат 2, прогрессии 1. После `dotnet build src/Mcp -c Release` запустить `py -3.13 -B checks/BlueprintMcpTests.py` (96 записей протокола, поиск Воин/Fighter, страницы уровня, чужой курсор, исходный GUID) и `py -3.13 -B checks/ProgressionsTests.py` (3 теста, включая отсутствие, неполноту и устаревание профиля). `node checks/ViewerTests.cjs` с Playwright и Chrome прошёл после исправления ожидания скрытого option. Проверены архетип воина, уровень 1, выделенное поле, возврат, переход в KM. Неполный профиль проверен на фикстуре Python. Игры не запускались.
+
+## 28.12.2026 · 23.5.2 и 23.5.4 · Сравнение и реализация
+
+WotR 2861742a…, сборка 2CB7160B…, KM 6e8003d4…, формат блюпринтов 2, прогрессии 1. После `dotnet build src/Mcp -c Release` запуск `py -3.13 -B checks/BlueprintMcpTests.py` дал 102 записи протокола. В одной stdio-сессии тест сравнил две сборки, нашёл обработчик RuleAttackRoll и пересчитал урон по всем целям. На 20-м уровне против КБ 20 ожидаемый урон за полную атаку составил 89 и 59,12. В WeaponMasteryParametrized.cs:15–32 сверены условие по категории оружия, подтверждение и множитель. В расчёте действуют ограничения эталонного рецепта, включая отсутствие ярости. `py -3.13 -B checks/ClassLabTests.py ClassLabTests.test_mechanics_without_code_index` подтвердил сохранение данных при отказе поиска кода.
+
+`node checks/ViewerTests.cjs` (Playwright, Chrome) прошёл. На первом уровне DragonheirScionArchetype видны потеря FighterFeatSelection и добавление ArcaneStrikeFeature. Проверены связь через AddFacts, координаты типа, открытие поля и возврат к прежнему сравнению. Цикл воспроизведён на подставном ответе. Граф отражает статические ссылки. Игры не запускались.
+
+## 28.12.2026 · 12.2.7 · Диагностика романов
+
+**Статическая сверка.** Индексы WotR 2861742a… и Kingmaker 6e8003d4…, локальные дампы. Три субагента gpt-6-luna medium работали по группам персонажей. Для Kingmaker после частичного результата перепроверены альтернативы и действия по исходным JSON и декомпилю. Собраны все 16 досье с 27 новыми парами. В таблицах даны поля, контрольные наблюдения и оставшиеся пробелы.
+
+| Игра | Маршруты | Результат по новым парам |
+|---|---|---|
+| [Kingmaker](ROMANCE_KM.md) | Валери, Тристиан, Октавия, Регонгар | 1, 1, 3 и 2 пары. У Валери в выборке нет обоих ответов. У Тристиана и пары есть прощение без объятия в 46 историях. У Октавии также 76 выборов шутки. |
+| [Kingmaker](ROMANCE_KM.md) | Каликке, Канера, Нирисса, Маэгар Варн | 2, 3, 2 и 2 пары. У Каликке нет отметок по парам. У Канеры отказ и отрицательный счётчик совпали в 68 историях. У Нириссы по 15 выборов передачи Тёрна и признания. У Варна 13 обещаний остаться. |
+| [WotR](ROMANCE_WOTR1.md) | Арушалай, Дейран, Голфри, Ульбриг | 1, 1, 2 и 1 пара. 61 признание в кошмаре, 80 выборов дружбы с Ульбригом. У Дейрана и Голфри нет отметок по парам. |
+| [WotR](ROMANCE_WOTR2.md) | Камелия, Ланн, Зосиэль, Вендуаг | 1, 2, 2 и 1 пара. 111 и 47 записей второго ответа у Камелии и Вендуаг. У Ланна и Зосиэля нет отметок по парам. |
+
+**Реальные данные.** SHA-256 до и после проверки совпали у 390 исходных файлов. Из 296 WotR исключены два дубликата и один нечитаемый архив. Все 94 Kingmaker прочитаны, включая 15 с Chapter 71. Через StorySave.read отдельно проверены копии в памяти по главам (19 KM и 14 WotR). Вторая выборка в artifacts содержит 35 WotR и 2 KM, хеши также совпали. Это не число независимых прохождений.
+
+**Повторение.** [Сборка и команды](COMPANIONS.md). Для полного подсчёта запустить `py -3.13 -B checks/RomanceCoverage.py GAME FOLDER` отдельно для каждой игры, подставив KM или WOTR и соответствующий каталог .zks. `node checks/SaveStory.cjs` прошёл по ранее принятому наблюдению Bridge WotR 2.7.0x в Дрезене. `node checks/RomanceTests.cjs` с аргументом поздней копии KM прошёл в Chrome. Проверены переходы и возврат, перестановка копий, смена персонажа и сброс. Для новых пар проверены синтетические состояния интерфейса, включая неполную историю. Они не воспроизводят выполнение OnSelect в игре.
+
+**Блокер.** Ни для одной из новых пар в основной выборке не найдены независимые примеры обоих вариантов. Новых запусков игр не было. Нужны контрольные копии до каждого выбора, после продолжения и после отказа. Сверить показанные ответы, фактические действия, следующую сцену и финал после загрузки. Начать с Канеры, процедура в [карточке](../tasks/12.2.7.md). Статус остаётся открытым.
+
+## 28.12.2026 · 16.2.1 · Меч в руках и в движении
+
+WotR 2.7.0x, SingingBlade 0.0.1 CustomB, копия Manual_104. [Команды и параметры студии](UNITY_RESOURCES.md). BladeAssets.py сверил SHA256 модели, DLL и карт материалов с [эталоном](../checks/fixtures/SingingBlade.json). Хеши записаны в blade-inputs.json и pose-report.json рядом с локальной серией.
+
+- Обычная камера допускала перекрытия, отдельный слой оставлял фрагменты уровня, перенос к (0, 1000, 0) дал пустые изображения. Финальная серия использует копии геометрии на 18 единиц выше каждого персонажа. Все 10 PNG 1920×1440 просмотрены, посторонних персонажей, интерфейса и пола нет. FOV 42°, направленный свет 2,5, ambientIntensity 1, масштаб оружия ≈1. Запасной подъём на 6 не потребовался.
+- Кадры героини 1311, 1330, 1370, 1409, 1449 и Зосиэля 1156, 1175, 1213, 1250, 1292. Common_Idle с BeltHilt на L_front_weapon_slot_05_ADJ, стойка и три фазы атаки с WeaponB на R_WeaponBone. Клип героини 1H_Slashing_MainHand_Attack_01, доли 0,23 / 0,45 / 0,68. У Зосиэля 2H_Slashing_Attack_01, доли 0,23 / 0,46 / 0,68. Разница с контрольным рендером без оружия от 835 до 25 456 пикселей. Левая основная рука, попадания и другие локации не проверялись.
+- PASS save cycle. Bridge восстановлен, оригиналы сохранений и локальный манифест Steam Cloud неизменны (337, 296 слотов). В delta.csv 30 строк различий сторонних модов. При завершении карточки без нового старта WotR повторно прошёл BladePoseTests.py на копии серии. Обнаружены сдвиг хвата на 0,15, пропущенная поза, подмена клипа, нулевая видимость оружия, отсутствие студии и повреждение PNG.
+
+## 28.12.2026 · 16.2.2 · Сравнение визуальных сборок
+
+WotR 2.7.0x, SingingBlade 0.0.1 CustomB, копия Manual_104. [Команды и ограничения](UNITY_RESOURCES.md). Bridge Release без предупреждений. Два цикла SaveCycle -ReadOnly -BladeAlbedo на студийных копиях поз, в каждом 10 пар 1920×1440. Замена только в материалах оружия студии. Исходные SHA256 модели и карт сверены с [эталоном](../checks/fixtures/SingingBlade.json), фактические записаны в comparison.json.
+
+- Первая замена WeaponB_Albedo на WeaponA_Albedo показала слабую разницу. В контрольном прогоне подставили WeaponB_Mask вместо цвета. SHA256 цвета 8653c3f67a841aed2a87c0766aa290b01629517eabea9f9914e5e1ebb3403ee2, контрольной карты a7f5b35113bfde546db644e2b829e60d28116fc61aa823b390bb5c591870b428. На 8 кадрах с мечом в руке изменилось от 13 776 до 50 741 пикселя выше порога 12. Два кадра пояса используют исходный BeltHilt, совпали точно. Исключённых пар нет. HTML проверен в Chrome.
+- BladeCompareTests.py на финальной серии подтвердил 10 точных совпадений при самосравнении. На копии исключены 5 пар с изменёнными фазой, углом обзора, освещением, отсутствующим PNG и повреждённым JSON. Для них нет оценки и карты отличий. Проверены относительные ссылки, отказ от перезаписи, хеши оригиналов и регрессия BladePoseTests.py.
+- Оба цикла PASS, Bridge восстановлен, исходные сохранения и локальный манифест Steam Cloud не менялись (337, 296 слотов). В delta.csv 30 и 26 строк различий. Проверена замена карты цвета. Разницу между независимыми запусками нельзя целиком приписывать материалу.
+
+## 28.12.2026 · 18.2.2 · Резерв и уход Дозорного
+
+WotR 2.7.0x, Release Bridge 0.2.0 (SHA-256 C0B4E7C69359DA94CB1989BE58F324DB88E7A9ACE866C8E8192AB11395CD0566), TestCompanion 0.1.0 (9DAD1903317D99677997F9A2BA03AC36181A727CE8A609C23C745F62CC39BB7D). [Повторение и источники переходов](TEST_COMPANION.md) через `./checks/TestCompanion.ps1 -RosterCycle -SaveId $joinedId` на копии Join в пещерах.
+
+- После первого ухода в party.json сохранились Remote и координаты поста 11869|3963|15357. Контрольное чтение с ожиданием InParty отклонено.
+- Первая попытка перехода вернула игру в меню. На сцене отсутствовала точка Prologue_Neathholm_Prologue_Neathholm_Enter. После замены на выход штатного перехода ecc903da7e2d71b4e96a31a4f155d20d повторили вторую часть с холодного запуска через `./checks/TestCompanion.ps1 -RosterCycle -ReadOnly -SaveId $reserveId`.
+- Один экземпляр на посту после загрузки (кадр 1254), CampCue в разговоре (1396), возврат (1545), временная недоступность с отказом обычного возврата (1577), восстановление (1592), резерв и второй возврат (1606–1634). После нового ухода и перехода в Нитхолм спутник остался Remote вне сцены (2029). Unrecruit дал ExCompanion (2045), повторный набор заблокирован (2061), дублей нет (2077).
+- Исходные 296 слотов и счётчик Cloud 337 без изменений во всех трёх запусках. Тестовые моды и run.json убраны. Окончательный уход проверен в памяти без сохранения. Сюжетные лагеря вне прототипа не проверялись.
+
+
+## 28.12.2026 · 18.2.3 · Прогрессия, экипировка, выживание и переход на «Дозорную» (Выполнена)
+
+Тестовый спутник `PathfinderTestCompanion` переведён на женский пол (`Gender.Female`), имя «Дозорная» (`Sentry` в EN), портрет `PlayerFemaleHalfElfWarrior_Portrait` (`fffa210b164ce9549bf8ecc7f6a3fa34`) и женский префаб `1088cee2dc6a9144fbc95e84efa273b2` (`RuinsRaid_Crusader_Human_PaladinMelee_CutsceneFemale`). Реализован изолированный цикл `-pfprogression` ([Progression.cs](../src/TestCompanion/Progression.cs), [CompanionProgression.ps1](../checks/CompanionProgression.ps1), `SaveProfile.cs`, `Bridge.ps1`, `SaveCycle.ps1`, `TestCompanion.ps1`). Сборка `TestCompanion`, `Bridge`, `Client` в `Release` — `0` ошибок, `0` предупреждений; `Client.dll test` пройден.
+
+- **Найм обновлённой Дозорной (`TestCompanion.ps1 -SaveId 19E96DBCCD9F… -Choice Join`):**
+  - Сессия найма `5f166d7200424e10a43603c71e58a3b6` (PID `39700`) → холодная перезагрузка `9c99b422e5454b67bf6a7d3ae6659d2f` (PID `31112`), новый слот `C2B6EAD7ED343F9EC9F0282687D18F63E2F4D641DE02C03B5C4820FBBBF171CE`. Экземпляр `7AF8`, `Verified 2 portraits`, `PASS save cycle`, `Originals unchanged. Cloud change 337, slots 296`.
+- **Прогрессия, экипировка и выживание (`TestCompanion.ps1 -SaveId C2B6EAD7… -ProgressionCycle`):**
+  - **Сессия 1 (Write, PID `36972`):** `inspect` подтвердил 1-й уровень, `Female`, «Дозорная», портрет `fffa210b…`, префаб `1088cee2…`, `StandardLongsword` + `ChainshirtStandard`, `Conscious`, `canRaiseDead=false`, `unitCount=1`. Штатный `LevelUpController` повысил уровень 1→2 Воин с выбором `CleaveFeature` (`d809b6c4ff2aaff4fa70d712a70f7d7b`, т.к. `Dodge` был честно отклонён из-за Ловкости 12 < 13) и полным распределением очков навыков. `ItemSlot.InsertItem` заменил оружие на `StandardGreatsword` (`2fff2921…`) и броню на `BreastplateStandard` (`9809987c…`). `RaiseDead` (`AbilityTargetIsDeadCompanion`) отклонил воскрешение живой (`blocked_alive`), разрешил после смерти (`GameHelper.KillUnit` + `UnitLifeController.ForceTickOnUnit`, `life=Dead`, `canRaiseDead=true`), после `ResurrectAndFullRestore` Дозорная вернулась в `Conscious` с полным HP (`unitCount=1`). Сохранён слот `5F40966DACA149B244B86190F90945B0EBCD87A4A172F62F061A443298B1395C`.
+  - **Сессия 2 (Cold reload, PID `36836`):** `party.json` и живой `inspect` подтвердили сохранение `7AF8`, 2-го уровня, `CleaveFeature`, `StandardGreatsword`, `BreastplateStandard`, `Conscious`, `Female`, «Дозорная», портрета `fffa210b…`, префаба `1088cee2…` и `unitCount=1` (без дубликата). В конце read-only сессии подтверждён второй запрет `AbilityTargetIsDeadCompanion`: смерть + `UnitCondition.Petrified` → `blocked_petrified` (`canRaiseDead=false`).
+- **Очистка:** `Originals unchanged. Cloud change 337, slots 296`, `PathfinderBridge` и `PathfinderTestCompanion` удалены, `run.json` отсутствует. Ограничение: каст свитка/заклинания `RaiseDead` через UI не эмулировался — проверялись штатный компонент ограничений `AbilityTargetIsDeadCompanion` и `UnitDescriptor.ResurrectAndFullRestore`.
+
+
+## 28.12.2026 · 18.3.1 · Генератор каркаса второго спутника · Этап 18 завершён (7/7)
+
+Реализован генератор каркаса спутника [companion_scaffold.py](../src/Metadata/companion_scaffold.py) (`schema: 1`, `WOTR`) с разделением на генерируемые (`generated/CompanionSpec.g.cs`, `blueprint-ids.json`, `blueprint-ids.released.json`, `<Id>.csproj`, `Info.json`) и авторские (`authored/CustomHooks.cs`, `dialogs/recruitment.dialog.json`) файлы, проверкой ссылок по `WOTR.sqlite` и проверкой коллизий GUID по `WOTR.sqlite` и `src/*/blueprint-ids.json`. Подготовлена спецификация второго спутника [companion-scout.spec.json](../recipes/companion-scout.spec.json) (`PathfinderScoutCompanion`, «Разведчик» / `Scout`, лучник с `StandardLongbow` и `StuddedStandard`, `Companion=1e9f949793935e9a82f74c416efeb990`, `MeetingNpc=dcc84badaa3d58b180ff67e00190a80b`). В [StoryProbe.cs](../src/Bridge/StoryProbe.cs) `dialog_open` расширен поиском активных NPC области для найма нескольких модовых спутников в одном сеансе.
+
+- **Офлайн (`py -3.13 -B checks/CompanionScaffoldTests.py --build`, 4/4):** подтверждены детерминированная генерация и побайтовая идемпотентность повторного запуска; сохранение ручной реплики в `dialogs/recruitment.dialog.json` и авторского маркера в `authored/CustomHooks.cs` при перегенерации; отказ `guid_conflict` без изменения файлов при коллизии с `PathfinderTestCompanion`; чистая сборка `dotnet build -c Release` (`ValidateBlueprintIds` + `BuildDialogs`, `0` ошибок, `0` предупреждений).
+- **Живая проверка двух спутников в WotR `2.7.0x` (`checks/DualCompanion.ps1`):**
+  - **Сессия 1 (PID `27164`, база `19E96DBCCD9F…`):** оба мода (`PathfinderTestCompanion` + `PathfinderScoutCompanion`) загружены одновременно; в `Prologue_Caves_1` заспавнились оба NPC (`Sentry=7AD2`, `Scout=7AA3`); оба наняты в одной игре (`Sentry=7B29` Дозорная, `Scout=7B5A` Разведчик); Дозорная переведена в резерв (`control reserve`), подтверждены независимые состояния `Sentry=reserve, Scout=party`; сохранён слот `E40A2B2F4A8EE23A4CA0EEBF236D966C5377EE7335DCAB5FD81B5BA8BBF78C94`.
+  - **Сессия 2 (Холодная перезагрузка, PID `37540`, слот `E40A2B2F…`):** подтверждены `Sentry=7B29 (reserve, Дозорная)`, `Scout=7B5A (party, Разведчик)`, `extraNpc=0` (ни одного лишнего `MeetingNpc` и ни одного дубликата).
+- **Очистка:** `Originals unchanged. Cloud change 337, slots 296`, `PathfinderBridge`, `PathfinderTestCompanion` и `PathfinderScoutCompanion` удалены из `Mods`, `run.json` отсутствует. Этап 18 закрыт полностью (**7/7**).

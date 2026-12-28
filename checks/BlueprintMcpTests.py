@@ -76,6 +76,47 @@ def state():
 
 before = state()
 with session(ROOT) as call:
+    def mechanics(query, game="WOTR"):
+        return call(game=game, action="mechanics", query=query, limit=20)
+
+    fighter, barbarian = mechanics("compare:20")["items"]
+    assert fighter["mastery"] and not barbarian["mastery"]
+    handlers = mechanics(fighter["implementation"])["items"]
+    assert any("RuleAttackRoll" in h["evidence"][-1] and h["file"] for h in handlers)
+    assert mechanics("find:counterattack")["items"][0]["evidence"]
+    assert not mechanics("code:MissingClass000")["items"]
+    assert mechanics("compare:20", "KM")["unknown"]
+    for row, summary in zip(mechanics("formula:20")["items"], (fighter, barbarian), strict=True):
+        for target in summary["targets"]:
+            total = 0
+            for attack in row["attacks"]:
+                need = 21 + attack - target["ac"]
+                hit = max(1, min(19, need)) / 20
+                confirm = 1 if row["mastery"] else max(0, min(20, need + row["focus"])) / 20
+                total += row["damage"] * (hit + min(0.1, hit) * confirm * (1 + row["mastery"]))
+            assert round(total, 4) == target["expected"]
+
+    for game in ("WOTR", "KM"):
+        def classes(query, **args):
+            return call(game=game, action="classes", query=query, **args)
+
+        assert not classes("missing-class-001")["items"]
+        fighter = classes("Воин")["items"]
+        assert fighter and fighter == classes("Fighter")["items"]
+        guid = fighter[0]["guid"]
+        profile = classes(guid, limit=20)
+        branch = guid + ":1"
+        grants = classes(branch, limit=20)["items"]
+        page = classes(branch, limit=1)
+        assert page["remaining"] == len(grants) - 1 > 0
+        call("invalid_cursor", game=game, action="classes", query=guid, cursor=page["next_cursor"])
+        restored = page["items"][:]
+        while page["next_cursor"]:
+            page = classes(branch, cursor=page["next_cursor"], limit=2, revision=profile["revision"])
+            restored.extend(page["items"])
+        assert restored == grants and not page["remaining"]
+        assert grants[0]["fieldPath"] and call(game=game, action="get", guid=grants[0]["source"])["items"]
+
     target = "9d0e8767d8ae4536b0667a9cb71644bc"
     request = dict(game="WOTR", action="project", project="TestCompanion", guid=target)
     links = call(**request)

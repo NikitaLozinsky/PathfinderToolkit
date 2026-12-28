@@ -1,4 +1,4 @@
-param([switch]$Cave)
+﻿param([switch]$Cave)
 $ErrorActionPreference='Stop'
 $r=Get-Content artifacts/bridge/run.json -Raw|ConvertFrom-Json
 $dir="artifacts/bridge/$($r.key)"
@@ -57,7 +57,7 @@ function Assert-Pose($a,$b) {
 }
 $u=Invoke-Action pfkit_control @{operation='units'}
 $instance=($u.units|Where-Object guid -eq '9d0e8767d8ae4536b0667a9cb71644bc').instance
-if (($u.units|Where-Object instance -eq $instance).name -notin 'Дозорный','Sentry') {throw 'Unexpected sentry name'}
+if (($u.units|Where-Object instance -eq $instance).name -notin 'Дозорная','Дозорный','Sentry') {throw 'Unexpected sentry name'}
 if (!$instance -or $instance.Count -ne 1) {throw 'Missing or ambiguous sentry'}
 $initial=Read-Pose
 $initial|ConvertTo-Json -Compress
