@@ -184,15 +184,36 @@ try {
     foreach ($expectedTool in 'pfkit_status','pfkit_list','pfkit_run','pfkit_wait','pfkit_cancel','pfkit_report','pfkit_search','pfkit_blueprints','pfkit_story','pfkit_snapshot',
         'pfkit_control','camera_focus','camera_rotate','camera_zoom','camera_reset','screenshot','screenshot_turntable',
         'area_exits','area_enter','area_return','camp','rest','cancel_camp',
-        'move_to','move_to_unit','interact','ability_toggle','ui_probe','ui_act','mod_toggle','dialog_open','dialog_state','dialog_select','dialog_close') {
+        'move_to','move_to_unit','interact','ability_toggle','ui_probe','ui_act','mod_toggle','dialog_open','dialog_state','dialog_select','dialog_close',
+        'km_dialog_state','km_dialog_select') {
         if ($expectedTool -notin $toolNames) {throw "Missing tool $expectedTool"}
     }
+
+    $kmAction=@{session='a'*32;area='b'*32;actionId='c'*32}
+    if ((Invoke-McpTool $client km_dialog_state $kmAction).error.code -ne 'offline') {throw 'Missing Kingmaker profile accepted'}
+    $invalid=$kmAction+@{dialog='d'*32;cue='e'*32;answer='../bad'}
+    if ((Invoke-McpTool $client km_dialog_select $invalid).error.code -ne 'invalid_arguments') {throw 'Invalid answer accepted'}
 
     # List via MCP and CLI must match
     $mcpList=Invoke-McpTool $client 'pfkit_list' @{limit=1;offset=0}
     $cliList=Invoke-CliTool $test 'pfkit_list' @{limit=1;offset=0}
     if (!$mcpList.ok -or $mcpList.data.total -ne 3 -or $mcpList.data.count -ne 1 -or !$mcpList.data.hasMore -or $mcpList.data.nextOffset -ne 1) {throw 'Pagination failed'}
     if (($mcpList|ConvertTo-Json -Depth 12 -Compress) -cne ($cliList|ConvertTo-Json -Depth 12 -Compress)) {throw 'List CLI vs MCP mismatch'}
+
+    $kmRequest=@{scenario='kingmaker';saveId=$saveA}
+    if ((Invoke-McpTool $client pfkit_run $kmRequest).error.code -ne 'invalid_arguments') {throw 'Missing Kingmaker key accepted'}
+    $kmRequest.requestKey='km-test'
+    if ((Invoke-McpTool $client pfkit_run $kmRequest).error.code -ne 'not_found') {throw 'Used WotR library for Kingmaker'}
+    $kmDir="$test/artifacts/kingmaker"
+    New-Item -ItemType Directory "$kmDir/saves","$kmDir/bridge" | Out-Null
+    Copy-Item "$test/artifacts/saves/$saveA.zks" "$kmDir/saves"
+    $kmList=Invoke-McpTool $client pfkit_list @{game='Kingmaker'}
+    if ($kmList.data.total -ne 1 -or $kmList.data.saves[0].status -ne 'invalid') {throw 'Wrong Kingmaker catalog'}
+    if ((Invoke-McpTool $client pfkit_run $kmRequest).error.code -ne 'invalid_save') {throw 'Accepted WotR archive as Kingmaker'}
+    if ((Invoke-McpTool $client pfkit_run ($kmRequest+@{negative=$true})).error.code -ne 'invalid_arguments') {throw 'Accepted Token options'}
+    '{}' | Set-Content "$kmDir/bridge/run.json"
+    if ((Invoke-McpTool $client pfkit_run @{scenario='token';saveId=$saveA}).error.code -ne 'busy') {throw 'Ignored Kingmaker session'}
+    Remove-Item -LiteralPath "$kmDir/bridge/run.json"
 
     $catalog="$test/artifacts/recipes/catalog"
     New-Item -ItemType Directory -Path $catalog|Out-Null
@@ -507,7 +528,7 @@ $tmpCfg = Join-Path $cfgTest 'mcp_config.json'
 $origHash = (Get-FileHash -LiteralPath $tmpCfg).Hash
 $installed = & "$PSScriptRoot/McpConfig.ps1" install -ConfigPath $tmpCfg -BackupDir "$cfgTest/backup" -McpDll $mcpDll
 $parsedCfg = Get-Content -LiteralPath $tmpCfg -Raw | ConvertFrom-Json -AsHashtable
-if ($installed.protocolVersion -ne '2025-03-26' -or $installed.tools.Count -ne 34 -or
+if ($installed.protocolVersion -ne '2025-03-26' -or $installed.tools.Count -ne 36 -or
     !$parsedCfg.mcpServers.Contains('existing') -or !$parsedCfg.mcpServers.Contains('pathfinder-toolkit')) {
     throw 'McpConfig install/verify did not preserve existing entry or protocol check failed'
 }

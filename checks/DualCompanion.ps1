@@ -142,12 +142,19 @@ function Run-Session([string]$SlotId, [bool]$WriteSession) {
             $units=Send-Cmd area_units
             $extraNpc=@($units.units.items | Where-Object {($_.originalGuid -ceq $sentryNpc -or $_.originalGuid -ceq $scoutNpc) -and $_.active})
             if ($extraNpc.Count -ne 0) {throw "Unexpected MeetingNpc after recruitment: $($extraNpc.Count)"}
+            # No room bundle in this installation. A refused transition must leave both units in place.
+            $refused=Send-Cmd control room_travel_enter
+            if ($refused.state -ne 'blocked' -or $refused.reason -ne 'room_travel_blocked') {throw 'Missing room accepted'}
+            $after=Send-Cmd status
+            if (!$after.isolated -or $after.state -ne 'area_ready' -or $after.area -cne $ready.area -or
+                ($after.party -join ',') -cne ($ready.party -join ',')) {throw 'Party changed after missing room'}
+            Write-Host 'PASS missing room refused'
             Write-Host "Cold reload verified! Sentry=$($rSentry[0].instance) (reserve, $($rSentry[0].name)), Scout=$($rScout[0].instance) (party, $($rScout[0].name)), extraNpc=0"
             return $null
         }
     } finally {
         $proc=Get-Process -Id $run.process -ErrorAction SilentlyContinue
-        if ($proc) {$proc.Kill(); $proc.WaitForExit(15000) | Out-Null}
+        if ($proc) {& $bridge stop | Out-Host}
         & $bridge restore | Out-Host
     }
 }

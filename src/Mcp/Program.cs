@@ -122,8 +122,8 @@ static int SelfTest()
         using (var d = JsonDocument.Parse(listReply))
         {
             var tools = d.RootElement.GetProperty("result").GetProperty("tools");
-            if (tools.GetArrayLength() != 34)
-                throw new Exception($"Expected 34 tools, got {tools.GetArrayLength()}");
+            if (tools.GetArrayLength() != 36)
+                throw new Exception($"Expected 36 tools, got {tools.GetArrayLength()}");
         }
 
         // 2. Reject unknown arguments, unknown scenarios, invalid IDs, and path traversal

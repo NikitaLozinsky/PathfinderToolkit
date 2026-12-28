@@ -117,7 +117,7 @@ try
     response.Validate(id,pid,args[3]);
     if (response.adapter != adapter) return Fail("blocked","wrong_adapter");
     if (game.HasExited) return Fail("offline","exit");
-    if (args[0] is "control" or "blueprint_state" or "unit_state" or "mod_state" or "ui_probe" or "party_state") Console.OutputEncoding=new System.Text.UTF8Encoding(false);
+    if (args[0] is "control" or "dialog_state" or "dialog_select" or "blueprint_state" or "unit_state" or "mod_state" or "ui_probe" or "party_state") Console.OutputEncoding=new System.Text.UTF8Encoding(false);
     Console.WriteLine(line);
     return 0;
 }

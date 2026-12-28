@@ -5,26 +5,33 @@ $kmLibrary=Join-Path (Split-Path $PSScriptRoot) 'artifacts/kingmaker/saves'
 $kmGoal='319ba8947403b03429e749f07aeb0af4'
 $kmSidecars=if ($env:KM_PATH) {Join-Path $env:KM_PATH 'Mods/BagOfTricks/Saves'}
 
-function Read-KmSlot([string]$Path) {
+function Read-KmSlot([string]$Path,[switch]$ReadOnly) {
     Assert-LocalFolder (Split-Path $Path)
     if ((Get-Item -LiteralPath $Path).LinkType) {throw 'Linked slot'}
     $zip=[IO.Compression.ZipFile]::OpenRead($Path)
     try {
         $h=Read-SlotJson $zip header.json 2097152
         if ($h.CompatibilityVersion -ne 1 -or $h.CampaignDLC -cne 'None' -or $h.Type -cne 'Manual' -or
-            !$h.GameId -or $h.Area -cne '0a89ba823d7eab045949d98cf22dcd2c' -or !$zip.GetEntry('party.json')) {throw 'wrong_game_or_campaign'}
+            !$h.GameId -or $h.Area -notmatch '^[a-f0-9]{32}$' -or !$zip.GetEntry('party.json')) {throw 'wrong_game_or_campaign'}
         $player=Read-SlotJson $zip player.json 134217728
         if ($player.StartPreset -cne 'd673702583d8ca14db0cd2f30363b7d3') {throw 'wrong_preset'}
-        $quest=@($player.m_QuestBook.PersistentQuests | Where-Object Blueprint -eq '6c33517bb4678d146b4811a14b09b05e')
-        $goal=@($quest.PersistentObjectives | Where-Object Blueprint -eq $kmGoal)
-        if ($quest.Count -ne 1 -or $goal.Count -ne 1 -or $goal[0].m_State -notin 'Started','Completed') {throw 'wrong_objective'}
-        [pscustomobject]@{id=(Get-FileHash -LiteralPath $Path).Hash;gameId=$h.GameId;area=$h.Area;money=$player.Money
-            quest=$quest[0].m_State;objective=$goal[0].m_State;hero=$player.m_MainCharacter.m_UniqueId;party=@($player.PartyCharacters.m_UniqueId)}
+        if (!$player.m_MainCharacter.m_UniqueId -or !$player.PartyCharacters.Count -or $null -eq $player.Money) {throw 'missing_player_state'}
+        $slot=[ordered]@{id=(Get-FileHash -LiteralPath $Path).Hash;gameId=$h.GameId;area=$h.Area;money=$player.Money
+            hero=$player.m_MainCharacter.m_UniqueId;party=@($player.PartyCharacters.m_UniqueId)}
+        if (!$ReadOnly) {
+            if ($h.Area -cne '0a89ba823d7eab045949d98cf22dcd2c') {throw 'wrong_game_or_campaign'}
+            $quest=@($player.m_QuestBook.PersistentQuests | Where-Object Blueprint -eq '6c33517bb4678d146b4811a14b09b05e')
+            $goal=@($quest.PersistentObjectives | Where-Object Blueprint -eq $kmGoal)
+            if ($quest.Count -ne 1 -or $goal.Count -ne 1 -or $goal[0].m_State -notin 'Started','Completed') {throw 'wrong_objective'}
+            $slot.quest=$quest[0].m_State
+            $slot.objective=$goal[0].m_State
+        }
+        [pscustomobject]$slot
     } finally {$zip.Dispose()}
 }
 
-function Import-KmSlot([string]$Path) {
-    $slot=Read-KmSlot $Path
+function Import-KmSlot([string]$Path,[switch]$ReadOnly) {
+    $slot=Read-KmSlot $Path -ReadOnly:$ReadOnly
     Assert-LocalFolder $kmLibrary
     New-Item -ItemType Directory $kmLibrary -Force|Out-Null
     $target="$kmLibrary/$($slot.id).zks"
@@ -48,7 +55,7 @@ function Get-KmBaseline {
     $files|Sort-Object FullName|Get-FileHash|Select-Object Path,Hash
 }
 
-function New-KmProfile($Key,$Id,$Journal) {
+function New-KmProfile($Key,$Id,$Journal,[switch]$ReadOnly) {
     if ($Id -cnotmatch '^(empty|[A-F0-9]{64})$') {throw 'Expected empty or Kingmaker SHA256'}
     Assert-LocalFolder $kmSidecars
     if (Test-Path "$kmSidecars/Manual_*_PFKIT*.xml") {throw 'Existing Bag of Tricks toolkit slot. Check the previous run.'}
@@ -56,7 +63,7 @@ function New-KmProfile($Key,$Id,$Journal) {
     Assert-LocalFolder $dir
     if ($Id -ne 'empty') {
         $src="$kmLibrary/$Id.zks"
-        if ((Read-KmSlot $src).id -cne $Id) {throw 'Input mismatch'}
+        if ((Read-KmSlot $src -ReadOnly:$ReadOnly).id -cne $Id) {throw 'Input mismatch'}
     }
     Get-KmBaseline | Export-Csv "$Journal/originals.csv"
     New-Item -ItemType Directory $dir | Out-Null

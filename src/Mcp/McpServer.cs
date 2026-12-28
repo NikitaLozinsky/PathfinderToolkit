@@ -268,7 +268,7 @@ public sealed class McpServer
         new
         {
             name = "pfkit_status",
-            description = "Inspect Wrath.exe process state, active Bridge session, active run, or a specific runId.",
+            description = "Inspect WotR or Kingmaker process state, active Bridge session, active run, or a specific runId.",
             annotations = new { readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false },
             inputSchema = new
             {
@@ -291,6 +291,7 @@ public sealed class McpServer
                 additionalProperties = false,
                 properties = new
                 {
+                    game = new { type = "string", @enum = new[] { "WotR", "Kingmaker" }, @default = "WotR" },
                     limit = new { type = "integer", minimum = 1, maximum = 100, @default = 20, description = "Maximum saves to return." },
                     offset = new { type = "integer", minimum = 0, @default = 0, description = "Pagination offset." }
                 }
@@ -299,7 +300,7 @@ public sealed class McpServer
         new
         {
             name = "pfkit_run",
-            description = "Run token, modcheck (WotR Token v1 with static and log checks), or a verified WotR recipe (v1 read-only or v2 external mod harness). Use preview with recipe to validate without starting WotR. Returns runId. Supply a unique requestKey and reuse it on reconnect. Only one run at a time.",
+            description = "Run kingmaker (isolated read-only session, requestKey required, cancel to close), token, modcheck (WotR Token v1 with static and log checks), or a verified WotR recipe (v1 read-only or v2 external mod harness). Use preview with recipe to validate without starting WotR. Returns runId. Supply a unique requestKey and reuse it on reconnect. Only one run at a time.",
             annotations = new { readOnlyHint = false, destructiveHint = false, idempotentHint = false, openWorldHint = false },
             inputSchema = new
             {
@@ -308,10 +309,14 @@ public sealed class McpServer
                 required = new[] { "scenario", "saveId" },
                 @if = new { properties = new { scenario = new { @const = "recipe" } } },
                 then = new { required = new[] { "recipeId", "version", "revision", "values", "timeoutSeconds" }, properties = new { negative = false } },
-                @else = new { properties = new { recipeId = false, version = false, revision = false, values = false, timeoutSeconds = false, preview = false } },
+                @else = new {
+                    properties = new { recipeId = false, version = false, revision = false, values = false, timeoutSeconds = false, preview = false },
+                    @if = new { properties = new { scenario = new { @const = "kingmaker" } } },
+                    then = new { required = new[] { "requestKey" }, properties = new { negative = false, maxAttempts = false } }
+                },
                 properties = new
                 {
-                    scenario = new { type = "string", @enum = new[] { "token", "modcheck", "modcheck-story", "modcheck-companion", "recipe" } },
+                    scenario = new { type = "string", @enum = new[] { "token", "modcheck", "modcheck-story", "modcheck-companion", "recipe", "kingmaker" } },
                     recipeId = new { type = "string", description = "Local id from pfkit_list.recipes." },
                     version = new { type = "integer", minimum = 1, maximum = 2 },
                     revision = new { type = "string", pattern = "^[A-F0-9]{64}$" },
@@ -321,7 +326,7 @@ public sealed class McpServer
                     saveId = new { type = "string", pattern = "^[A-F0-9]{64}$", description = "SHA256 ID of a verified .zks copy in artifacts/saves." },
                     maxAttempts = new { type = "integer", minimum = 1, maximum = 2, @default = 1, description = "Maximum attempts for transient infrastructure failures." },
                     negative = new { type = "boolean", description = "Token/modcheck only. Run negative assertion scenario (expect 2, get 1)." },
-                    requestKey = new { type = "string", pattern = "^[a-zA-Z0-9._-]{1,64}$", description = "Optional idempotency key bound to request parameters." },
+                    requestKey = new { type = "string", pattern = "^[a-zA-Z0-9._-]{1,64}$", description = "Idempotency key bound to request parameters. Required for kingmaker." },
                     owner = new { type = "string", pattern = "^[a-zA-Z0-9._-]{1,64}$", description = "Optional client owner identifier used to guard cancellation." }
                 }
             }

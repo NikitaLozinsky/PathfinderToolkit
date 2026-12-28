@@ -1,10 +1,11 @@
-﻿param([Parameter(Mandatory)][string]$SaveId, [switch]$ReadOnly, [switch]$AreaUnits,
+param([Parameter(Mandatory)][string]$SaveId, [switch]$ReadOnly, [switch]$AreaUnits,
     [string]$TokenAttempt, [string]$StaleAttempt, [switch]$BuildOnly, [switch]$Visuals,
     [object]$RecipePlan, [object]$RecipeReport, [string]$RecipeDir, [datetime]$RecipeDeadline,
     [string]$CancelFile, [string]$Evidence, [switch]$Control, [ValidateSet(1,2)][int]$ExpectedCount=1, [switch]$PartyState,
-    [ValidateSet('route','lab')][string]$Drive, [switch]$WithSentry, [switch]$RosterCycle, [switch]$ProgressionCycle, [switch]$RecruitmentSnapshot, [switch]$WeaponModels, [switch]$BladePoses, [string]$BladeAlbedo, [switch]$CompanionTest,
+    [ValidateSet('route','lab')][string]$Drive, [switch]$WithSentry, [switch]$RosterCycle, [switch]$QuestCycle, [switch]$ReactionCycle, [switch]$BondCycle, [switch]$FinaleCycle, [switch]$RoomProbe, [switch]$RoomCycle, [ValidateSet("visit","restart","removed","editor")][string]$DecorPhase, [ValidateRange(1,2147483647)][int]$ExpectedQuestReward=25, [switch]$ProgressionCycle, [switch]$RecruitmentSnapshot, [switch]$WeaponModels, [switch]$BladePoses, [string]$BladeAlbedo, [switch]$CompanionTest,
     [ValidateSet('Meeting','Join','Decline','Full')][string]$Choice='Meeting')
 $ErrorActionPreference='Stop'
+if (@($QuestCycle,$RosterCycle,$ReactionCycle,$BondCycle,$FinaleCycle,$RoomProbe,$RoomCycle,$DecorPhase | Where-Object {$_}).Count -gt 1) {throw 'Choose one companion scenario'}
 . "$PSScriptRoot/Saves.ps1"
 . "$PSScriptRoot/TokenGate.ps1"
 $recruit=$Choice -ne 'Meeting'
@@ -62,7 +63,7 @@ if ($RecipePlan) {
 }
 $bridge=Join-Path $PSScriptRoot 'Bridge.ps1'
 $options=@{CompanionTest=$CompanionTest}
-if ($RosterCycle) {
+if ($RosterCycle -or $QuestCycle -or $ReactionCycle -or $BondCycle -or $FinaleCycle -or $RoomProbe -or $RoomCycle -or $DecorPhase) {
     if ($Drive -or $TokenAttempt -or $AreaUnits -or $PartyState -or $RecipePlan -or $Control -or $Evidence -or $CompanionTest -or $Visuals -or $ProgressionCycle) {throw 'Dedicated roster cycle required'}
     $options.CompanionTest=$true
     $options.RosterCycle=$true
@@ -199,6 +200,45 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
             return
         }
         Assert-Player $base $player
+        if ($DecorPhase) {
+            . "$PSScriptRoot/RoomProbe.ps1"
+            Test-BeaconCycle
+            return
+        }
+        if ($RoomCycle) {
+            . "$PSScriptRoot/RoomProbe.ps1"
+            Test-RoomTravel
+            if (!$Write) {return}
+        }
+        if ($RoomProbe) {
+            . "$PSScriptRoot/RoomProbe.ps1"
+            Test-RoomBundle
+            return
+        }
+        if ($FinaleCycle) {
+            . "$PSScriptRoot/CompanionFinale.ps1"
+            Test-SentryFinale
+            return
+        }
+        if ($BondCycle) {
+            . "$PSScriptRoot/CompanionRoster.ps1"
+            . "$PSScriptRoot/CompanionQuest.ps1"
+            . "$PSScriptRoot/CompanionBond.ps1"
+            Test-SentryBond
+            if (!$Write) {return}
+        }
+        if ($ReactionCycle) {
+            . "$PSScriptRoot/CompanionRoster.ps1"
+            . "$PSScriptRoot/CompanionReaction.ps1"
+            Test-SentryReaction
+            if (!$Write) {return}
+        }
+        if ($QuestCycle) {
+            . "$PSScriptRoot/CompanionRoster.ps1"
+            . "$PSScriptRoot/CompanionQuest.ps1"
+            Test-SentryQuest
+            if (!$Write) {return}
+        }
         if ($RosterCycle) {
             . "$PSScriptRoot/CompanionRoster.ps1"
             Test-SentryRoster
@@ -331,7 +371,8 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
         if ((Get-FileHash "$profile/Manual_1_PFKIT.zks").Hash -ne $Id) {throw 'Source changed'}
         if ($Control) {return}
         $new=Import-TestCopy (Join-Path $profile $saved.output)
-        if (!$TokenAttempt -and !$recruit -and !$RosterCycle -and !$ProgressionCycle) {$base.Money=[long]$base.Money+1}
+        if ($RoomCycle) {Assert-Player $base $new}
+        if (!$RoomCycle -and !$TokenAttempt -and !$recruit -and !$BondCycle -and !$ReactionCycle -and !$QuestCycle -and !$RosterCycle -and !$ProgressionCycle) {$base.Money=[long]$base.Money+1}
         if ($RosterCycle) {
             $base.party=@($base.party | Where-Object {$_ -cne $script:sentryId})
             Assert-Player $base $new
@@ -364,7 +405,43 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
         }
     }
 }
-if ($BuildOnly) {$ReadOnly=$true}
+if ($BuildOnly -or $FinaleCycle -or $RoomProbe -or $DecorPhase) {$ReadOnly=$true}
+if ($QuestCycle) {
+    $checkpoint=$SaveId
+    if (!$ReadOnly) {$checkpoint=Invoke-SaveSession $SaveId $true}
+    Write-Host "Quest checkpoint $checkpoint"
+    foreach ($route in 'warn','hold','break') {Invoke-SaveSession $checkpoint $false}
+    Write-Host 'PASS quest cycle'
+    return
+}
+if ($ReactionCycle) {
+    $checkpoint=$SaveId
+    foreach ($phase in 'talk','rest','replay') {
+        if ($ReadOnly -and $phase -ne 'replay') {continue}
+        Write-Host "Reaction $phase input $checkpoint"
+        $checkpoint=Invoke-SaveSession $checkpoint ($phase -ne 'replay')
+    }
+    Write-Host 'PASS reaction cycle'
+    return
+}
+if ($BondCycle) {
+    $threshold=$SaveId
+    if (!$ReadOnly) {
+        $bondPhase='prepare'
+        $threshold=Invoke-SaveSession $SaveId $true
+        Write-Host "Trust checkpoint $threshold"
+    }
+    foreach ($bondPhase in 'friends','conflict') {
+        $broken=Invoke-SaveSession $threshold ($bondPhase -eq 'conflict' -and !$ReadOnly)
+    }
+    if (!$ReadOnly) {
+        Write-Host "Break checkpoint $broken"
+        $bondPhase='reconcile'
+        Invoke-SaveSession $broken $false
+    }
+    Write-Host 'PASS bond cycle'
+    return
+}
 $previousHandle=$null
 $result=Invoke-SaveSession $SaveId (!$ReadOnly)
 if ($AreaUnits) {

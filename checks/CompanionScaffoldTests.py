@@ -46,6 +46,16 @@ def main() -> int:
         assert sorted(r2["preserved"]) == ["authored/CustomHooks.cs", "dialogs/recruitment.dialog.json"]
         hashes2 = sha256_tree(out)
         assert hashes1 == hashes2, f"Regeneration changed files: {hashes1} vs {hashes2}"
+        source = out / "generated/CompanionSpec.g.cs"
+        assert r2["mode"] == "test" and "-pfprofile=" in source.read_text(encoding="utf-8")
+        ordinary = sc.generate(spec_path, out, REPO, index_path, standalone=True)
+        assert ordinary["mode"] == "standalone" and ordinary["guids"] == r1["guids"]
+        code = source.read_text(encoding="utf-8")
+        assert not any(token in code for token in ("-pfkit", "-pfprofile", "Bridge", "RosterStep", "GetCommandLineArgs"))
+        assert "RegisterLocalizations" in code and "if (mod != null)" in code
+        assert code.index("Conflict ") < code.index("OnBeforeRegister();", code.index("static void Register()"))
+        sc.generate(spec_path, out, REPO, index_path)
+        assert sha256_tree(out) == hashes1
         print("PASS 1/4: deterministic generation and byte-identical regeneration")
 
         # 3. Preserve manual dialog line and authored hook across regeneration

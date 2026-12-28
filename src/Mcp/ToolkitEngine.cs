@@ -32,11 +32,15 @@ public sealed class ToolkitEngine
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     };
 
-    private static readonly HashSet<string> KnownScenarios = new(StringComparer.Ordinal) { "token", "modcheck", "modcheck-story", "modcheck-companion", "recipe" };
+    private static readonly HashSet<string> KnownScenarios = new(StringComparer.Ordinal) { "token", "modcheck", "modcheck-story", "modcheck-companion", "recipe", "kingmaker" };
 
     private readonly string _repoRoot;
     private readonly string _artifactsDir;
-    private readonly string _savesDir;
+    private string SavesDir(bool km) => km ? PathGuard.ResolveInside(_artifactsDir, "kingmaker", "saves")
+        : PathGuard.ResolveInside(_artifactsDir, "saves");
+    private string KmBridge => PathGuard.ResolveInside(_artifactsDir, "kingmaker", "bridge", "run.json");
+    private static bool GameRunning() => Process.GetProcessesByName("Wrath").Length > 0 ||
+        Process.GetProcessesByName("Kingmaker").Length > 0;
     private readonly string _scenariosDir;
     private readonly string _bridgeRunJson;
     private readonly string _pwshPath;
@@ -49,7 +53,6 @@ public sealed class ToolkitEngine
         _repoRoot = PathGuard.AssertLocalPath(repoRoot);
         _artifactsDir = PathGuard.ResolveInside(_repoRoot, "artifacts");
         Directory.CreateDirectory(_artifactsDir);
-        _savesDir = Path.Combine(_artifactsDir, "saves");
         _scenariosDir = Path.Combine(_artifactsDir, "scenario");
         _bridgeRunJson = Path.Combine(_artifactsDir, "bridge", "run.json");
         _pwshPath = ResolvePwsh(pwshPath);
@@ -460,7 +463,7 @@ public sealed class ToolkitEngine
 
         var snapshot = _store.ReadSnapshot();
         var active = snapshot.runs.LastOrDefault(r => r.status == "running");
-        bool gameRunning = Process.GetProcessesByName("Wrath").Length > 0;
+        bool gameRunning = GameRunning();
         object? bridgeInfo = ReadBridgeSession();
 
         object? targetRun = null;
@@ -484,7 +487,12 @@ public sealed class ToolkitEngine
 
     private object HandleList(JsonElement args)
     {
-        RejectUnknownProperties(args, "limit", "offset");
+        RejectUnknownProperties(args, "limit", "offset", "game");
+        var game = GetOptionalString(args, "game") ?? "WotR";
+        if (game is not ("WotR" or "Kingmaker"))
+            throw new ToolkitErrorException("invalid_arguments", "Expected WotR or Kingmaker.");
+        bool km = game == "Kingmaker";
+        var savesDir = SavesDir(km);
         int limit = GetOptionalInt(args, "limit", 20, 1, 100);
         int offset = GetOptionalInt(args, "offset", 0, 0, int.MaxValue);
 
@@ -510,6 +518,12 @@ public sealed class ToolkitEngine
             },
             new
             {
+                id = "kingmaker",
+                script = "checks/KingmakerCycle.ps1",
+                description = "Read-only Kingmaker session. List saves with game=Kingmaker. Cancel to close."
+            },
+            new
+            {
                 id = "token",
                 script = "checks/RunToken.ps1",
                 description = "Build, deploy, inspect (ruRU/enGB), cold-reload, screenshot, and package PathfinderToken."
@@ -517,10 +531,9 @@ public sealed class ToolkitEngine
         };
 
         var allSaves = new List<string>();
-        if (Directory.Exists(_savesDir))
+        if (Directory.Exists(savesDir))
         {
-            PathGuard.ResolveInside(_artifactsDir, "saves");
-            var files = Directory.GetFiles(_savesDir, "*.zks", SearchOption.TopDirectoryOnly)
+            var files = Directory.GetFiles(savesDir, "*.zks", SearchOption.TopDirectoryOnly)
                 .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase);
 
             foreach (string file in files)
@@ -539,13 +552,13 @@ public sealed class ToolkitEngine
         var page = allSaves.Skip(offset).Take(limit).Select(file =>
         {
             string id = Path.GetFileNameWithoutExtension(file);
-            return ReadSaveHeaderSummary(file, id) ?? new { id, file = Path.GetFileName(file), status = "invalid" };
+            return ReadSaveHeaderSummary(file, id, kingmaker: km) ?? new { id, file = Path.GetFileName(file), status = "invalid" };
         }).ToList();
         bool hasMore = offset + page.Count < total;
 
         return new
         {
-            scenarios,
+            game, scenarios,
             recipes = new RecipeCatalog(_repoRoot).List().Values.Select(RecipeCatalog.Describe),
             saves = page,
             total,
@@ -561,12 +574,17 @@ public sealed class ToolkitEngine
 
         string scenario = GetRequiredString(args, "scenario");
         if (!KnownScenarios.Contains(scenario))
-            throw new ToolkitErrorException("unknown_scenario", $"Unknown scenario: {scenario}. Allowed: token, modcheck, modcheck-story, modcheck-companion, recipe.");
+            throw new ToolkitErrorException("unknown_scenario", $"Unknown scenario: {scenario}. Allowed: token, modcheck, modcheck-story, modcheck-companion, recipe, kingmaker.");
 
         string saveId = PathGuard.ValidateSaveId(GetRequiredString(args, "saveId"));
         JsonElement request = default;
         string? recipeHash = null;
-        if (scenario == "recipe")
+        bool km = scenario == "kingmaker";
+        if (km)
+        {
+            RejectUnknownProperties(args, "scenario", "saveId", "requestKey", "owner");
+        }
+        else if (scenario == "recipe")
         {
             RejectUnknownProperties(args, "scenario", "saveId", "maxAttempts", "requestKey", "owner",
                 "version", "revision", "recipeId", "values", "timeoutSeconds", "preview");
@@ -588,7 +606,7 @@ public sealed class ToolkitEngine
         else RejectUnknownProperties(args, "scenario", "saveId", "maxAttempts", "negative", "requestKey", "owner");
         int maxAttempts = GetOptionalInt(args, "maxAttempts", 1, 1, 2);
         bool negative = GetOptionalBool(args, "negative", false);
-        string? requestKey = GetOptionalString(args, "requestKey");
+        string? requestKey = km ? GetRequiredString(args, "requestKey") : GetOptionalString(args, "requestKey");
         if (requestKey is not null)
             requestKey = PathGuard.ValidateIdentifier(requestKey, "requestKey");
         string owner = GetOptionalString(args, "owner") ?? "default";
@@ -633,9 +651,9 @@ public sealed class ToolkitEngine
             }
 
             var plan = scenario == "recipe" ? new RecipeCatalog(_repoRoot).Preview(request) : null;
-            string savePath = PathGuard.ResolveInside(_artifactsDir, "saves", saveId + ".zks");
+            string savePath = PathGuard.ResolveInside(SavesDir(km), saveId + ".zks");
             if (!File.Exists(savePath))
-                throw new ToolkitErrorException("not_found", $"Save copy not found in artifacts/saves: {saveId}");
+                throw new ToolkitErrorException("not_found", $"Save copy not found in selected library: {saveId}");
 
             var active = doc.runs.LastOrDefault(r => r.status == "running");
             if (active is not null)
@@ -646,24 +664,24 @@ public sealed class ToolkitEngine
                     new { activeRunId = active.runId, status = active.status });
             }
 
-            if (File.Exists(_bridgeRunJson))
+            if (File.Exists(_bridgeRunJson) || File.Exists(KmBridge))
             {
                 throw new ToolkitErrorException(
                     "busy",
-                    "Bridge session is already active (artifacts/bridge/run.json exists).");
+                    "Bridge session is already active or awaiting restore.");
             }
 
-            if (Process.GetProcessesByName("Wrath").Length > 0)
+            if (GameRunning())
             {
                 throw new ToolkitErrorException(
                     "busy",
-                    "Wrath.exe is already running. Close the game before starting an automated run.");
+                    "A Pathfinder game is already running. Close the game before starting an automated run.");
             }
 
-            if (plan is null && ReadSaveHeaderSummary(savePath, saveId) is null)
+            if (plan is null && ReadSaveHeaderSummary(savePath, saveId, kingmaker: km) is null)
                 throw new ToolkitErrorException("invalid_save", "Invalid manual save or SHA256 mismatch. Import a fresh test copy.");
 
-            string scriptPath = PathGuard.ResolveInside(_repoRoot, "checks", plan is null ? "RunToken.ps1" : "RunRecipe.ps1");
+            string scriptPath = PathGuard.ResolveInside(_repoRoot, "checks", km ? "KingmakerCycle.ps1" : plan is null ? "RunToken.ps1" : "RunRecipe.ps1");
             if (!File.Exists(scriptPath))
                 throw new ToolkitErrorException("not_found", "Scenario runner script is missing.");
 
@@ -821,7 +839,7 @@ public sealed class ToolkitEngine
                 runId = rec.runId,
                 status = rec.status,
                 source = rec.saveId,
-                expected = rec.recipeHash is null ? (int?)(rec.negative ? 2 : 1) : null,
+                expected = rec.recipeHash is null && rec.scenario != "kingmaker" ? (int?)(rec.negative ? 2 : 1) : null,
                 limit = rec.maxAttempts,
                 attemptCount = 0,
                 error = rec.error,
@@ -837,7 +855,7 @@ public sealed class ToolkitEngine
             status = rec.status;
 
         string? source = GetJsonString(root, "source") ?? rec?.saveId;
-        int? expected = root.TryGetProperty("fingerprint", out _) ? null : GetJsonInt(root, "expected") ?? (rec?.negative == true ? 2 : 1);
+        int? expected = rec?.scenario == "kingmaker" || root.TryGetProperty("fingerprint", out _) ? null : GetJsonInt(root, "expected") ?? (rec?.negative == true ? 2 : 1);
         int limit = GetJsonInt(root, "limit") ?? rec?.maxAttempts ?? 1;
 
         int attemptCount = 0;
@@ -975,8 +993,9 @@ public sealed class ToolkitEngine
           .Append(")) { if ($timer.Elapsed.TotalSeconds -gt 10) { exit 1 }; Start-Sleep -Milliseconds 100 }; ");
         sb.Append("& ").Append(PsQuote(scriptPath))
           .Append(" -SaveId ").Append(PsQuote(saveId))
-          .Append(" -MaxAttempts ").Append(maxAttempts)
           .Append(" -ScenarioId ").Append(PsQuote(runId));
+        if (scenario == "kingmaker") sb.Append(" -ReadOnly");
+        else sb.Append(" -MaxAttempts ").Append(maxAttempts);
         sb.Append(scenario switch
         {
             "modcheck" => " -ModCheck",
@@ -1000,9 +1019,23 @@ public sealed class ToolkitEngine
         return DetachedProcess.Start(_pwshPath, arguments, _repoRoot);
     }
 
+    private (int count, string? phase, JsonElement? session) ReadProgress(RunRecord rec)
+    {
+        if (rec.scenario != "kingmaker")
+        {
+            var (count, phase) = InspectProgressOnDisk(rec.runId);
+            return (count, phase, null);
+        }
+        string path = PathGuard.ResolveInside(_scenariosDir, rec.runId, "index.json");
+        if (!File.Exists(path)) return (0, null, null);
+        using var doc = RunStore.ReadIndex(path);
+        var session = doc.RootElement.GetProperty("session");
+        return (1, GetJsonString(session, "phase"), session.Clone());
+    }
+
     private object BuildRunView(RunRecord rec)
     {
-        var (attemptCount, currentPhase) = InspectProgressOnDisk(rec.runId);
+        var (attemptCount, currentPhase, session) = ReadProgress(rec);
         return new
         {
             runId = rec.runId,
@@ -1018,6 +1051,7 @@ public sealed class ToolkitEngine
             cancelRequested = rec.cancelRequestedUtc is not null,
             attemptCount,
             currentPhase,
+            session,
             error = rec.error,
             directory = rec.directory
         };
@@ -1025,7 +1059,7 @@ public sealed class ToolkitEngine
 
     private object BuildWaitView(RunRecord rec, bool timedOut)
     {
-        var (attemptCount, currentPhase) = InspectProgressOnDisk(rec.runId);
+        var (attemptCount, currentPhase, session) = ReadProgress(rec);
         return new
         {
             runId = rec.runId,
@@ -1037,6 +1071,7 @@ public sealed class ToolkitEngine
             cancelRequested = rec.cancelRequestedUtc is not null,
             attemptCount,
             currentPhase,
+            session,
             error = rec.error,
             directory = rec.directory
         };
@@ -1090,13 +1125,15 @@ public sealed class ToolkitEngine
 
     private object? ReadBridgeSession()
     {
-        if (!File.Exists(PathGuard.AssertLocalPath(_bridgeRunJson))) return null;
+        var path = File.Exists(KmBridge) ? KmBridge : PathGuard.AssertLocalPath(_bridgeRunJson);
+        if (!File.Exists(path)) return null;
         try
         {
-            using var doc = JsonDocument.Parse(File.ReadAllText(_bridgeRunJson));
+            using var doc = JsonDocument.Parse(File.ReadAllText(path));
             var r = doc.RootElement;
             return new
             {
+                adapter = GetJsonString(r, "adapter"),
                 key = GetJsonString(r, "key"),
                 process = GetJsonInt(r, "process"),
                 saveId = GetJsonString(r, "saveId"),
@@ -1109,7 +1146,7 @@ public sealed class ToolkitEngine
         }
     }
 
-    internal static object? ReadSaveHeaderSummary(string path, string id, bool mainCampaignOnly = false)
+    internal static object? ReadSaveHeaderSummary(string path, string id, bool mainCampaignOnly = false, bool kingmaker = false)
     {
         try
         {
@@ -1125,7 +1162,8 @@ public sealed class ToolkitEngine
             using var doc = JsonDocument.Parse(reader.ReadToEnd());
             var h = doc.RootElement;
             if (h.ValueKind != JsonValueKind.Object || GetJsonString(h, "Type") != "Manual" ||
-                GetJsonInt(h, "CompatibilityVersion") != 2 || string.IsNullOrEmpty(GetJsonString(h, "GameId")) ||
+                GetJsonInt(h, "CompatibilityVersion") != (kingmaker ? 1 : 2) ||
+                (kingmaker && GetJsonString(h, "CampaignDLC") != "None") || string.IsNullOrEmpty(GetJsonString(h, "GameId")) ||
                 string.IsNullOrEmpty(GetJsonString(h, "Area"))) return null;
             if (mainCampaignOnly)
             {

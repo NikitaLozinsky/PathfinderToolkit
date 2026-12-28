@@ -146,6 +146,246 @@
         "PathfinderTestCompanion_CampCue"
       ],
       "retired": false
+    },
+    {
+      "key": "SealQuest",
+      "guid": "dbcf9d9db3d845aa86551f9852350b14",
+      "names": [
+        "PathfinderTestCompanion_SealQuest"
+      ],
+      "retired": false
+    },
+    {
+      "key": "FindSeal",
+      "guid": "88209e50548143e6b9c406a311d1775e",
+      "names": [
+        "PathfinderTestCompanion_FindSeal"
+      ],
+      "retired": false
+    },
+    {
+      "key": "ReportSeal",
+      "guid": "eae754300e464fff9ab217b1c0089424",
+      "names": [
+        "PathfinderTestCompanion_ReportSeal"
+      ],
+      "retired": false
+    },
+    {
+      "key": "WarnGate",
+      "guid": "bde769fd51ac4ecb94662a2f3317dc9d",
+      "names": [
+        "PathfinderTestCompanion_WarnGate"
+      ],
+      "retired": false
+    },
+    {
+      "key": "HoldPost",
+      "guid": "5d990311cd774a9fb3c454d957dc13f4",
+      "names": [
+        "PathfinderTestCompanion_HoldPost"
+      ],
+      "retired": false
+    },
+    {
+      "key": "BreakSeal",
+      "guid": "b63e483a9561434fad9beb691f6b5e28",
+      "names": [
+        "PathfinderTestCompanion_BreakSeal"
+      ],
+      "retired": false
+    },
+    {
+      "key": "AcceptSeal",
+      "guid": "08b293ced8fd408f9529be59ea11516a",
+      "names": [
+        "PathfinderTestCompanion_AcceptSeal"
+      ],
+      "retired": false
+    },
+    {
+      "key": "StudySeal",
+      "guid": "b69dbadb5f4844daad932f11eb185ba4",
+      "names": [
+        "PathfinderTestCompanion_StudySeal"
+      ],
+      "retired": false
+    },
+    {
+      "key": "WarnAnswer",
+      "guid": "2a2be5f4125147f6b987b417083ade08",
+      "names": [
+        "PathfinderTestCompanion_WarnAnswer"
+      ],
+      "retired": false
+    },
+    {
+      "key": "HoldAnswer",
+      "guid": "bb5bff12befe4cf4be59f904069d9ae2",
+      "names": [
+        "PathfinderTestCompanion_HoldAnswer"
+      ],
+      "retired": false
+    },
+    {
+      "key": "BreakAnswer",
+      "guid": "aa84182469164c10839ad7cd0e124278",
+      "names": [
+        "PathfinderTestCompanion_BreakAnswer"
+      ],
+      "retired": false
+    },
+    {
+      "key": "SealLater",
+      "guid": "90291314285f40e8a4dc30fc9b109f74",
+      "names": [
+        "PathfinderTestCompanion_SealLater"
+      ],
+      "retired": false
+    },
+    {
+      "key": "BookReaction",
+      "guid": "eb016a8fed554fc7b433972cd4aed7cb",
+      "names": [
+        "PathfinderTestCompanion_BookReaction"
+      ],
+      "retired": false
+    },
+    {
+      "key": "BookRest",
+      "guid": "13c97cbfe4364e3ba4588dc46d48d66a",
+      "names": [
+        "PathfinderTestCompanion_BookRest"
+      ],
+      "retired": false
+    },
+    {
+      "key": "BookDialog",
+      "guid": "d1b1904ad62247e48e5127a5addbd7a7",
+      "names": [
+        "PathfinderTestCompanion_BookDialog"
+      ],
+      "retired": false
+    },
+    {
+      "key": "BondFlirt",
+      "guid": "f9077e1a771b4332a26f91b36c413054",
+      "names": [
+        "PathfinderTestCompanion_BondFlirt"
+      ],
+      "retired": false
+    },
+    {
+      "key": "BondFriends",
+      "guid": "e4ec2ce8b7ac4f4086356ee53c0d22a5",
+      "names": [
+        "PathfinderTestCompanion_BondFriends"
+      ],
+      "retired": false
+    },
+    {
+      "key": "BondCourt",
+      "guid": "f8063f9c4d3e4d0d9bdc9de20d2cde42",
+      "names": [
+        "PathfinderTestCompanion_BondCourt"
+      ],
+      "retired": false
+    },
+    {
+      "key": "BondPromise",
+      "guid": "71ddb95840a54b0bbce01077badc6920",
+      "names": [
+        "PathfinderTestCompanion_BondPromise"
+      ],
+      "retired": false
+    },
+    {
+      "key": "BondChoose",
+      "guid": "d918abc84b0a403185597e5a6f447fad",
+      "names": [
+        "PathfinderTestCompanion_BondChoose"
+      ],
+      "retired": false
+    },
+    {
+      "key": "BondBreak",
+      "guid": "d11e9031f9e2410c8dc1f579da1a1d53",
+      "names": [
+        "PathfinderTestCompanion_BondBreak"
+      ],
+      "retired": false
+    },
+    {
+      "key": "BondReconcile",
+      "guid": "51ff9f5c37a3496b9c72f2923284ca41",
+      "names": [
+        "PathfinderTestCompanion_BondReconcile"
+      ],
+      "retired": false
+    },
+    {
+      "key": "BondGoodbye",
+      "guid": "cb1ae8900c9443fbbda6f13a41af66b9",
+      "names": [
+        "PathfinderTestCompanion_BondGoodbye"
+      ],
+      "retired": false
+    },
+    {
+      "key": "FinalPage",
+      "guid": "ad6366ed0385474e9802511ae35b86d9",
+      "names": [
+        "PathfinderTestCompanion_FinalPage"
+      ],
+      "retired": false
+    },
+    {
+      "key": "FinalFriend",
+      "guid": "576a39685f55468b9229e9714df2a028",
+      "names": [
+        "PathfinderTestCompanion_FinalFriend"
+      ],
+      "retired": false
+    },
+    {
+      "key": "FinalLove",
+      "guid": "849acee341ae41baa395de63c2c0bc45",
+      "names": [
+        "PathfinderTestCompanion_FinalLove"
+      ],
+      "retired": false
+    },
+    {
+      "key": "FinalLeft",
+      "guid": "e02f17d63bc74e67bad270a99f25ba0f",
+      "names": [
+        "PathfinderTestCompanion_FinalLeft"
+      ],
+      "retired": false
+    },
+    {
+      "key": "FinalPreview",
+      "guid": "12660acef4b742f4960e5cef6e56f666",
+      "names": [
+        "PathfinderTestCompanion_FinalPreview"
+      ],
+      "retired": false
+    },
+    {
+      "key": "RoomArea",
+      "guid": "69c26dc75607487a9794b1a028331a74",
+      "names": [
+        "PathfinderTestCompanion_RoomArea"
+      ],
+      "retired": false
+    },
+    {
+      "key": "RoomEntry",
+      "guid": "1eb08100f6824462b92126ad85c5da27",
+      "names": [
+        "PathfinderTestCompanion_RoomEntry"
+      ],
+      "retired": false
     }
   ]
 }

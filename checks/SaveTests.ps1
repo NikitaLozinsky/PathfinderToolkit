@@ -3,13 +3,17 @@ $ErrorActionPreference='Stop'
 $test=Join-Path (Split-Path $PSScriptRoot) "artifacts/save-tests/$([guid]::NewGuid().ToString('N'))"
 $library=Join-Path $test 'library'
 New-Item -ItemType Directory $test | Out-Null
-function New-ExampleSlot($File,$Amount) {
+function New-ExampleSlot($File,$Amount,$KmType) {
     $zip=[IO.Compression.ZipFile]::Open($File,'Create')
     try {
         $entries=@{
             'header.json'='{"Type":"Manual","Name":"Twin","GameId":"game","Area":"here","CompatibilityVersion":2,"m_DlcRewards":["extra"]}'
             'player.json'='{"PartyCharacters":["a"],"Money":'+$Amount+'}'
             'party.json'=$(if ($Amount -eq -1) {'{"m_Blueprint": "94c78aad3d124516bd300efd60b86fb2"}'} else {'{}'})
+        }
+        if ($KmType) {
+            $entries['header.json']='{"Type":"'+$KmType+'","GameId":"game","Area":"fd1b6fa9f788ca24e86bd922a10da080","CompatibilityVersion":1,"CampaignDLC":"None"}'
+            $entries['player.json']='{"StartPreset":"d673702583d8ca14db0cd2f30363b7d3","Money":0,"m_MainCharacter":{"m_UniqueId":"hero"},"PartyCharacters":[{"m_UniqueId":"hero"}]}'
         }
         foreach ($key in $entries.Keys) {
             $w=[IO.StreamWriter]::new($zip.CreateEntry($key).Open())
@@ -29,6 +33,7 @@ New-ExampleSlot $a 10
 . "$PSScriptRoot/KingmakerSaves.ps1"
 $kmLibrary="$test/km-library"
 Assert-Rejected {Import-KmSlot $a} 'wrong_game_or_campaign'
+Assert-Rejected {Import-KmSlot $a -ReadOnly} 'wrong_game_or_campaign'
 if (Test-Path $kmLibrary) {throw 'Foreign save reached Kingmaker library'}
 'PASS WotR archive rejected before Kingmaker import'
 New-ExampleSlot "$test/b.zks" 11
@@ -114,3 +119,12 @@ Move-KmSidecar $journal
 Move-KmSidecar $journal
 if ((Test-Path $xml) -or !(Test-Path "$journal/Manual_2_PFKITRESULT.xml")) {throw 'Sidecar not archived'}
 'PASS Kingmaker sidecar conflict and idempotent cleanup'
+
+New-ExampleSlot "$test/late.zks" 0 Manual
+New-ExampleSlot "$test/auto.zks" 0 Auto
+Assert-Rejected {Import-KmSlot "$test/auto.zks" -ReadOnly} 'wrong_game_or_campaign'
+Assert-Rejected {Import-KmSlot "$test/late.zks"} 'wrong_game_or_campaign'
+$late=Import-KmSlot "$test/late.zks" -ReadOnly
+$copy=Read-KmSlot "$kmLibrary/$($late.id).zks" -ReadOnly
+if ($copy.id -ne $late.id -or $copy.hero -ne 'hero' -or $copy.party[0] -ne 'hero') {throw 'Late copy mismatch'}
+'PASS Kingmaker late manual copy restricted to read-only mode'

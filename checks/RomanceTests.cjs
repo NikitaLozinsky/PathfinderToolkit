@@ -86,6 +86,7 @@ async function browserTest(){
       commitSave({...state,...closed,answers:{[bad]:true}},state);
       const block=detail.querySelector('.reading .decision[data-bad="'+bad+'"]');
       results.push(!!block&&block.open&&block.textContent.includes(say(bad))&&block.textContent.includes(say(good)));
+      results.push(!block?.textContent.includes('Игра показывала общий список'));
       if(meta.final?.length){
        commitSave({...state,answers:{[bad]:true},etudes:{[meta.final[0]]:'Completed',[meta.active]:'Completed'}},null);
        results.push(!detail.querySelector('.reading .decision[open]')&&detail.querySelector('.reading h3').textContent==='Есть отметка финала');
@@ -103,9 +104,14 @@ async function browserTest(){
   }
   if(process.argv[2]){
    await visit('KM','Kanerah');
-   await page.locator('#savePanel input').setInputFiles(process.argv.slice(2));
+   const walk=process.argv[2]==='--walk';
+   await page.locator('#savePanel input').setInputFiles(process.argv.slice(walk?3:2));
    await page.locator('.reading').waitFor();
-   assert.match(await page.locator('#savePanel output').textContent(),/KM · глава 71/);
+   if(walk){
+    const reading=await page.locator('.reading').textContent();
+    assert.match(reading,/21 \/ 1 \/ 60 → -1 \/ -1 \/ -1/);
+    assert.match(reading,/Игра показывала общий список ответов/);
+   }else assert.match(await page.locator('#savePanel output').textContent(),/KM · глава 71/);
    if(await page.locator('.reading .decision[open]').count()){
     await page.locator('.reading .decision[open] .jump').first().click();
     await page.locator('.returnStep').click();

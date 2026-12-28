@@ -48,8 +48,8 @@ dotnet src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll test
 | `pfkit_blueprints` | [Снимки блюпринтов](BLUEPRINTS.md) | `readOnly`, `idempotent` | game, action, query или guid | limit, cursor, revision, для refs также direction, depth, candidates |
 | `pfkit_search` | [Локальный поиск](DISCOVERY.md) без игрового сеанса | `readOnly`, `idempotent` | `game` (KM или WOTR), `query` (1–256) | `source` (по умолчанию all), `limit` (1–20 на источник) |
 | `pfkit_status` | Состояние игры, моста и текущего/указанного прогона | `readOnly`, `idempotent` | — | `runId` (`^[a-f0-9]{32}$`) |
-| `pfkit_list` | Сценарии, рецепты с параметрами и проверенные копии из `artifacts/saves` | `readOnly`, `idempotent` | — | `limit` (`1..100`, по умолч. `20`), `offset` (`>=0`, по умолч. `0`) |
-| `pfkit_run` | Запуск известного сценария через внешний исполнитель | `openWorld: false` | `scenario` (token, recipe или один из профилей [modcheck](MODCHECK.md)), `saveId` (`^[A-F0-9]{64}$`), для recipe также `recipeId`, `version` (`1` или `2`), `revision`, `values`, `timeoutSeconds` (`1..600` для v1, `1..1200` для v2) | `preview` (только recipe), `maxAttempts` (`1..2`, по умолч. `1`), `negative` (token и modcheck), `requestKey` (`^[a-zA-Z0-9._-]{1,64}$`), `owner` (`^[a-zA-Z0-9._-]{1,64}$`) |
+| `pfkit_list` | Сценарии, рецепты и копии выбранной игры | `readOnly`, `idempotent` | — | `game` (WotR по умолчанию или Kingmaker), `limit` (`1..100`, по умолч. `20`), `offset` (`>=0`, по умолч. `0`) |
+| `pfkit_run` | Запуск известного сценария через внешний исполнитель | `openWorld: false` | `scenario` (kingmaker, token, recipe или один из профилей [modcheck](MODCHECK.md)), `saveId` (`^[A-F0-9]{64}$`), для kingmaker также `requestKey`, для recipe также `recipeId`, `version` (`1` или `2`), `revision`, `values`, `timeoutSeconds` (`1..600` для v1, `1..1200` для v2) | `preview` (только recipe), `maxAttempts` (`1..2`, по умолч. `1`), `negative` (token и modcheck), `requestKey` (`^[a-zA-Z0-9._-]{1,64}$`), `owner` (`^[a-zA-Z0-9._-]{1,64}$`) |
 | `pfkit_wait` | Ограниченное ожидание прогресса или завершения прогона | `readOnly`, `idempotent` | `runId` (`^[a-f0-9]{32}$`) | `timeoutSeconds` (`1..30`, по умолч. `5`) |
 | `pfkit_cancel` | Безопасная отмена прогона через маркер `CANCEL` | `idempotent` | `runId` (`^[a-f0-9]{32}$`) | `owner` (`^[a-zA-Z0-9._-]{1,64}$`) |
 | `pfkit_report` | Компактный отчёт по завершённому или прерванному прогону | `readOnly`, `idempotent` | `runId` (`^[a-f0-9]{32}$`) | `attempt` (`1..2`, по умолч. последняя) |
@@ -73,7 +73,7 @@ dotnet src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll test
 
 ## Правила владения, идемпотентности и длительных операций
 
-1. **Отделение времени жизни:** `pfkit_run` запускает [RunToken.ps1](../checks/RunToken.ps1) в отдельном фоновом процессе PowerShell 7 с явным `-ScenarioId <runId>` и сразу возвращает `runId`, `status: "running"`, `pid`, `owner`, `requestKey` и относительный путь `artifacts/scenario/<runId>`.
+1. **Отделение времени жизни:** `pfkit_run` запускает исполнитель выбранного сценария в отдельном фоновом процессе PowerShell 7 с явным `-ScenarioId <runId>` и сразу возвращает `runId`, `status: "running"`, `pid`, `owner`, `requestKey` и относительный путь `artifacts/scenario/<runId>`.
 2. **Единственное владение:** реестр `artifacts/mcp/runs.json` обновляется атомарно под межпроцессным мьютексом `Local\pfkit-mcp-<hash>`. Одновременно может выполняться только один прогон; конкурентные вызовы получают `busy` без запуска второго процесса.
 3. **Идемпотентность `requestKey`:** повторный вызов `pfkit_run` с тем же `requestKey` и идентичными параметрами возвращает прежний `runId` с флагом `reused: true`. Изменение любого параметра при том же `requestKey` возвращает `conflict`.
 4. **Тайм-аут ≠ отмена:** `pfkit_wait` ограничен `1..30` секундами. При истечении времени возвращается `ok: true`, `timedOut: true` и текущее состояние прогона; сам процесс продолжает работу. Если процесс исполнителя завершился аварийно без финализации `index.json`, сервер фиксирует `status: "infrastructure_failed"` (`runner_exited_unexpectedly`), не оставляя прогон в вечном `running`.
@@ -247,3 +247,36 @@ New-Item -ItemType File "$dir/STOP"
 ### Связи исходников WotR
 
 Для pfkit_blueprints передайте `{"game":"WOTR","action":"project","project":"TestCompanion","guid":"9d0e8767d8ae4536b0667a9cb71644bc"}`. project — имя папки внутри src, limit от 1 до 20. [Источники и интерпретация результата](BLUEPRINT_IDS.md). Эта операция читает локальный проект без запуска кода мода, cursor и revision на входе не принимает.
+
+## Сеанс Kingmaker без записи
+
+Соберите Client, Kingmaker и Mcp в Release. После обновления перезапустите клиентское подключение MCP. Импортируйте ручную копию основной кампании по [инструкции Kingmaker](KINGMAKER.md). Вызовите `pfkit_list` с `{"game":"Kingmaker"}` и выберите SHA256 из отдельной библиотеки. Без game возвращаются копии WotR.
+
+Передайте в `pfkit_run` следующие параметры, заменив saveId и requestKey.
+
+~~~json
+{"scenario":"kingmaker","saveId":"<SHA256>","requestKey":"km-walk-01","owner":"story"}
+~~~
+
+1. Для переподключения повторите исходный запрос с теми же аргументами. Изменение параметров с тем же ключом вернёт conflict. Дополнительные параметры Token и рецептов недоступны.
+2. Передайте runId в `pfkit_status`. Смотрите run.session. В `pfkit_wait` поле session доступно напрямую. PID исполнителя находится в run.pid, PID игры в session.process. session.key относится к Bridge. Операции управления WotR с ним недоступны.
+3. Дождитесь phase равного area_ready и verified равного true. Проверены GameId, область, герой, состав отряда и деньги. Поле writeDenied содержит read_only после отказа на изменение квеста и запись. Состояние игры опрашивается автоматически. timedOut в pfkit_wait означает истечение интервала опроса.
+4. Вызовите `pfkit_cancel` с runId и исходным owner. Дождитесь cancelled и cleanup равного true. Если не отменять, через пять минут наблюдения исполнитель сам завершит сеанс. При infrastructure_failed проверьте error и наличие незавершённого профиля по инструкции Kingmaker. Закрытие клиента не завершает игру.
+5. В `pfkit_report` результат сверки остаётся в checks. Для повторного запуска нужен новый ключ.
+
+Проверка с разрывом соединения и отменой доступна через `./checks/KingmakerMcpLive.ps1 -SaveId $slot.id`. Команда запускает игру через Steam. После завершения проверьте отсутствие активного Bridge.
+
+## Ответы в открытом диалоге Kingmaker
+
+После area_ready возьмите session.key и session.area из pfkit_status. Для каждого нового запроса используйте собственный actionId. Все идентификаторы в запросе — 32 шестнадцатеричных символа нижнего регистра без дефисов.
+
+| Инструмент | Поля | Результат |
+|---|---|---|
+| km_dialog_state | session, area, actionId | Состояние текущего разговора, dialog, cue, text, answers и размер истории |
+| km_dialog_select | Те же поля и dialog, cue, answer | Выбранный GUID в selected и состояние после перехода либо причина отказа |
+
+В answer передайте guid из answers текущей реплики с available=true. Поле kind различает answer, continue и exit. Вариант с requiresParticipant=true требует ручного выбора участника. Автоматического подбора нет. Пустой текст допустим, для выбора используйте GUID.
+
+При running опросите тот же инструмент с прежними аргументами. После обрыва связи повторяйте выбор только с исходным actionId. При blocked проверьте reason и заново прочитайте состояние. Если результат unknown, не отправляйте выбор с новым идентификатором без сверки. После последней реплики выбор возвращает active=false, новый запрос состояния возвращает closed. Завершите сеанс через pfkit_cancel.
+
+Режим read_only запрещает запись сохранений. Ответы меняют состояние партии в памяти изолированного процесса. Переход к следующей реплике сам по себе не подтверждает её последствия после перезапуска.

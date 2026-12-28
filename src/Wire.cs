@@ -13,7 +13,7 @@ public sealed class Wire
     public string build { get; set; }
     public const string Wotr = "WotR", Km = "Kingmaker";
     public static readonly string[] WotrCommands = {"status","dismiss","load","save","inspect","grant","inventory","filter","capture","dialog_open","dialog_state","dialog_select","dialog_close","asset_probe","area_units","party_state","unit_state","mod_state","ui_probe","blueprint_state","control"};
-    public static readonly string[] KmCommands = {"status","dismiss","load","inspect","quest_complete","auto_check","save"};
+    public static readonly string[] KmCommands = {"status","dismiss","load","inspect","quest_complete","auto_check","save","dialog_open","dialog_state","dialog_select"};
     public string adapter { get; set; }
     public string[] capabilities { get; set; }
     public string objective { get; set; }

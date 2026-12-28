@@ -372,3 +372,69 @@ WrathMods.KitchenSink исключён из разработки и тестов
 ## 28.12.2026 · Этап 18 завершён · Генератор каркаса спутника (`18.3.1`, 7/7)
 
 Генератор [companion_scaffold.py](src/Metadata/companion_scaffold.py) (`schema: 1`, спецификация [companion-scout.spec.json](recipes/companion-scout.spec.json)) разделяет генерируемые файлы (`generated/CompanionSpec.g.cs`, `blueprint-ids.json`, `<Id>.csproj`, `Info.json`) и авторские (`authored/CustomHooks.cs`, `dialogs/recruitment.dialog.json`), сохраняя ручные реплики и хуки при перегенерации и останавливаясь при конфликте GUID с `WOTR.sqlite` или соседними реестрами. В [StoryProbe.cs](src/Bridge/StoryProbe.cs) `dialog_open` поддерживает поиск активных `MeetingNpc` области. Офлайн-тесты (`CompanionScaffoldTests.py --build`, 4/4) и живой прогон в WotR 2.7.0x (`DualCompanion.ps1`: одновременный найм «Дозорной» и сгенерированного «Разведчика», перевод только Дозорной в резерв, холодная перезагрузка без дубликатов и `extraNpc=0`) пройдены. Этап 18 полностью закрыт (`7/7`).
+
+## 12.2.7 · История списков
+
+В досье ShownAnswerLists подтверждает обработку списка. Проверять доступность вложенных ответов отдельно. При сравнении Kingmaker выводить симпатию и обе границы только для одного GameId с полными значениями. [Контроль Канеры](docs/ROMANCE_KM.md).
+
+## 07.2.3 · Поздние копии Kingmaker
+
+Для загрузки вне пролога явно передавать -ReadOnly при импорте и в KingmakerCycle. Bridge получает -pfkmreadonly при запуске, запрещает изменение цели и запись. Требования пролога остаются в обычном режиме. После тайм-аута dismiss проверять состояние UMM повторно. [Повторение](docs/KINGMAKER.md).
+
+## 26.1.1 · Сеансы Kingmaker в MCP
+
+Сценарий kingmaker использует общий реестр запусков, requestKey и отмену по owner. Отдельная библиотека выбирается через pfkit_list с game=Kingmaker. Не путать PID исполнителя с session.process игры. Состояние area_ready публикуется после сверки копии и запретов записи. После отмены дождаться cleanup. Для следующих действий расширять этот сеанс, не запускать вторую игру. [Контракт и повторение](docs/MCP.md).
+
+## 26.1.2 · Диалоги Kingmaker
+
+В MCP 36 инструментов. Для Kingmaker использовать km_dialog_state и km_dialog_select в подтверждённом сеансе. Брать GUID из DialogController.Answers, перепроверять CanSelect и ручной выбор участника. Системные ответы идут тем же путём. Факт выбора подтверждает ISelectAnswerHandler, переход проверяется после обработки очереди реплик. Для снимков использовать отдельный JsonSerializer из-за OptInContractResolver игры. [Контракт](docs/MCP.md), [контрольный разговор](docs/KINGMAKER.md).
+
+## 19.2.1 · Личный квест Дозорной
+
+[Оттиск на воске](docs/TEST_COMPANION.md) использует CampCue в резерве и штатный QuestBook. Состояние родителя и пяти целей проверяется перед показом и исполнением ответа. Награда через Player.GainMoney(25) только после подтверждения Completed. В сценарии -QuestCycle сверять фактическую прибавку с ожидаемой для текущей сборки модов. Не менять настройки ToyBox. Копию после принятия задания можно повторно использовать с -ReadOnly.
+
+## 19.2.2 · Реакции Дозорной
+
+[Книга Клэйма](docs/TEST_COMPANION.md) использует Answer_0015 → Cue_0016 в SavedCrusader_Tavern_Dialogue. Вставлять BookReaction только при неизменном единственном продолжении First. При конфликте уступать чужой вставке. Источником однократности служит штатная история ShownCues. BookRest требует успешного IRestFinishedHandler после BookReaction и свободного режима игры. Для повторения на копии Join использовать -ReactionCycle.
+
+## 19.2.3 · Состояние отношений Дозорной
+
+[Таблица отношений](src/TestCompanion/bond.json) общая для игры и досье. Стадия определяется точным набором выбранных ответов Дозорной. Доверие вычисляется из BookRest и завершения SealQuest, максимум два балла. Ветка обещания моделирует конфликт без изменения романов кампании. [Повторение](docs/TEST_COMPANION.md) через -BondCycle из копии после 19.2.2. После изменения правил пересобрать TestCompanion и каталог досье.
+
+## 19.3.1 · Эпилог
+
+FinalPage подключена к обычной CueSequence_Companions. Уход приоритетнее прежних отношений. [Поздняя проверка](docs/TEST_COMPANION.md) использует -FinaleCycle на копии шестой главы. EntityCreationController.AddEntity ставит создание в очередь, поэтому проверять состав следует отдельной командой после подготовки.
+
+## 27 · Pathfinder Companion Studio
+
+[План](stages/27-companion-studio.md) рассчитан на WotR. Разделять авторский проект, самостоятельный мод UMM и изолированные проверки Bridge. Первый рубеж — [найм в обычной игре](tasks/27.2.4.md).
+
+## Перенос проектов спутников · 27.1.1
+
+[Манифест v1](docs/TEST_COMPANION.md) ссылается на spec или на авторский реестр с диалогом. При открытии использовать companion_project.py, не запускать генератор, MSBuild или хуки. Смена каталога сохраняет GUID. Продолжение для самостоятельного UMM — [27.1.3](tasks/27.1.3.md), защиту TestCompanion сохранить.
+
+## Сцены WotR · 21.1.1
+
+[Проверка сцены](docs/ASSETS.md) использует Unity 2020.3.48f1 и тестовый UMM. PrepareBundles регистрирует .unity по имени без расширения. BundledSceneLoader запрашивает имя из OMM или lower-case + .scenes. Не копировать пакет в Bundles игры. Для теста возвращаем его из TryLoadBundle по точному имени, выгружает BundlesLoadService.
+
+Для 21.1.2 сверить BlueprintAreaPart, BlueprintAreaEnterPoint и AreaEnterPoint.FindAreaEnterPointOnScene. NavMeshManager.SetNavMeshInternal при отсутствии GraphCache пропускает десериализацию, поэтому наличие графа само по себе не подтверждает навигацию комнаты. AreaEnterPoint проверяет RecastGraph первым в graphs и forcedBounds. В локальной AstarPathfindingProject вызов AstarData.SerializeGraphs() без параметров исключает узлы. При подготовке кэша явно включить nodes и проверить путь между маркерами после повторной десериализации.
+
+## Караульная · 21.1.2
+
+См. [RoomCycle](docs/ASSETS.md). В WotR 2.7.0x SceneLoader.LoadAreaCoroutine требует ровно два графа для области с группой. У плоской комнаты собственные AstarPath и NavMeshManager, RecastGraph и GridGraph строятся заново по месту. GraphCache оставляем пустым. Не использовать этот прямоугольник для геометрии с препятствиями. Целевой Game.LoadArea с AutoSaveMode.None запускается один раз, повторять после сбоя только из проверенной копии. На возврате в первую пещеру может открыться WakeUp. Допустимо только чтение состояния без вмешательства в диалог. Для квестовой зоны следующая зависимость — [17.1.1](tasks/17.1.1.md).
+
+## Разведчик без Bridge · 27.1.3
+
+Только явный --standalone у companion_scaffold.py генерирует [обычный UMM-мод](docs/TEST_COMPANION.md). По умолчанию сохраняется защита тестового режима. Не ставить обе сборки одновременно, совпадают id и GUID. Сам TestCompanion по-прежнему требует тестовый профиль. Проверка обычного мода выполнена в пустом меню, тестового — через DualCompanion -ReloadOnly.
+
+## Декорация · 17.1.1
+
+[DecorCycle](docs/ASSETS.md) использует отдельный префаб и устойчивый ключ PfKit17.Caves1.Beacon в статической сцене пещер. Объект принадлежит сцене, пакет освобождается при её выгрузке. Контроль beacon_read находится в Bridge и работает после снятия TestCompanion. Материал берётся из загруженных Owlcat/Lit и может различаться. Далее [17.1.2](tasks/17.1.2.md) и [17.2.1](tasks/17.2.1.md).
+
+## 17.1.2 · Размещение в одном сеансе
+
+Использовать [DecorEditor](docs/ASSETS.md) и checks/BeaconEditor.ps1 на изолированной копии первой пещеры. Сначала read, затем set, проверка overlap, blocksApproach и reachable, экспорт удачной позы в новый JSON до stop. Предпросмотр временный. Ключ и область проверяются при импорте. Следующая задача — [17.2.1](tasks/17.2.1.md).
+
+## Сборка Metadata
+
+Для API, modcheck и patch_map использовать Release. Путь задаёт api.READER, автоматическую сборку выполняет api.build_reader(). Краткий старт в README.md, подробные команды в GUIDE.md. Проверка без игры — checks/MetadataOffline.py после сборки Metadata.

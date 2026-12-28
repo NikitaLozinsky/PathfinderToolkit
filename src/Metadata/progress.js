@@ -110,7 +110,13 @@ function branchDetails(parent,pair){
    else if(before==='good')el(block,'p','В сравниваемой копии выбран другой ответ. Это две версии решения.');
    else if(candidate)el(block,'p','В первой копии ни один из этих ответов не записан. Проверьте её как точку возврата до разговора.');
    else el(block,'p','Нужна копия до этой сцены. Точный момент отката по истории не установлен.');
-   if((R[bad].before||[]).some(i=>!R[good].before?.includes(i)))el(block,'p','Выбранный ответ встречается в нескольких списках. Проверьте, что в вашей сцене показаны оба варианта.');
+   const parents=R[bad].before||[];
+   if(parents.some(i=>!R[good].before?.includes(i))){
+    const shown=parents.some(i=>R[i]?.kind==='AnswersList'&&R[good].before?.includes(i)&&current.answerLists?.[i]);
+    el(block,'p',shown
+     ?'Игра показывала общий список ответов. Выбранная реплика встречается и в другом списке. История не подтверждает, где её выбрали и был ли виден второй вариант.'
+     :'Выбранный ответ встречается в нескольких списках. Проверьте, что в вашей сцене показаны оба варианта.');
+   }
    if(!candidate&&StorySave.availability(R[good],current,good)!==true)
     el(block,'p','Доступность другого ответа не подтверждена. Проверьте требования на копии перед разговором.');
    else if(status!=='Роман активен'){
@@ -142,7 +148,11 @@ function summaryProgress(){
  }
  if(meta?.counter){
   const bounds=[current.flags[meta.min],current.flags[meta.max]];
-  if(bounds.every(Number.isInteger)&&bounds[0]>=0)el(box,'p','Текущие границы симпатии · '+bounds.join('–'));
+  const values=s=>[meta.counter,meta.min,meta.max].map(id=>s.flags[id]);
+  if(previous&&current.gameId&&current.gameId===previous.gameId&&
+     values(previous).every(Number.isInteger)&&values(current).every(Number.isInteger)){
+   el(box,'p','Симпатия / минимум / максимум · '+values(previous).join(' / ')+' → '+values(current).join(' / '));
+  }else if(bounds.every(Number.isInteger)&&bounds[0]>=0)el(box,'p','Текущие границы симпатии · '+bounds.join('–'));
  }
  if(data.token==='Arueshalae'&&status==='Роман активен'){
   const signs={Wintersun:'Зимнее солнце',Arilab:'Лаборатория Арилу',Beggar:'Нищий',Brothel:'Бордель'};

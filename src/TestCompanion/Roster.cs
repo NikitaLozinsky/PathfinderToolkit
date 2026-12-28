@@ -29,7 +29,7 @@ public static partial class Entry
             name = Name_CampCue, AssetGuid = BlueprintGuid.Parse(Id_CampCue),
             Text = new LocalizedString { Key = Prefix + "CampCue" }, Speaker = new DialogSpeaker(),
             Conditions = new ConditionsChecker(), OnShow = new ActionList(), OnStop = new ActionList(),
-            Answers = new List<BlueprintAnswerBaseReference>(), Continue = new CueSelection()
+            Answers = SealAnswers.Take(SealAnswers.Length - 1).Concat(BondIds.Values).Append(Id_SealLater).Select(Ref<BlueprintAnswerBaseReference>).ToList(), Continue = new CueSelection()
         };
         yield return new BlueprintDialog {
             name = Name_CampDialog, AssetGuid = BlueprintGuid.Parse(Id_CampDialog),
@@ -68,6 +68,13 @@ public static partial class Entry
         if (stopped || npc == null || !Environment.GetCommandLineArgs().Contains("-pfroster") ||
             game.IsLoadingSave || game.LoadedAreaState.Blueprint != game.CurrentlyLoadedArea)
             throw new InvalidOperationException("roster_not_ready");
+        if (command.StartsWith("decor_", StringComparison.Ordinal) && !player.IsInCombat && game.DialogController.Dialog == null)
+            return EditBeacon(command.Substring(6));
+        if (command == "room_travel_read" ||
+            (command.StartsWith("room_", StringComparison.Ordinal) && !player.IsInCombat && game.DialogController.Dialog == null))
+            return RoomStep(command.Substring(5));
+        if (command.StartsWith("final_", StringComparison.Ordinal) && player.Chapter == 6 && !player.IsInCombat)
+            return FinalStep(command.Substring(6));
         var u = Sentry();
         var part = u.Get<UnitPartCompanion>();
         var hero = player.MainCharacter.Value;
@@ -83,6 +90,10 @@ public static partial class Entry
                 throw new InvalidOperationException("roster_conflict");
         }
         Check();
+        if (command.StartsWith("book_", StringComparison.Ordinal) && area == Area && !player.IsInCombat)
+            return BookStep(command.Substring(5), u);
+        if (command.StartsWith("seal_", StringComparison.Ordinal) && before == CompanionState.Remote &&
+            area == Area && !player.IsInCombat) return SealStep(command.Substring(5), u, click);
         if (command != "inspect" && (player.IsInCombat || (dc.Dialog != null && command != "close")))
             throw new InvalidOperationException("busy");
         string outcome = "ok";

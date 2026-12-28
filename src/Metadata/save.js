@@ -63,7 +63,10 @@ const StorySave = (() => {
   requireValue(uid && hero,'Не найден главный герой.');
   const state={game,gameId:h.GameId,chapter:p.Chapter,gender:hero.Descriptor?.CustomGender,
    version:h.CompatibilityVersion,versions:h.Versions,campaign:h.Campaign||h.CampaignDLC||null,
-   flags:{},quests:{},objectives:{},etudes:{},answers:{},cues:{},dialogs:{}};
+   flags:{},quests:{},objectives:{},etudes:{},answers:{},answerLists:{},cues:{},dialogs:{}};
+  if(!km)state.companions=files['party.json'].m_EntityData.flatMap(unit=>
+   (unit.Parts?.m_Parts||[]).filter(part=>part?.$type?.startsWith('Kingmaker.UnitLogic.Parts.UnitPartCompanion,'))
+    .map(part=>[unit.Descriptor?.OriginalBlueprint,part.State]));
   function put(group,id,value){
    requireValue(typeof id==='string' && guid.test(id) && value!=null);
    state[group][id.toLowerCase()]=value;
@@ -72,7 +75,7 @@ const StorySave = (() => {
   for(const {Key,Value} of p.m_UnlockableFlags.m_UnlockedFlags){
    requireValue(Number.isSafeInteger(Value));put('flags',Key,Value);
   }
-  for(const [group,key] of [['answers','SelectedAnswers'],['cues','ShownCues'],['dialogs','ShownDialogs']]){
+  for(const [group,key] of [['answers','SelectedAnswers'],['answerLists','ShownAnswerLists'],['cues','ShownCues'],['dialogs','ShownDialogs']]){
    const rows=p.m_Dialog[key];
    if(rows==null){state[group]=null;continue}
    requireValue(Array.isArray(rows));

@@ -309,6 +309,13 @@
       "tier": "—"
     },
     {
+      "id": "07.2.3",
+      "name": "Изолированная загрузка поздних сохранений Kingmaker",
+      "status": "Выполнена",
+      "category": "Необязательные",
+      "tier": "B"
+    },
+    {
       "id": "08.1.1",
       "name": "Версия рецепта и два примера",
       "status": "Выполнена",
@@ -745,21 +752,21 @@
     {
       "id": "17.1.1",
       "name": "Декорация в существующей области",
-      "status": "Можно начинать",
+      "status": "Выполнена",
       "category": "Необязательные",
       "tier": "B"
     },
     {
       "id": "17.1.2",
       "name": "Редактор размещения в игре",
-      "status": "Ждёт зависимостей",
+      "status": "Выполнена",
       "category": "Необязательные",
       "tier": "C"
     },
     {
       "id": "17.2.1",
       "name": "Интерактивный сундук с сохранением",
-      "status": "Ждёт зависимостей",
+      "status": "Можно начинать",
       "category": "Необязательные",
       "tier": "B"
     },
@@ -836,28 +843,28 @@
     {
       "id": "19.2.1",
       "name": "Личный квест с несколькими исходами",
-      "status": "Можно начинать",
+      "status": "Выполнена",
       "category": "Необязательные",
       "tier": "A"
     },
     {
       "id": "19.2.2",
       "name": "Реакции в чужом диалоге и на отдыхе",
-      "status": "Можно начинать",
+      "status": "Выполнена",
       "category": "Необязательные",
       "tier": "A"
     },
     {
       "id": "19.2.3",
       "name": "Роман, доверие и конфликт отношений",
-      "status": "Ждёт зависимостей",
+      "status": "Выполнена",
       "category": "Необязательные",
       "tier": "A"
     },
     {
       "id": "19.3.1",
       "name": "Финал личной истории и слайды",
-      "status": "Ждёт зависимостей",
+      "status": "Выполнена",
       "category": "Необязательные",
       "tier": "B"
     },
@@ -906,14 +913,14 @@
     {
       "id": "21.1.1",
       "name": "Возможность отдельной сцены WotR",
-      "status": "Можно начинать",
+      "status": "Выполнена",
       "category": "Необязательные",
       "tier": "C"
     },
     {
       "id": "21.1.2",
       "name": "Изолированная комната с обратным переходом",
-      "status": "Ждёт зависимостей",
+      "status": "Выполнена",
       "category": "Необязательные",
       "tier": "C"
     },
@@ -1301,6 +1308,188 @@
       "status": "Выполнена",
       "category": "Необязательные",
       "tier": "A"
+    },
+    {
+      "id": "26.1.1",
+      "name": "Сеансы Kingmaker через MCP",
+      "status": "Выполнена",
+      "category": "Необязательные",
+      "tier": "A"
+    },
+    {
+      "id": "26.1.2",
+      "name": "Чтение диалога и выбор ответа в Kingmaker",
+      "status": "Выполнена",
+      "category": "Необязательные",
+      "tier": "A"
+    },
+    {
+      "id": "26.1.3",
+      "name": "Запись и холодная загрузка сюжетной копии Kingmaker",
+      "status": "Можно начинать",
+      "category": "Необязательные",
+      "tier": "A"
+    },
+    {
+      "id": "26.1.4",
+      "name": "Штатный запуск и проверка сюжетной сцены Kingmaker",
+      "status": "Можно начинать",
+      "category": "Необязательные",
+      "tier": "A"
+    },
+    {
+      "id": "26.1.5",
+      "name": "Повторное прохождение развилки и сравнение исходов",
+      "status": "Ждёт зависимостей",
+      "category": "Необязательные",
+      "tier": "A"
+    },
+    {
+      "id": "26.2.1",
+      "name": "Хронология сюжетных событий Bridge",
+      "status": "Можно начинать",
+      "category": "Необязательные",
+      "tier": "B"
+    },
+    {
+      "id": "26.2.2",
+      "name": "Поиск ближайшей копии до сюжетного решения",
+      "status": "Можно начинать",
+      "category": "Необязательные",
+      "tier": "A"
+    },
+    {
+      "id": "26.3.1",
+      "name": "Защита настроек и дополнительных файлов сторонних модов",
+      "status": "Можно начинать",
+      "category": "Необязательные",
+      "tier": "A"
+    },
+    {
+      "id": "26.3.2",
+      "name": "Сюжетные копии DLC-кампаний Kingmaker",
+      "status": "Ждёт зависимостей",
+      "category": "Необязательные",
+      "tier": "B"
+    },
+    {
+      "id": "26.3.3",
+      "name": "Диагностика зависших сюжетных сеансов",
+      "status": "Можно начинать",
+      "category": "Необязательные",
+      "tier": "A"
+    },
+    {
+      "id": "27.1.1",
+      "name": "Формат проекта и границы генерации",
+      "status": "Выполнена",
+      "category": "Необязательные",
+      "tier": "A"
+    },
+    {
+      "id": "27.1.2",
+      "name": "Создание и восстановление проекта в Studio",
+      "status": "Можно начинать",
+      "category": "Необязательные",
+      "tier": "A"
+    },
+    {
+      "id": "27.1.3",
+      "name": "Самостоятельный мод без тестового профиля",
+      "status": "Выполнена",
+      "category": "Необязательные",
+      "tier": "A"
+    },
+    {
+      "id": "27.2.1",
+      "name": "Карточка персонажа и развитие",
+      "status": "Ждёт зависимостей",
+      "category": "Необязательные",
+      "tier": "A"
+    },
+    {
+      "id": "27.2.2",
+      "name": "Диалоги и локализация внутри Studio",
+      "status": "Ждёт зависимостей",
+      "category": "Необязательные",
+      "tier": "A"
+    },
+    {
+      "id": "27.2.3",
+      "name": "Встреча, найм и лагерь на карте WotR",
+      "status": "Ждёт зависимостей",
+      "category": "Необязательные",
+      "tier": "A"
+    },
+    {
+      "id": "27.2.4",
+      "name": "Сборка из окна Studio и первый игровой запуск",
+      "status": "Ждёт зависимостей",
+      "category": "Необязательные",
+      "tier": "A"
+    },
+    {
+      "id": "27.3.1",
+      "name": "Сюжетные условия, действия и журнал изменений состояния",
+      "status": "Ждёт зависимостей",
+      "category": "Необязательные",
+      "tier": "A"
+    },
+    {
+      "id": "27.3.2",
+      "name": "Редактор личных квестов",
+      "status": "Ждёт зависимостей",
+      "category": "Необязательные",
+      "tier": "A"
+    },
+    {
+      "id": "27.3.3",
+      "name": "Реакции в существующих разговорах и на привале",
+      "status": "Ждёт зависимостей",
+      "category": "Необязательные",
+      "tier": "A"
+    },
+    {
+      "id": "27.3.4",
+      "name": "Конструктор дружбы, романа и конфликтов",
+      "status": "Ждёт зависимостей",
+      "category": "Необязательные",
+      "tier": "A"
+    },
+    {
+      "id": "27.3.5",
+      "name": "Редактор финальных сцен и слайдов",
+      "status": "Ждёт зависимостей",
+      "category": "Необязательные",
+      "tier": "B"
+    },
+    {
+      "id": "27.4.1",
+      "name": "Досье авторского спутника по сохранению",
+      "status": "Ждёт зависимостей",
+      "category": "Необязательные",
+      "tier": "B"
+    },
+    {
+      "id": "27.4.2",
+      "name": "Проверка веток и запуск игровых сценариев из Studio",
+      "status": "Ждёт зависимостей",
+      "category": "Необязательные",
+      "tier": "B"
+    },
+    {
+      "id": "27.4.3",
+      "name": "Архив UMM и совместимость обновлений",
+      "status": "Ждёт зависимостей",
+      "category": "Необязательные",
+      "tier": "A"
+    },
+    {
+      "id": "27.4.4",
+      "name": "Полный авторский проект и приёмка Companion Studio",
+      "status": "Ждёт зависимостей",
+      "category": "Необязательные",
+      "tier": "A"
     }
   ],
   "edges": [
@@ -1560,6 +1749,11 @@
       "relation": "depends_on"
     },
     {
+      "source": "07.2.3",
+      "target": "07.2.1",
+      "relation": "depends_on"
+    },
+    {
       "source": "08.1.1",
       "target": "05.1.3",
       "relation": "depends_on"
@@ -1797,6 +1991,26 @@
     {
       "source": "12.2.7",
       "target": "13.3.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "12.2.7",
+      "target": "26.1.5",
+      "relation": "depends_on"
+    },
+    {
+      "source": "12.2.7",
+      "target": "26.2.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "12.2.7",
+      "target": "26.2.2",
+      "relation": "depends_on"
+    },
+    {
+      "source": "12.2.7",
+      "target": "26.3.2",
       "relation": "depends_on"
     },
     {
@@ -2767,6 +2981,311 @@
     {
       "source": "25.4.1",
       "target": "25.3.4",
+      "relation": "depends_on"
+    },
+    {
+      "source": "26.1.1",
+      "target": "04.1.2",
+      "relation": "depends_on"
+    },
+    {
+      "source": "26.1.1",
+      "target": "04.2.2",
+      "relation": "depends_on"
+    },
+    {
+      "source": "26.1.1",
+      "target": "07.2.3",
+      "relation": "depends_on"
+    },
+    {
+      "source": "26.1.2",
+      "target": "26.1.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "26.1.3",
+      "target": "26.1.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "26.1.4",
+      "target": "25.2.3",
+      "relation": "depends_on"
+    },
+    {
+      "source": "26.1.4",
+      "target": "26.1.2",
+      "relation": "depends_on"
+    },
+    {
+      "source": "26.1.5",
+      "target": "05.3.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "26.1.5",
+      "target": "13.3.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "26.1.5",
+      "target": "26.1.3",
+      "relation": "depends_on"
+    },
+    {
+      "source": "26.1.5",
+      "target": "26.1.4",
+      "relation": "depends_on"
+    },
+    {
+      "source": "26.2.1",
+      "target": "26.1.2",
+      "relation": "depends_on"
+    },
+    {
+      "source": "26.2.2",
+      "target": "12.2.6",
+      "relation": "depends_on"
+    },
+    {
+      "source": "26.2.2",
+      "target": "20.1.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "26.3.1",
+      "target": "07.2.3",
+      "relation": "depends_on"
+    },
+    {
+      "source": "26.3.2",
+      "target": "26.1.3",
+      "relation": "depends_on"
+    },
+    {
+      "source": "26.3.3",
+      "target": "04.3.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "26.3.3",
+      "target": "07.2.3",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.1.1",
+      "target": "13.1.3",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.1.1",
+      "target": "18.3.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.1.1",
+      "target": "19.1.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.1.2",
+      "target": "27.1.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.1.3",
+      "target": "27.1.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.2.1",
+      "target": "18.2.3",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.2.1",
+      "target": "27.1.2",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.2.2",
+      "target": "19.1.2",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.2.2",
+      "target": "27.1.2",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.2.3",
+      "target": "18.2.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.2.3",
+      "target": "18.2.2",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.2.3",
+      "target": "27.2.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.2.3",
+      "target": "27.2.2",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.2.4",
+      "target": "27.1.3",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.2.4",
+      "target": "27.2.3",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.3.1",
+      "target": "19.2.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.3.1",
+      "target": "19.2.2",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.3.1",
+      "target": "19.2.3",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.3.1",
+      "target": "27.2.2",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.3.2",
+      "target": "27.3.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.3.3",
+      "target": "15.2.2",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.3.3",
+      "target": "27.3.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.3.4",
+      "target": "27.3.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.3.5",
+      "target": "19.3.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.3.5",
+      "target": "27.3.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.4.1",
+      "target": "12.2.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.4.1",
+      "target": "27.3.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.4.2",
+      "target": "13.3.3",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.4.2",
+      "target": "20.2.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.4.2",
+      "target": "20.2.2",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.4.2",
+      "target": "20.3.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.4.2",
+      "target": "27.2.4",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.4.2",
+      "target": "27.3.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.4.3",
+      "target": "22.1.2",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.4.3",
+      "target": "22.2.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.4.3",
+      "target": "27.2.4",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.4.4",
+      "target": "27.3.2",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.4.4",
+      "target": "27.3.3",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.4.4",
+      "target": "27.3.4",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.4.4",
+      "target": "27.3.5",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.4.4",
+      "target": "27.4.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.4.4",
+      "target": "27.4.2",
+      "relation": "depends_on"
+    },
+    {
+      "source": "27.4.4",
+      "target": "27.4.3",
       "relation": "depends_on"
     }
   ]

@@ -189,3 +189,132 @@ py -3.13 -B checks/CompanionScaffoldTests.py --build
 - **Авторские файлы** (`authored/CustomHooks.cs` с partial-хуками `OnLocalizeCustom`, `OnUnitBuilt`, `OnBeforeRegister` и `dialogs/recruitment.dialog.json`) создаются один раз и сохраняются при перегенерации.
 - Перед записью проверяются все ванильные ссылки в `WOTR.sqlite` и отсутствие коллизий GUID с `WOTR.sqlite` и всеми `src/*/blueprint-ids.json`.
 - `checks/DualCompanion.ps1` проверяет в живой WotR одновременную загрузку «Дозорной» и сгенерированного «Разведчика», найм обоих, независимые состояния (`Sentry=reserve, Scout=party`) и холодную перезагрузку без дубликатов.
+
+## 19.2.1 · Оттиск на воске
+
+В WotR оставьте Дозорную в резерве на посту в Prologue_Caves_1. Заговорите с ней, примите просьбу и снова заговорите, чтобы осмотреть пропуск. Осмотр выполняется в диалоге, отдельный предмет в инвентарь не добавляется. После осмотра вернитесь к Дозорной и выберите исход. «До встречи» оставляет журнал без изменений.
+
+Все ответы начинаются в CampDialog → CampCue. [Реестр GUID](../src/TestCompanion/blueprint-ids.json) сопоставляет ключи с объектами. [Seal.cs](../src/TestCompanion/Seal.cs) регистрирует русские и английские строки и связывает ответы с QuestBook.
+
+| Узел | Условие | Эффект |
+|---|---|---|
+| AcceptSeal | SealQuest и все цели в None | Начать FindSeal в разделе заданий спутников |
+| StudySeal | Начата FindSeal | Завершить осмотр, начать ReportSeal |
+| WarnAnswer | Начата ReportSeal | Завершить ReportSeal и WarnGate, выдать 25 монет |
+| HoldAnswer | Начата ReportSeal | Завершить ReportSeal и HoldPost, выдать 25 монет |
+| BreakAnswer | Начата ReportSeal | Закрыть ReportSeal, провалить BreakSeal и задание без награды |
+| SealLater | Всегда | Выйти из беседы |
+
+Состояние берётся из QuestBook.GetQuestState и GetObjectiveState. Перед показом и исполнением проверяется вся пятёрка целей. При расхождении доступен только выход. Финальные цели завершают родительский квест через m_FinishParent. Источники в декомпиле WotR — Kingmaker.AreaLogic.QuestSystem/QuestBook.cs, Quest.cs, QuestObjective.cs, Kingmaker.Blueprints.Quests/BlueprintQuestObjective.cs и DialogController.SelectAnswer.
+
+### Повторение на изолированной копии
+
+Используйте копию Remote из 18.2.2 до принятия задания. [Сценарий](../checks/CompanionQuest.ps1) через Bridge проверяет экземпляр, доступные ответы DialogController, запись в QuestBook, цели и деньги. После принятия создаётся контрольная копия. Каждый маршрут запускается из неё в новом процессе без записи итогов. Для повторения только трёх развязок передайте ID контрольной копии и -ReadOnly.
+
+```powershell
+dotnet build src/Bridge/Bridge.csproj -c Release
+dotnet build src/TestCompanion/TestCompanion.csproj -c Release
+./checks/TestCompanion.ps1 -QuestCycle -SaveId $reserveId
+./checks/TestCompanion.ps1 -QuestCycle -ReadOnly -SaveId $checkpointId
+```
+
+По умолчанию сценарий ожидает прибавку 25 монет. Если мод меняет доход, задайте ожидаемую сумму заранее через `-ExpectedQuestReward`. Например, при проверенном множителе ToyBox 1,3 использован `-ExpectedQuestReward 32`. Параметр влияет только на сравнение баланса. При провале всегда ожидается ноль.
+
+## 19.2.2 · Книга Клэйма
+
+[Book.cs](../src/TestCompanion/Book.cs) подключает реакцию к штатному разговору SavedCrusader_Tavern_Dialogue в Сердце защитника. Источник в дампе WotR — `blueprints/World/Dialogs/c1/DefendersHeart/SavedCrusader_Tavern`. Собственные ключи определены в [реестре](../src/TestCompanion/blueprint-ids.json).
+
+| Узел | Условие и переход |
+|---|---|
+| Cue_0001 → Answer_0015 («Что ты читаешь?») | В исходной версии NextCue выбирает единственную Cue_0016 стратегией First. |
+| BookReaction | Перед Cue_0016 Дозорная предполагает, что Клэйм читает устав. Продолжение возвращает управление Cue_0016 с исходными вариантами ответов. |
+| BookDialog → BookRest | После успешного отдыха Дозорная вспоминает книгу. Сцена ждёт свободного режима игры и уступает уже назначенным диалогам. |
+
+При регистрации изменённое продолжение остаётся без правок. Если другая вставка появилась позже, CanComment пропускает нашу реплику. Нужен ровно один экземпляр Дозорной в активной группе, на сцене, живой и в сознании. Обе реплики используют ShowOnce и историю Player.Dialog.ShownCues. До показа истории книги достаточно для повторной проверки на следующем успешном отдыхе. Источники в декомпиле — CueSelection.Select, DialogController.SelectAnswer, BlueprintCueBase.CanShow и RestController с событием IRestFinishedHandler.
+
+### Повторение проверки
+
+После сборки Release Bridge и TestCompanion передайте [сценарию](../checks/CompanionReaction.ps1) копию Join из пещер с Дозорной в группе, до вопроса о книге.
+
+```powershell
+./checks/TestCompanion.ps1 -ReactionCycle -SaveId $joinedId
+```
+
+Разговор запускается напрямую через StartDialogWithoutTarget без перехода в таверну. Временная конкурирующая вставка использует CampCue и снимается в finally. Две контрольные копии разделяют разговор, первый сценарный отдых (Camping.Init и StartScripted) и повторный отдых. Флаг -ReadOnly запускает только последнюю проверку на копии после лагерной сцены.
+
+## 19.2.3 · Доверие и отношения
+
+Исходный узел — CampDialog → CampCue на посту Дозорной в пещерах, когда она в резерве. [Правила и тексты](../src/TestCompanion/bond.json) входят в сборку мода и [досье](COMPANIONS.md). GUID ответов закреплены в [реестре](../src/TestCompanion/blueprint-ids.json). Изменение правил требует пересборки обоих представлений.
+
+[Bond.cs](../src/TestCompanion/Bond.cs) читает историю через Player.Dialog.ShownCues, SelectedAnswers и QuestBook.GetQuestState. DialogController.SelectAnswer записывает ответ до исполнения действий. Каждый из двух фактов даёт по одному баллу доверия — показ BookRest после успешного отдыха и статус Completed у SealQuest. Повторный показ или загрузка не прибавляют баллов. Для личных реплик обязательна беседа BookRest. При неизвестном сочетании ответов ветка закрыта до сверки.
+
+| Откуда | Ответ | Эффект |
+|---|---|---|
+| Знакомство, доверие от 1 | BondFlirt | Флирт |
+| Знакомство, флирт или конфликт | BondFriends | Дружба без возврата в роман |
+| Флирт, доверие 2 | BondCourt | Начать роман |
+| Флирт, доверие 2 | BondPromise | Обещание другому человеку блокирует прямое начало романа |
+| Конфликт, доверие 2 | BondChoose | Завершить прежнее обязательство и выбрать Дозорную |
+| Роман | BondBreak | Расстаться с возможностью примирения |
+| Разрыв | BondReconcile | Однократно восстановить отношения |
+| Разрыв или примирение | BondGoodbye | Окончательно расстаться |
+
+Обещание — собственная ветка прототипа. Она не меняет этюды других спутников. Все выбранные ответы завершают разговор. Заговорите с Дозорной снова, чтобы увидеть следующий выбор.
+
+### Повторение и остановка
+
+После сборки Release используйте копию после BookRest из 19.2.2 с Дозорной в группе до начала SealQuest. В [сценарии](../checks/CompanionBond.ps1) базовая выплата равна 25. Для проверенной сборки с ToyBox 1,3 передайте дополнительно `-ExpectedQuestReward 32`.
+
+```powershell
+./checks/TestCompanion.ps1 -BondCycle -SaveId $afterRest
+./checks/TestCompanion.ps1 -BondCycle -ReadOnly -SaveId $threshold
+```
+
+Первый запуск создаёт Trust checkpoint после флирта и успешного квеста. Из него отдельно проверяются дружба и конфликт. После разрыва создаётся Break checkpoint для проверки примирения. В режиме -ReadOnly из Trust checkpoint проверяются дружба и конфликт до разрыва без новых копий. Начальное состояние, выбранная фаза, ответы перед каждым действием и контрольные копии выводятся в консоль. При неопределённом результате остановитесь, сверьте последнее действие и состояние в локальном events.jsonl с досье сохранённой копии. Не отправляйте выбор повторно.
+
+## 19.3.1 · Эпилог Дозорной
+
+[Finale.cs](../src/TestCompanion/Finale.cs) добавляет FinalPage в конец обычной CueSequence_Companions (fec3b6f28610c8a48a239f148ed3ed60) диалога Epilogues (ae58532cb72b28b4eaaccb82eb78eaea). Источник — World/Dialogs/Epilogues. Общий фон и переход Answer_0370 взяты по ссылкам BookPage_0356, без портрета Регилла. [Собственные GUID](../src/TestCompanion/blueprint-ids.json) и тексты на русском и английском зарегистрированы при загрузке.
+
+| Приоритет | Условие | Показ |
+|---|---|---|
+| 1 | Нет единственного экземпляра | Пропустить страницу |
+| 2 | ExCompanion, включая прежний роман | FinalLeft — караванщики вспоминают стража |
+| 3 | Живая Дозорная в группе или резерве, успешный SealQuest, BookRest, дружба | FinalFriend — обучение новобранцев и ежегодные встречи |
+| 3 | Те же условия, роман или примирение | FinalLove — письма и общий дом |
+| 4 | Остальные состояния, включая незавершённый квест | Пропустить страницу |
+
+После сборки Release Bridge и TestCompanion запустите `./checks/TestCompanion.ps1 -FinaleCycle -SaveId $lateId` на импортированной ручной копии шестой главы без Дозорной и её истории. [Проверка](../checks/CompanionFinale.ps1) создаёт в памяти экземпляр в резерве, задаёт историю собственных ответов и цели, проверяет пропуск до завершения задания. Затем CueSequence.PollNextCue проверяет достижимость страницы, FinalPreview открывает её напрямую, DialogController.PlayBookPage отправляет текст в IBookPageHandler. Результаты не сохраняются. Для финала Эона используется другая последовательность, она не изменена.
+
+## Переносимый проект спутника
+
+Манифест *.companion.json версии 1 открывается в режиме чтения. Из корня Toolkit выполните одну из команд.
+
+~~~powershell
+py -3.13 -B src/Metadata/companion_project.py recipes/scout.companion.json
+py -3.13 -B src/Metadata/companion_project.py src/TestCompanion/sentry.companion.json
+~~~
+
+Переносите манифест вместе с указанными файлами, сохраняя структуру каталогов. В ответе будут владелец, таблица GUID, исходный манифест и для сюжетного проекта граф диалога. Смена каталога сохраняет личность персонажа. Не устанавливайте копию рядом с оригиналом.
+
+Оба варианта требуют целое поле `schema` со значением 1 и `game` со значением WOTR. Пути отсчитываются от каталога манифеста, разделитель — прямой слеш. Запрещены абсолютные пути, выход через .. или ссылки, повторные пути и неизвестные поля манифеста.
+
+- [Разведчик](../recipes/scout.companion.json) использует поле `spec` с данными companion_scaffold. Восемь GUID задаются через guids или выводятся из id и ключа. Изменение id меняет вычисляемые GUID.
+- [Дозорная](../src/TestCompanion/sentry.companion.json) использует пару `registry` и `dialog` вместо spec. Источник идентификаторов — авторский реестр, включая снятые с использования ключи. Диалог обязан совпадать с реестром по владельцу и ссылкам. Его проверяет dialog_builder в памяти.
+- Необязательный массив `extensions` перечисляет ручные файлы. При открытии проверяется только их наличие и путь. C#, MSBuild и игровые команды не запускаются. Для Дозорной Entry.cs отвечает за регистрацию, Bond.cs и bond.json за отношения, Finale.cs за финал.
+
+Автор владеет манифестом и всеми его входами. Для Разведчика companion_scaffold пишет в отдельный каталог сборки, пересоздаёт реестры, Info.json, csproj и generated/CompanionSpec.g.cs, сохраняет authored/CustomHooks.cs и dialogs/recruitment.dialog.json. Если они доработаны, храните их вместе с проектом как авторские файлы. Не направляйте генератор в каталог Дозорной. Локальные пути к игре, индексы, bin, obj, журналы и сохранения в манифест не входят. Проверка переноса не собирает перенесённый мод и не сверяет ванильные ссылки с установленной игрой.
+
+## Самостоятельный мод спутника
+
+Чтобы собрать Разведчика для обычной WotR с Unity Mod Manager, выполните из корня Toolkit в PowerShell 7.
+
+~~~powershell
+py -3.13 -B src/Metadata/companion_scaffold.py recipes/companion-scout.spec.json --standalone --out artifacts/scout-release
+if ($LASTEXITCODE) {throw 'Generation failed'}
+dotnet build artifacts/scout-release -c Release
+~~~
+
+В отчёте генератора должно быть `"mode": "standalone"`. Содержимое пакета UMM — Info.json и PathfinderScoutCompanion.dll из artifacts/scout-release/bin/Release/net48. На компьютере игрока Toolkit и Bridge не требуются. Спутник появляется в пещерах пролога в точке meeting.position. Для своего спутника задайте уникальные id и prefix до первой публикации. Сохраняйте их при обновлении.
+
+Без --standalone генератор по-прежнему создаёт тестовую сборку с проверкой аргументов -pfkit и -pfprofile. Обе сборки используют один набор GUID. Не устанавливайте их одновременно. Храните их в разных каталогах, чтобы случайно не заменить игровой пакет тестовым. При повторной генерации сохраняются пользовательский диалог и CustomHooks.cs. Защита Дозорной в src/TestCompanion действует независимо от параметров генератора.
