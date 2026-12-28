@@ -14,7 +14,7 @@
 <p align="center">
   <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/actions/workflows/offline.yml"><img src="https://github.com/NikitaLozinsky/PathfinderToolkit/actions/workflows/offline.yml/badge.svg?branch=master" alt="Offline checks"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3F826B?style=flat-square" alt="MIT"></a>
-  <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/releases/tag/v0.12.0"><img src="https://img.shields.io/badge/Release-v0.12.0-C69A54?style=flat-square" alt="Release v0.12.0"></a>
+  <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/releases/tag/v0.13.0"><img src="https://img.shields.io/badge/Release-v0.13.0-C69A54?style=flat-square" alt="Release v0.13.0"></a>
   <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/stargazers"><img src="https://img.shields.io/github/stars/NikitaLozinsky/PathfinderToolkit?style=flat-square&color=C69A54" alt="GitHub stars"></a>
   <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/issues"><img src="https://img.shields.io/github/issues/NikitaLozinsky/PathfinderToolkit?style=flat-square" alt="GitHub issues"></a>
   <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/tree/dev"><img src="https://img.shields.io/badge/Development-dev-3F826B?style=flat-square" alt="Development branch"></a>
@@ -127,7 +127,7 @@ Run `pfkit_run` with `scenario="modcheck"` and a verified manual save copy. The 
 
 **24 control tools** (part of 34 MCP tools total, alongside read-only `pfkit_snapshot` and `pfkit_story`) let an agent drive and inspect an isolated WotR session. The MCP server sends requests through a local named pipe to PathfinderBridge, a Unity Mod Manager mod. Bridge calls the game’s own controllers on Unity’s main thread and returns structured JSON. Routine actions need no screen recognition, mouse or keyboard input.
 
-Build the toolkit from the v0.12.0 source archive or a current branch to use these controls.
+Build the toolkit from the v0.13.0 source archive or a current branch to use these controls.
 
 | Goal | Tools |
 | --- | --- |
@@ -451,7 +451,7 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 
 **24 инструмента управления** (в составе 34 инструментов MCP вместе с read-only `pfkit_snapshot` и `pfkit_story`) позволяют агенту управлять изолированным сеансом WotR и инспектировать его. Сервер MCP передаёт запросы по локальному именованному каналу в PathfinderBridge, мод для Unity Mod Manager. Bridge вызывает игровые контроллеры в главном потоке Unity и возвращает структурированный JSON. Для штатных действий не нужны распознавание экрана, мышь и клавиатура.
 
-Для управления игрой соберите проект из архива исходников v0.12.0 или из актуальной ветки.
+Для управления игрой соберите проект из архива исходников v0.13.0 или из актуальной ветки.
 
 | Задача | Инструменты |
 | --- | --- |
