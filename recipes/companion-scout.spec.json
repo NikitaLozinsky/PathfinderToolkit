@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "game": "WOTR",
+  "id": "PathfinderScoutCompanion",
+  "displayName": "Pathfinder Scout Companion",
+  "version": "0.1.0",
+  "prefix": "PathfinderScoutCompanion.",
+  "identity": {
+    "name": {
+      "ru": "Разведчик",
+      "en": "Scout"
+    },
+    "gender": "Male",
+    "raceGuid": "0a5d473ead98b0646b94495af250fdc4",
+    "portraitGuid": "67fd62af4daf4ab587b5ec77e96e9b7e",
+    "prefabAssetId": "d7d34a2cbeb4c6841905e87c51d04847"
+  },
+  "stats": {
+    "strength": 12,
+    "dexterity": 15,
+    "constitution": 14,
+    "intelligence": 10,
+    "wisdom": 13,
+    "charisma": 8,
+    "raceStat": "Dexterity",
+    "levelsStat": "Dexterity"
+  },
+  "classBuild": {
+    "classGuid": "48ac8db94d5de7645906c7d0ad3bcfbd",
+    "levels": 1,
+    "selections": [
+      {
+        "selectionGuid": "247a4068296e8be42890143f451b4b45",
+        "featureGuids": [
+          "0da0c194d6e1d43419eb8d990b28e0ab",
+          "d09b20029e9abfe4480b356c92095623"
+        ]
+      },
+      {
+        "selectionGuid": "41c8486641f7d6d4283ca9dae4147a9f",
+        "featureGuids": [
+          "8f3d1e6b4be006f4d896081f2f889665"
+        ]
+      }
+    ]
+  },
+  "equipment": {
+    "emptyHandGuid": "20375b5a0c9243d45966bd72c690ab74",
+    "primaryHandGuid": "201f6150321e09048bd59e9b7f558cb0",
+    "armorGuid": "afbe88d27a0eb544583e00fa78ffb2c7"
+  },
+  "meeting": {
+    "areaGuid": "bad465e5404604346bdf71ef50b3299a",
+    "position": [120.4, 39.81, 153.57],
+    "greeting": {
+      "ru": "Тише. Я осмотрел тропу впереди — путь свободен.",
+      "en": "Quiet. I scouted the trail ahead — the way is clear."
+    },
+    "joinText": {
+      "ru": "Пойдём с нами",
+      "en": "Come with us"
+    },
+    "declineText": {
+      "ru": "Оставайся здесь",
+      "en": "Stay here"
+    },
+    "campCue": {
+      "ru": "Держу периметр, пока отряд отдыхает.",
+      "en": "Watching the perimeter while the party rests."
+    }
+  }
+}

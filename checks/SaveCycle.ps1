@@ -1,8 +1,8 @@
-param([Parameter(Mandatory)][string]$SaveId, [switch]$ReadOnly, [switch]$AreaUnits,
+﻿param([Parameter(Mandatory)][string]$SaveId, [switch]$ReadOnly, [switch]$AreaUnits,
     [string]$TokenAttempt, [string]$StaleAttempt, [switch]$BuildOnly, [switch]$Visuals,
     [object]$RecipePlan, [object]$RecipeReport, [string]$RecipeDir, [datetime]$RecipeDeadline,
     [string]$CancelFile, [string]$Evidence, [switch]$Control, [ValidateSet(1,2)][int]$ExpectedCount=1, [switch]$PartyState,
-    [ValidateSet('route','lab')][string]$Drive, [switch]$WithSentry, [switch]$RecruitmentSnapshot, [switch]$CompanionTest,
+    [ValidateSet('route','lab')][string]$Drive, [switch]$WithSentry, [switch]$RosterCycle, [switch]$ProgressionCycle, [switch]$RecruitmentSnapshot, [switch]$WeaponModels, [switch]$BladePoses, [string]$BladeAlbedo, [switch]$CompanionTest,
     [ValidateSet('Meeting','Join','Decline','Full')][string]$Choice='Meeting')
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Saves.ps1"
@@ -19,6 +19,22 @@ if ($CompanionTest) {
     . "$PSScriptRoot/AreaUnits.ps1"
     if ($recruit) { . "$PSScriptRoot/CompanionChoice.ps1" }
 }
+if ($BladeAlbedo) {
+    $BladePoses=$true
+    $mapFile=Get-Item -LiteralPath $BladeAlbedo -ErrorAction Stop
+    if ($mapFile.PSIsContainer -or $mapFile.Length -gt 16MB) {throw 'Expected an albedo PNG up to 16 MiB'}
+    $albedo=[IO.File]::ReadAllBytes($mapFile.FullName)
+    if ($albedo.Length -gt 16MB -or $albedo.Length -lt 32 -or
+        [Convert]::ToHexString($albedo,0,24) -cne '89504E470D0A1A0A0000000D494844520000080000000400') {
+        throw 'Expected a 2048x1024 albedo PNG up to 16 MiB'
+    }
+}
+if ($BladePoses) {
+    $WeaponModels=$true
+    $bladeInputs=py -3.13 -B "$PSScriptRoot/BladeAssets.py"
+    if ($LASTEXITCODE) {throw "SingingBlade assets differ from the reference. Run checks/BladeAssets.py"}
+}
+if ($WeaponModels) {$RecruitmentSnapshot=$true}
 if ($RecruitmentSnapshot) {
     if ($PartyState) {throw 'Choose one snapshot mode'}
     $PartyState=$true
@@ -46,6 +62,16 @@ if ($RecipePlan) {
 }
 $bridge=Join-Path $PSScriptRoot 'Bridge.ps1'
 $options=@{CompanionTest=$CompanionTest}
+if ($RosterCycle) {
+    if ($Drive -or $TokenAttempt -or $AreaUnits -or $PartyState -or $RecipePlan -or $Control -or $Evidence -or $CompanionTest -or $Visuals -or $ProgressionCycle) {throw 'Dedicated roster cycle required'}
+    $options.CompanionTest=$true
+    $options.RosterCycle=$true
+}
+if ($ProgressionCycle) {
+    if ($Drive -or $TokenAttempt -or $AreaUnits -or $PartyState -or $RecipePlan -or $Control -or $Evidence -or $CompanionTest -or $Visuals) {throw 'Dedicated progression cycle required'}
+    $options.CompanionTest=$true
+    $options.ProgressionCycle=$true
+}
 if ($Drive) {
     if (!$ReadOnly -or $TokenAttempt -or $AreaUnits -or $PartyState -or $RecipePlan -or $Control -or $Evidence -or $CompanionTest) {throw 'Drive requires a dedicated read-only session'}
     $options.Drive=$Drive
@@ -126,7 +152,7 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
         $phase=if ($Control) {'control'} elseif ($Write) {'grant'} else {'reload'}
         $phase | Set-Content "$Evidence/phase.txt"
     }
-    & $bridge start -SaveId $Id -TokenAttempt $TokenAttempt -StaleAttempt $StaleAttempt @options | Out-Host
+    & $bridge start -BladePoses:$BladePoses -WeaponModels:$WeaponModels -SaveId $Id -TokenAttempt $TokenAttempt -StaleAttempt $StaleAttempt @options | Out-Host
     $run=Get-Content $journal -Raw|ConvertFrom-Json
     $profile=Join-Path $profileRoot $run.key
     $startedWrite=$false
@@ -138,6 +164,10 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
             $RecipeReport.session=$run.key
             $RecipeReport.gamePid=$run.process
             $run.key | Set-Content "$RecipeDir/recipe.key"
+        }
+        if ($BladeAlbedo) {
+            $variant=New-Item -ItemType Directory -Path "$profile/variant" -ErrorAction Stop
+            [IO.File]::WriteAllBytes("$variant/albedo.png",$albedo)
         }
         $menu=Wait-State menu_ready
         if ($menu.adapter -cne 'WotR' -or (!$RecipePlan -and $menu.capabilities -notcontains 'grant') -or
@@ -169,6 +199,16 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
             return
         }
         Assert-Player $base $player
+        if ($RosterCycle) {
+            . "$PSScriptRoot/CompanionRoster.ps1"
+            Test-SentryRoster
+            if (!$Write) {return}
+        }
+        if ($ProgressionCycle) {
+            . "$PSScriptRoot/CompanionProgression.ps1"
+            Test-SentryProgression
+            if (!$Write) {return}
+        }
         if ($Drive) {
             $dir=Join-Path (Split-Path $journal) $run.key
             $player | ConvertTo-Json -Depth 8 | Set-Content "$dir/ready.json"
@@ -207,6 +247,9 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
             }
             $report="$(Split-Path $journal)/$($run.key)/party-state.json"
             $snapshot | ConvertTo-Json -Depth 12 | Set-Content $report
+            if ($WeaponModels) {
+                Copy-Item -LiteralPath "$profile/weapons.json" -Destination "$(Split-Path $report)/weapons.json" -ErrorAction Stop
+            }
             Write-Host "Party report $report"
             if ($snapshot.partyIssues.Count) {throw "Partial snapshot: $($snapshot.partyIssues -join ', ')"}
             $rows=$snapshot.roster
@@ -227,6 +270,27 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
             Write-Host "Verified $($active.Count) portraits and $($reserve.Count) reserve members"
             if ($RecruitmentSnapshot) {
                 Test-AreaUnits $run $player -SnapshotOnly | ConvertTo-Json -Depth 8 | Set-Content (Join-Path (Split-Path $report) 'area-state.json')
+            }
+            if ($BladePoses) {
+                $bladeInputs | Set-Content "$(Split-Path $report)/blade-inputs.json"
+                $deadline=[datetime]::UtcNow.AddMinutes(2)
+                while (!(Test-Path "$profile/poses/result.json") -and [datetime]::UtcNow -lt $deadline) {
+                    if (!(Get-Process -Id $run.process -ErrorAction SilentlyContinue)) {break}
+                    Start-Sleep -Milliseconds 500
+                }
+                Copy-Item "$profile/poses" (Split-Path $report) -Recurse -ErrorAction Stop
+                if ($BladeAlbedo) {
+                    Copy-Item "$profile/variant" (Split-Path $report) -Recurse -ErrorAction Stop
+                    Copy-Item "$profile/poses/result.json" "$(Split-Path $report)/variant/result.json"
+                }
+                $poseReport="$(Split-Path $report)/pose-report.json"
+                py -3.13 -B "$PSScriptRoot/BladePoseReport.py" "$(Split-Path $report)/poses" > $poseReport
+                if ($LASTEXITCODE) {throw "Incomplete blade series. See $poseReport"}
+                if ($BladeAlbedo) {
+                    py -3.13 -B "$PSScriptRoot/BladePoseReport.py" "$(Split-Path $report)/variant" > "$(Split-Path $report)/variant-report.json"
+                    if ($LASTEXITCODE) {throw "Incomplete alternate blade series. See variant-report.json"}
+                }
+                Write-Host "Blade series $poseReport"
             }
             if (!$recruit) {return}
             Test-CompanionRoster $snapshot
@@ -267,7 +331,16 @@ function Invoke-SaveSession([string]$Id,[bool]$Write) {
         if ((Get-FileHash "$profile/Manual_1_PFKIT.zks").Hash -ne $Id) {throw 'Source changed'}
         if ($Control) {return}
         $new=Import-TestCopy (Join-Path $profile $saved.output)
-        if (!$TokenAttempt -and !$recruit) {$base.Money=[long]$base.Money+1}
+        if (!$TokenAttempt -and !$recruit -and !$RosterCycle -and !$ProgressionCycle) {$base.Money=[long]$base.Money+1}
+        if ($RosterCycle) {
+            $base.party=@($base.party | Where-Object {$_ -cne $script:sentryId})
+            Assert-Player $base $new
+            Write-Host "Reserve copy $($new.id)"
+        }
+        if ($ProgressionCycle) {
+            Assert-Player $base $new
+            Write-Host "Progression copy $($new.id)"
+        }
         Assert-Player $base $saved
         if ($new.money -ne $base.Money -or $new.id -eq $Id) {throw 'Invalid persisted state'}
         if ($Evidence) {$new.id | Set-Content "$Evidence/result.id"}

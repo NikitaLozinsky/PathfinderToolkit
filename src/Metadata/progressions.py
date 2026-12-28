@@ -6,6 +6,7 @@ guaranteed grants from optional feature selections and marking unsupported
 cross-game mechanics explicitly.
 """
 import argparse
+import hashlib
 from collections import defaultdict
 from contextlib import closing
 import json
@@ -429,6 +430,56 @@ def _annotate_grant(index, entry):
         "guaranteed": not is_sel,
         "fieldPath": entry["fieldPath"],
     }
+
+
+def class_context(game, revision, term):
+    try:
+        raw = default_progression_path(game).read_bytes()
+        index = json.loads(raw)
+    except (OSError, ValueError):
+        return [], dict(warning="profile_unavailable")
+    if (index.get("schema") != SCHEMA_VERSION or index.get("game") != game or
+            index.get("versions", {}).get("blueprintRevision") != revision):
+        return [], dict(warning="profile_outdated")
+    info = dict(profileVersion=hashlib.sha256(raw).hexdigest())
+
+    def summary(obj):
+        return {key: obj.get(key) for key in ("guid", "name", "localizedName")}
+
+    branch, sep, level = term.partition(":")
+    guid, _, arch = branch.partition("/")
+    classes = index["classes"]
+    if guid not in classes:
+        matches = classes.values() if term == "*" else _resolve_entity(classes, term)
+        return [summary(c) for c in matches], info
+    cls = classes[guid]
+    options = cls.get("archetypeGuids", [])
+    arches = index["archetypes"]
+    if arch and (arch not in options or arch not in arches):
+        raise ValueError("invalid archetype")
+    if sep and (not level.isdecimal() or int(level) > 999):
+        raise ValueError("invalid level")
+    info.update(character=summary(cls), archetypes=[summary(arches[a]) for a in options if a in arches])
+    prog = index["progressions"].get(cls.get("progressionGuid"))
+    if not prog or any(a not in arches for a in options):
+        info["warning"] = "partial_profile"
+    groups = [("base", prog, "entries")]
+    if arch:
+        groups.extend([("remove", arches[arch], "removeFeatures"), ("add", arches[arch], "addFeatures")])
+    levels = {}
+    rows = []
+    for change, source, key in groups:
+        for entry in source.get(key, []) if source else []:
+            number = entry["level"]
+            levels[number] = levels.get(number, 0) + 1
+            if level and number == int(level):
+                grant = _annotate_grant(index, entry)
+                if not grant["name"]:
+                    info["warning"] = "partial_profile"
+                rows.append(dict(grant, change=change, source=source["guid"], path=source["path"]))
+    if not level:
+        rows = [dict(level=n, count=levels[n]) for n in sorted(levels)]
+    return rows, info
 
 
 def diff_class_and_archetype(index, class_query, arch_query, level=None):

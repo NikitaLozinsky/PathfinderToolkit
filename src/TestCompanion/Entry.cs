@@ -26,7 +26,7 @@ using PathfinderToolkit.Generated;
 namespace PathfinderTestCompanion;
 
 [HarmonyPatch]
-public static class Entry
+public static partial class Entry
 {
     const string Prefix = "PathfinderTestCompanion.";
     const string Area = "bad465e5404604346bdf71ef50b3299a";
@@ -58,7 +58,8 @@ public static class Entry
     {
         if (__result == null || __result.Locale == Locale.Sound) return;
         bool ru = __result.Locale == Locale.ruRU;
-        __result.PutString(Prefix + "Name", ru ? "Дозорный" : "Sentry");
+        __result.PutString(Prefix + "Name", ru ? "Дозорная" : "Sentry");
+        __result.PutString(Prefix + "CampCue", ru ? "В лагере всё спокойно. Я останусь на посту." : "All quiet in camp. I'll stay on watch.");
         GeneratedDialogs.RegisterLocalizations(__result);
     }
 
@@ -81,7 +82,7 @@ public static class Entry
     }
 
     static bool AlreadyRecruited() =>
-        Game.Instance.Player.AllCharacters.Any(u => u.OriginalBlueprint.AssetGuid.ToString() == Id_Companion);
+        Game.Instance.Player.AllCrossSceneUnits.Any(u => u.OriginalBlueprint?.AssetGuid.ToString() == Id_Companion);
 
     sealed class JoinParty : Recruit
     {
@@ -127,7 +128,7 @@ public static class Entry
             name = companion ? Name_Companion : Name_MeetingNpc,
             AssetGuid = BlueprintGuid.Parse(companion ? Id_Companion : Id_MeetingNpc),
             LocalizedName = label,
-            Prefab = new UnitViewLink { AssetId = "d7d34a2cbeb4c6841905e87c51d04847" },
+            Prefab = new UnitViewLink { AssetId = "1088cee2dc6a9144fbc95e84efa273b2" },
             // BlueprintUnit.PreloadResources calls Preload even for unused effects.
             Visual = new UnitVisualParams
             {
@@ -138,7 +139,7 @@ public static class Entry
             },
             Skills = new BlueprintUnit.UnitSkills(),
             FactionOverrides = new FactionOverrides(),
-            Gender = Gender.Male,
+            Gender = Gender.Female,
             Strength = 15,
             Dexterity = 12,
             Constitution = 14,
@@ -148,7 +149,7 @@ public static class Entry
         Set(unit, "m_Faction", Ref<BlueprintFactionReference>(companion ? "72f240260881111468db610b6c37c099" : "d64258e86eeb1d8479f35a9b16f6590a"));
         Set(unit, "m_Brain", Ref<BlueprintBrainReference>(companion ? "cf986dd7ba9d4ec46ad8a3a0406d02ae" : "5abc8884c6f15204c8604cb01a2efbab"));
         Set(unit, "m_Race", Ref<BlueprintRaceReference>("0a5d473ead98b0646b94495af250fdc4"));
-        Set(unit, "m_Portrait", Ref<BlueprintPortraitReference>("67fd62af4daf4ab587b5ec77e96e9b7e"));
+        Set(unit, "m_Portrait", Ref<BlueprintPortraitReference>("fffa210b164ce9549bf8ecc7f6a3fa34"));
         Set(unit, "m_AddFacts", Array.Empty<BlueprintUnitFactReference>());
         Set(unit, "m_AdditionalTemplates", Array.Empty<BlueprintUnitTemplateReference>());
         Set(unit, "m_StartingInventory", Array.Empty<BlueprintItemReference>());
@@ -170,7 +171,9 @@ public static class Entry
         Set(levels, "m_CharacterClass", Ref<BlueprintCharacterClassReference>("48ac8db94d5de7645906c7d0ad3bcfbd"));
         if (companion)
         {
-            unit.ComponentsArray = new BlueprintComponent[] { levels };
+            var talk = new CampTalk { name = "$PFKitCampTalk", Conditions = new ConditionsChecker(), NoDialogActions = new ActionList() };
+            Set(talk, "m_Dialog", Ref<BlueprintDialogReference>(Id_CampDialog));
+            unit.ComponentsArray = new BlueprintComponent[] { levels, talk };
             return unit;
         }
         var click = new DialogOnClick { name = "$PFKitTalk", Conditions = new ConditionsChecker(), NoDialogActions = new ActionList() };
@@ -185,7 +188,7 @@ public static class Entry
         if (stopped || npc != null) return;
         try
         {
-            var allIds = new List<string> { Id_MeetingNpc, Id_Companion };
+            var allIds = new List<string> { Id_MeetingNpc, Id_Companion, Id_CampDialog, Id_CampCue };
             allIds.AddRange(GeneratedDialogs.AllBlueprintIds);
             foreach (var id in allIds)
                 if (ResourcesLibrary.TryGetBlueprint(BlueprintGuid.Parse(id)) != null)
@@ -194,6 +197,7 @@ public static class Entry
             var dialogBlueprints = GeneratedDialogs.CreateAll(MakeRecruitAction, out dialog);
             var unit = MakeUnit(false);
             var toRegister = new List<BlueprintScriptableObject> { MakeUnit(true) };
+            toRegister.AddRange(CampBlueprints());
             toRegister.AddRange(dialogBlueprints);
             toRegister.Add(unit);
             foreach (var bp in toRegister)
@@ -224,10 +228,16 @@ public static class Entry
             var area = game.LoadedAreaState;
             if (area?.MainState == null || area.Blueprint != game.CurrentlyLoadedArea || ReferenceEquals(area, handled)) return;
             handled = area;
-            if (AlreadyRecruited()) return;
+            if (AlreadyRecruited())
+            {
+                var sentry = Sentry();
+                if (sentry.Get<Kingmaker.UnitLogic.Parts.UnitPartCompanion>()?.State == Kingmaker.UnitLogic.Parts.CompanionState.Remote &&
+                    meetingArea == Area && !game.Player.Party.Contains(sentry)) AtPost(sentry);
+                return;
+            }
             var existing = area.AllEntityData.OfType<UnitEntityData>().SingleOrDefault(u => u.OriginalBlueprint == npc);
             var hero = game.Player.MainCharacter.Value;
-            var point = meetingArea == Area ? new Vector3(118.7f, 39.81f, 153.57f) : hero.Position + Vector3.right;
+            var point = meetingArea == Area ? Post : hero.Position + Vector3.right;
             var actor = existing ?? game.EntityCreator.SpawnUnit(npc, point, Quaternion.identity, area.MainState);
             if (actor?.View == null) throw new InvalidOperationException("No meeting NPC view");
             if (openMeeting)

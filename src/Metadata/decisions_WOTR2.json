@@ -1,0 +1,58 @@
+{
+  "Camelia": [
+    {
+      "bad": "6fa4a39db9012d44391d6050d4e854b8",
+      "good": "3fe6e02059d42e04db7eaf8eee6981f8",
+      "reason": "Первый ответ ведёт к реплике с действием исключения Камелии из отряда. Другой ведёт к сцене после ритуала. Само согласие ещё не означает начало романа.",
+      "step": "Благородный порыв — глава 3, Дрезен, сцена после ритуала",
+      "proof": "World/Dialogs/Companions/CompanionQuests/Camellia/Q1_NobleIntent/CamelliaRedHanded/AnswersList_0034.Data.Answers; Answer_0044.Data.NextCue; Answer_0035.Data.NextCue",
+      "repair": "Вернитесь к разговору после ритуала. Если Камелия осталась в отряде, проверьте личный разговор в Дрезене до конца третьей главы."
+    }
+  ],
+  "Lann": [
+    {
+      "bad": "716fefb75a8441443b3441686aae626e",
+      "good": "08314f6d59db6a0448b17dada693f447",
+      "reason": "Второй ответ запускает отметку LannRomance_LannTrue1. Другой ответ сам её не даёт.",
+      "step": "Чтение — короткая лагерная сцена после Дрезена",
+      "proof": "World/Dialogs/Companions/CompanionRomances/Lann/ShortEvent_1/AnswersList_0007.Data.Answers; Answer_0008.Data.OnSelect.Actions[0].Etude; Answer_0008.Data.NextCue",
+      "repair": "После взятия Дрезена повторите сцену чтения на вылазке. Предложите почитать вслух и пообещайте не смеяться."
+    },
+    {
+      "bad": "e09be0ae3c06b5b49907eccf9ca62123",
+      "good": "01367db7c5a77df41a3fdf6c6fafd28c",
+      "reason": "Первый ответ напрямую завершает этюд романа Ланна. Второй не содержит этого действия.",
+      "step": "Свидание — глава 3, короткое событие DateWithLann",
+      "proof": "CompanionRomances/Lann/Event3/DateWithLann/Answer_0006.Data.ParentAsset; Answer_0006.Data.OnSelect.Actions[0].Etude; Answer_0005.Data.ParentAsset; Answer_0005.Data.NextCue",
+      "repair": "Повторите начало свидания и согласитесь посмотреть, что будет дальше. Проверьте, остался ли роман активен."
+    }
+  ],
+  "SosielVaenic": [
+    {
+      "bad": "0cedf0ffc071496a9e8bca6e95c6b610",
+      "good": "4be173834f0585e4eaeda4244d8b40c8",
+      "reason": "Второй ответ даёт отметку SosielConfidence_Flower. Отсутствие одной отметки не доказывает провал финала.",
+      "step": "Цветок — дополнительная сцена главы 3",
+      "proof": "World/Dialogs/Companions/CompanionRomances/Sosiel/Additional_C3/Sosiel_Flower/AnswersList_0016.Data.Answers; Answer_0018.Data.OnSelect.Actions[0].Etude; Answer_0018.Data.NextCue; Answer_0001.Data.NextCue",
+      "repair": "Если нужна эта отметка, повторите сцену с цветком и выберите вторую реплику. Проверьте состояние этюда после разговора."
+    },
+    {
+      "bad": "00c0317341f322248b0dfcfe922abbb3",
+      "good": "3777ba29214af74429fc4fbc0ebc233d",
+      "reason": "Первый ответ напрямую завершает этюд романа Зосиэля. Второй не содержит этого действия.",
+      "step": "Личный диалог с Зосиэлем — глава/локация не подтверждены в источниках",
+      "proof": "CompanionDialogues/Sosiel/Answer_0255.Data.ParentAsset; Answer_0255.Data.OnSelect.Actions[0].Etude; Answer_0254.Data.ParentAsset; Answer_0254.Data.NextCue",
+      "repair": "Вернитесь к личному разговору, разрешите Зосиэлю остаться рядом и проверьте состояние романа."
+    }
+  ],
+  "Wenduag": [
+    {
+      "bad": "854833cfdf48e5b4abc6445bb6e0bc3e",
+      "good": "46904e95d3d239d478b6a083f2477114",
+      "reason": "Второй ответ ведёт к сцене с запуском активного этапа романа. Первый ведёт к другой реплике.",
+      "step": "Начало романа — глава 3, личный диалог с Вендуаг в Дрезене",
+      "proof": "World/Dialogs/Companions/CompanionDialogues/Wenduag/AnswersList_0205.Data.Answers; Answer_0206.Data.NextCue; Answer_0207.Data.NextCue; CompanionRomances/Wenduag/Autostart/Cue_0017.Data.OnStop.Actions",
+      "repair": "Повторите личный разговор, ответьте на флирт Вендуаг и проверьте, началась ли следующая сцена."
+    }
+  ]
+}

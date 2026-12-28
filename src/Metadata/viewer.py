@@ -63,6 +63,21 @@ def request(args):
                 item["fields"] = fields(game, item)
             except (KeyError, OSError, ValueError):
                 item["fields"] = None
+    if action == "refs" and args.get("graph"):
+        from class_lab import components
+        from mechanics import Reports
+        result["components"] = []
+        try:
+            uri = (bp.CACHE / (game + ".sqlite")).as_uri() + "?mode=ro"
+            with closing(sqlite3.connect(uri, uri=True)) as db:
+                report = Reports(game, db)
+                if report.revision != args["revision"]:
+                    raise ValueError("stale revision")
+                source, raw = report.read(args["term"])
+                result["components"] = list(dict.fromkeys(
+                    kind for _, kind, _ in components(report, raw) if kind))
+        except (KeyError, OSError, ValueError, sqlite3.Error):
+            result["warning"] = "components_unavailable"
     if action == "refs":
         side = "source" if args.get("direction") == "in" else "target"
         for link in result["items"]:

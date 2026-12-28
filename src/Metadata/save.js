@@ -61,7 +61,7 @@ const StorySave = (() => {
   requireValue(typeof uid==='string' && uid.length>0);
   const hero=files['party.json'].m_EntityData.find(e=>e.UniqueId===uid);
   requireValue(uid && hero,'Не найден главный герой.');
-  const state={game,chapter:p.Chapter,gender:hero.Descriptor?.CustomGender,
+  const state={game,gameId:h.GameId,chapter:p.Chapter,gender:hero.Descriptor?.CustomGender,
    version:h.CompatibilityVersion,versions:h.Versions,campaign:h.Campaign||h.CampaignDLC||null,
    flags:{},quests:{},objectives:{},etudes:{},answers:{},cues:{},dialogs:{}};
   function put(group,id,value){
@@ -156,6 +156,27 @@ const StorySave = (() => {
   }
   return {yes:yes===null?null:c.Not?!yes:yes,actual};
  }
- return {read,compare,extract,test};
+ function availability(record,state,id){
+  const logic=record.logic||{};
+  if(logic.ShowOnce&&id&&state.answers?.[id])return false;
+  if(record.unverified||logic.AlignmentRequirement||logic.MythicRequirement||logic.ShowOnceCurrentDialog)return null;
+  const tests=['ShowConditions','SelectConditions','Conditions']
+   .filter(key=>logic[key]?.Conditions?.length).map(key=>test(logic[key],state).yes);
+  return tests.includes(false)?false:tests.includes(null)?null:true;
+ }
+ function decision(pair,records,state,earlier){
+  const {bad,good}=pair;
+  const selected=s=>!s?.answers?'unknown':s.answers[bad]&&s.answers[good]?'both':
+   s.answers[bad]?'bad':s.answers[good]?'good':'unseen';
+  const same=!!state.gameId&&state.gameId===earlier?.gameId;
+  const before=same?selected(earlier):'unknown';
+  const now=selected(state);
+  const candidate=before==='unseen'&&now==='bad'&&earlier.chapter<=state.chapter
+   &&availability(records[good],earlier)===true
+   &&availability(records[bad],earlier)===true;
+  return {now,before,candidate};
+ }
+ return {read,compare,extract,test,availability,decision};
+
 })();
 if(typeof module!=='undefined')module.exports=StorySave;

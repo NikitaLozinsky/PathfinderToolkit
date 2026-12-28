@@ -18,6 +18,8 @@ internal static partial class SaveProfile
 {
     private static string root, expected, fault, output;
     private static string outputSuffix="_PFKITRESULT.zks";
+    private static readonly bool RosterMode = Array.IndexOf(Environment.GetCommandLineArgs(), "-pfroster") >= 0;
+    private static readonly bool ProgressionMode = Array.IndexOf(Environment.GetCommandLineArgs(), "-pfprogression") >= 0;
     private static readonly bool RecipeMode = Array.IndexOf(Environment.GetCommandLineArgs(), "-pfrecipe") >= 0;
     private static bool loading, requested, callback;
     private static volatile bool written;
@@ -198,9 +200,31 @@ internal static partial class SaveProfile
         if (r.command!="save") return true;
         if (!manager.IsSaveAllowed() ||
 #else
+        if ((RosterMode || ProgressionMode) && r.command == "control")
+        {
+            try
+            {
+                var methodName = ProgressionMode ? "PathfinderTestCompanion.Entry:ProgressionStep" : "PathfinderTestCompanion.Entry:RosterStep";
+                var step = AccessTools.Method(methodName);
+                if (step == null) throw new InvalidOperationException("sentry_missing");
+                r.control = (string)step.Invoke(null, new object[] { arg });
+            }
+            catch (Exception ex) { r.state = "blocked"; r.reason = ex.GetBaseException().Message; }
+            return true;
+        }
         if (r.command=="control") { Control.Handle(r,arg,expected); return true; }
         if (r.command=="area_units") { AreaProbe.Read(r, arg); return true; }
-        if (r.command=="party_state") { PartyProbe.Read(r); return true; }
+        if (r.command=="party_state") {
+            PartyProbe.Read(r);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-pfweapons") >= 0)
+            {
+                CheckDirectory();
+                WeaponProbe.Write(Path.Combine(root, "weapons.json"));
+                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-pfbladeposes") >= 0)
+                    BladePoses.Start(root);
+            }
+            return true;
+        }
         if (r.command=="unit_state") { PartyProbe.ReadUnit(r, arg); return true; }
         if (r.command=="mod_state") return true;
         if (r.command=="ui_probe") return true;
@@ -224,7 +248,7 @@ internal static partial class SaveProfile
 #endif
         requested=true;
 #if !KINGMAKER
-        if (!TokenProbe.Enabled && !StoryProbe.Enabled && !RecipeMode) player.GainMoney(1);
+        if (!TokenProbe.Enabled && !StoryProbe.Enabled && !RecipeMode && !RosterMode && !ProgressionMode) player.GainMoney(1);
 #endif
         game.SaveGame(permit,()=>callback=true);
         r.state="saving";

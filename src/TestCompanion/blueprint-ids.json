@@ -130,6 +130,22 @@
         "PathfinderTestCompanion_ScoutedPass"
       ],
       "retired": false
+    },
+    {
+      "key": "CampDialog",
+      "guid": "1ea0e54bd8784963a39e2523e8af3987",
+      "names": [
+        "PathfinderTestCompanion_CampDialog"
+      ],
+      "retired": false
+    },
+    {
+      "key": "CampCue",
+      "guid": "f7892b24e57143cba85e1c828f36b9da",
+      "names": [
+        "PathfinderTestCompanion_CampCue"
+      ],
+      "retired": false
     }
   ]
 }

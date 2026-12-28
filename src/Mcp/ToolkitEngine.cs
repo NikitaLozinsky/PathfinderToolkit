@@ -168,21 +168,22 @@ public sealed class ToolkitEngine
             PathGuard.ResolveInside(_repoRoot, "src", project);
             return RunMetadata(["src/Metadata/project_links.py", "src/" + project, guid, "--limit", size.ToString()], token);
         }
+        bool search = action is "search" or "classes" or "mechanics";
         if (action == "refs")
             RejectUnknownProperties(args, "game", "action", "guid", "direction", "depth", "candidates", "limit", "cursor", "revision");
         else
-            RejectUnknownProperties(args, "game", "action", action == "search" ? "query" : "guid", "limit", "cursor", "revision");
+            RejectUnknownProperties(args, "game", "action", search ? "query" : "guid", "limit", "cursor", "revision");
         string game = GetRequiredString(args, "game");
-        string term = GetRequiredString(args, action == "search" ? "query" : "guid");
+        string term = GetRequiredString(args, search ? "query" : "guid");
         string direction = GetOptionalString(args, "direction") ?? "out";
         string? revision = GetOptionalString(args, "revision");
         string? cursor = GetOptionalString(args, "cursor");
         int limit = GetOptionalInt(args, "limit", 10, 1, 20);
         int depth = GetOptionalInt(args, "depth", 1, 1, 5);
-        if (game is not ("KM" or "WOTR") || action is not ("search" or "get" or "refs") ||
+        if (game is not ("KM" or "WOTR") || action is not ("search" or "get" or "refs" or "classes" or "mechanics") ||
             direction is not ("in" or "out") || term.Length > 256 || string.IsNullOrWhiteSpace(term) ||
-            term.Any(char.IsControl) || (action != "search" && !Guid.TryParseExact(term, "N", out _)) ||
-            (action != "search" && term.Length != 32) ||
+            term.Any(char.IsControl) || (!search && !Guid.TryParseExact(term, "N", out _)) ||
+            (!search && term.Length != 32) ||
             (revision != null && !Regex.IsMatch(revision, @"\A[0-9a-f]{64}\z")) ||
             (cursor != null && !Regex.IsMatch(cursor, @"\A[0-9a-f]{64}:[1-9][0-9]{0,8}\z")))
             throw new ToolkitErrorException("invalid_arguments", "Invalid blueprint parameters.");

@@ -1,8 +1,13 @@
-param([Parameter(Mandatory)][ValidatePattern('^[A-F0-9]{64}$')][string]$SaveId, [string]$CancelFile, [switch]$Drive,
+param([Parameter(Mandatory)][ValidatePattern('^[A-F0-9]{64}$')][string]$SaveId, [string]$CancelFile, [switch]$Drive, [switch]$RosterCycle, [switch]$ProgressionCycle, [switch]$ReadOnly,
     [ValidateSet('Meeting','Join','Decline','Full')][string]$Choice='Meeting')
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
 $bin="$root/src/TestCompanion/bin/Release/net48"
+if ($env:PFKIT_BASELINE_BRIDGE) {
+    $base=(Resolve-Path -LiteralPath $env:PFKIT_BASELINE_BRIDGE).Path
+    & "$PSScriptRoot/VerifyCompanionBaseline.ps1" -Directory $base
+    $bin=Join-Path $base 'companion'
+}
 $dest=Join-Path $env:WOTR_PATH 'Mods/PathfinderTestCompanion'
 if ((Test-Path $dest) -or (Get-Process Wrath -ErrorAction SilentlyContinue) -or (Test-Path "$root/artifacts/bridge/run.json")) {
     throw 'Close WotR or inspect the existing test installation first'
@@ -16,7 +21,16 @@ Write-Host "Test installation journal $backup"
 New-Item -ItemType Directory -Path $dest | Out-Null
 try {
     foreach ($file in $known.Keys) {Copy-Item -LiteralPath "$bin/$file" -Destination $dest}
-    if ($Drive) {
+    if ($RosterCycle) {
+        if ($Drive -or $ProgressionCycle -or $Choice -ne "Meeting") {throw 'Choose one companion scenario'}
+        & "$PSScriptRoot/SaveCycle.ps1" -SaveId $SaveId -RosterCycle -ReadOnly:$ReadOnly -CancelFile $CancelFile
+    } elseif ($ProgressionCycle) {
+        if ($Drive -or $Choice -ne "Meeting") {throw 'Choose one companion scenario'}
+        & "$PSScriptRoot/SaveCycle.ps1" -SaveId $SaveId -ProgressionCycle -ReadOnly:$ReadOnly -CancelFile $CancelFile
+    } elseif ($ReadOnly) {
+        if ($Drive -or $Choice -ne "Meeting") {throw "ReadOnly cannot select a choice"}
+        & "$PSScriptRoot/SaveCycle.ps1" -SaveId $SaveId -ReadOnly
+    } elseif ($Drive) {
         & "$PSScriptRoot/SaveCycle.ps1" -SaveId $SaveId -ReadOnly -Drive lab -WithSentry
     } else {
         & "$PSScriptRoot/SaveCycle.ps1" -SaveId $SaveId -CompanionTest -Choice $Choice -CancelFile $CancelFile
