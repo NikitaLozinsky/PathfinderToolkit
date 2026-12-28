@@ -5,7 +5,7 @@
 Из корня репозитория в PowerShell с Python 3.13 и .NET 8. Нужны установленные игровые DLL и локальные индексы API и объектов для выбранной игры. Проверка читает данные без запуска мода.
 
 ```powershell
-dotnet build src/Metadata
+dotnet build src/Metadata -c Release
 py -B src/Metadata/modcheck.py WOTR src/Token src/Token/bin/Release/net48 --verify
 ```
 
@@ -28,10 +28,10 @@ JSON содержит команду повторения, ревизию, пу�
 
 ## Единый прогон модификации
 
-Сценарий MCP `modcheck` проверяет WotR PathfinderToken v1 на ручной копии из [библиотеки](SAVES.md). Нужны Release-сборка MCP, Debug-сборка Metadata, локальные индексы API и блюпринтов WotR, Python 3.13 и PowerShell 7. Запуск через сервер или его CLI использует один исполнитель.
+Сценарий MCP `modcheck` проверяет WotR PathfinderToken v1 на ручной копии из [библиотеки](SAVES.md). Нужны Release-сборка MCP, Release-сборка Metadata, локальные индексы API и блюпринтов WotR, Python 3.13 и PowerShell 7. Запуск через сервер или его CLI использует один исполнитель.
 
 ```powershell
-dotnet build src/Metadata
+dotnet build src/Metadata -c Release
 dotnet build src/Mcp -c Release
 $mcp = 'src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll'
 $request = @{scenario='modcheck';saveId=$SaveId;owner='quality';requestKey=[guid]::NewGuid().ToString('N')}

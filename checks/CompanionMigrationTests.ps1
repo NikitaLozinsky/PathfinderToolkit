@@ -42,7 +42,7 @@ if (!$genCs.Contains('Id_Companion = "4000eeeec53b4122aa8e8b893e3ca048"') -or
 Write-Host 'PASS package B build (Companion renamed, Decline retired, StateVersion added)'
 
 # 3. Run static modcheck.py against baseline A registry
-dotnet build "$root/src/Metadata" --nologo | Out-Host
+dotnet build "$root/src/Metadata" -c Release --nologo | Out-Host
 if ($LASTEXITCODE) { throw 'Metadata build failed' }
 $binB = Join-Path $projB 'bin/Release/net48'
 $modcheckJson = & py -3.13 -B "$root/src/Metadata/modcheck.py" WOTR $projB $binB --previous "$base/companion/blueprint-ids.json"

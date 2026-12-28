@@ -3,11 +3,13 @@ import json
 import os
 from pathlib import Path
 import shutil
+import sys
 import subprocess
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
-READER = ROOT / "src/Metadata/bin/Debug/net8.0/Metadata.dll"
+sys.path.insert(0, str(ROOT / "src/Metadata"))
+from api import READER, build_reader
 ROLL = "Kingmaker.RuleSystem.Rules.RuleAttackRoll"
 
 
@@ -59,6 +61,6 @@ def survey(game, folder):
 
 
 if __name__ == "__main__":
-    subprocess.run(["dotnet", "build", ROOT / "src/Metadata"], check=True)
+    build_reader()
     survey("KM", "Kingmaker_Data")
     survey("WOTR", "Wrath_Data")

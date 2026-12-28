@@ -45,7 +45,7 @@ function Build-Variant([string]$SubDir, [string]$Defines = '') {
     return (Join-Path $dir 'bin/Release/net48')
 }
 
-dotnet build "$root/src/Metadata" --nologo | Out-Host
+dotnet build "$root/src/Metadata" -c Release --nologo | Out-Host
 if ($LASTEXITCODE) { throw 'Metadata build failed' }
 
 $binB = Build-Variant 'build-B'

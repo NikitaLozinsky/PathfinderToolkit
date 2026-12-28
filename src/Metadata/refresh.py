@@ -131,7 +131,7 @@ def rebuild(game, stage, paths, changed, old):
                     continue
                 except (ValueError, sqlite3.Error):
                     target.unlink()
-            subprocess.run(["dotnet","build",api.ROOT / "src/Metadata"], check=True)
+            api.build_reader()
             api.build(game, api.managed(game), target)
         elif key == "localization":
             script = exporter(sources[key].with_name("loc.py"), work, game)

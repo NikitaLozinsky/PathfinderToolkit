@@ -9,7 +9,7 @@
 Из корня репозитория (требуются Python 3.13, .NET 8 и собранный `src/Metadata`):
 
 ```powershell
-dotnet build src/Metadata
+dotnet build src/Metadata -c Release
 # Полный профиль WotR с сохранением отчёта в artifacts
 py -3.13 -B src/Metadata/patch_map.py WOTR --only-overlaps --output artifacts/patches/wotr-map.json
 

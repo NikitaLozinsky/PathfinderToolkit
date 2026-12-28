@@ -11,8 +11,12 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[2]
-READER = ROOT / "src/Metadata/bin/Debug/net8.0/Metadata.dll"
+READER = ROOT / "src/Metadata/bin/Release/net8.0/Metadata.dll"
 FOLDERS = {"KM": "Kingmaker_Data", "WOTR": "Wrath_Data"}
+
+
+def build_reader():
+    subprocess.run(["dotnet", "build", ROOT / "src/Metadata", "-c", "Release"], check=True)
 
 
 def managed(game):
@@ -172,7 +176,7 @@ if __name__ == "__main__":
     find.add_argument("--limit", type=int, default=20)
     args = parser.parse_args()
     if args.action == "build":
-        subprocess.run(["dotnet", "build", ROOT / "src/Metadata"], check=True)
+        build_reader()
         build(args.game, managed(args.game), database(args.game))
     else:
         print(json.dumps(search(args.game, args.query, args.owner, args.limit), indent=2))
