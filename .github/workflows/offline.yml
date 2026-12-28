@@ -23,6 +23,13 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: dotnet build src/Metadata/Metadata.csproj -c Release
+      - run: python -X utf8 -B checks/MetadataOffline.py
+      - run: python -X utf8 -B checks/DialogBuilderTests.py
+      - run: python -X utf8 -B checks/DialogEditorTests.py
       - run: dotnet build src/Client/Client.csproj -c Release
       - run: dotnet build src/Mcp/Mcp.csproj -c Release
       - run: dotnet src/Client/bin/Release/net8.0-windows/Client.dll test
