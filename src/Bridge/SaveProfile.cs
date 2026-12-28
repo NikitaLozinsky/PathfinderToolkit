@@ -204,6 +204,25 @@ internal static partial class SaveProfile
         {
             try
             {
+                if (RosterMode && arg == "beacon_read")
+                {
+                    var matches = UnityEngine.Resources.FindObjectsOfTypeAll<UnityEngine.GameObject>()
+                        .Where(o => o.name == "PfKit17.Caves1.Beacon" && o.scene.isLoaded).ToArray();
+                    var obj = matches.FirstOrDefault();
+                    var light = obj?.GetComponentInChildren<UnityEngine.Light>();
+                    var t = obj?.transform;
+                    r.control = Newtonsoft.Json.JsonConvert.SerializeObject(new {
+                        count = matches.Length, scene = obj?.scene.name, active = obj?.activeInHierarchy,
+                        position = t?.position.ToString(), yaw = t?.eulerAngles.y, scale = t?.localScale.ToString(),
+                        error = t == null ? -1 : UnityEngine.Vector3.Distance(t.position, new UnityEngine.Vector3(117.2f,39.81f,153.57f)),
+                        unitScale = t != null && t.localScale == UnityEngine.Vector3.one,
+                        meshes = obj?.GetComponentsInChildren<UnityEngine.MeshRenderer>().Count(m => m.enabled && m.sharedMaterial.shader.isSupported),
+                        point = light && light.isActiveAndEnabled && light.type == UnityEngine.LightType.Point,
+                        range = light?.range, intensity = light?.intensity,
+                        bundle = UnityEngine.AssetBundle.GetAllLoadedAssetBundles().Any(b => b.name == "pfkitbeacon.assets")
+                    });
+                    return true;
+                }
                 var methodName = ProgressionMode ? "PathfinderTestCompanion.Entry:ProgressionStep" : "PathfinderTestCompanion.Entry:RosterStep";
                 var step = AccessTools.Method(methodName);
                 if (step == null) throw new InvalidOperationException("sentry_missing");
@@ -292,7 +311,8 @@ internal static partial class SaveProfile
         if (r.command!="load") return;
 #if KINGMAKER
         if (input==null || slots[0].CompatibilityVersion!=1 || slots[0].DlcRequired ||
-            slots[0].CampaignDLC.ToString()!="None" || slots[0].Area?.AssetGuid!=Prologue)
+            slots[0].CampaignDLC.ToString()!="None" || !slots[0].Area ||
+            (!ReadOnly && slots[0].Area.AssetGuid!=Prologue))
 #else
         if (input==null || !slots[0].CheckDlcAvailable())
 #endif

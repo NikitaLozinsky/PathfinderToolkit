@@ -3,6 +3,7 @@ param(
     [ValidateSet('WotR','Kingmaker')][string]$Adapter='WotR',
     [int]$TimeoutMs=6000,
     [string]$SaveId,
+    [switch]$KmReadOnly,
     [string]$TokenAttempt,
     [string]$StaleAttempt,
     [ValidateSet('route','lab')][string]$Drive, [switch]$CompanionTest, [switch]$OpenMeeting, [switch]$FullParty, [switch]$RosterCycle, [switch]$ProgressionCycle,
@@ -17,6 +18,7 @@ $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Saves.ps1"
 $repo=Split-Path $PSScriptRoot
 $km=$Adapter -eq 'Kingmaker'
+if ($KmReadOnly -and (!$km -or $Action -ne 'start' -or $SaveId -cnotmatch '^[A-F0-9]{64}$')) {throw 'Expected Kingmaker start with a copy'}
 if ($km) {
     . "$PSScriptRoot/KingmakerSaves.ps1"
     if ($Drive -or $Action -eq 'ordinary' -or $TokenAttempt -or $StaleAttempt -or $Story -or $RecipeMode -or $Assets -or $OmmSourceDir -or $OmmModName) {throw 'unsupported_command'}
@@ -85,7 +87,7 @@ if ($Action -in 'start','ordinary') {
     if (Test-Path $paramsPath) {Copy-Item $paramsPath "$folder/Params.before.xml"}
     if ($SaveId) {
         if ($Action -ne 'start') {throw 'Only explicit test sessions can load saves'}
-        if ($km) {New-KmProfile $key $SaveId $folder}
+        if ($km) {New-KmProfile $key $SaveId $folder -ReadOnly:$KmReadOnly}
         else {
             if ($SaveId -and $SaveId -ne 'empty' -and $SaveId -cmatch '^[A-F0-9]{64}$' -and
                 (Get-SlotInfo "$library/$SaveId.zks").CompatibilityVersion -ne 2) {throw 'wrong_game_or_campaign'}
@@ -160,6 +162,7 @@ if ($Action -in 'start','ordinary') {
         $launchArgs="-applaunch $appId"
         if (!$run.ordinary) {$launchArgs+=" -pfkit=$key"}
         if ($SaveId) {$launchArgs+=" -pfprofile=$SaveId"}
+        if ($KmReadOnly) {$launchArgs+=" -pfkmreadonly"}
         if ($TokenAttempt) {$launchArgs+=" -pftoken=$($expected.mvid)"}
         if ($Drive -and $SaveId -and !$run.ordinary) {$launchArgs+=" -pfdrive=$Drive"}
         if ($Story) {$launchArgs+=" -pfstory"}

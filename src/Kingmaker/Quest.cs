@@ -15,6 +15,7 @@ internal static partial class SaveProfile
     private const string Prologue="0a89ba823d7eab045949d98cf22dcd2c";
     private const string Goal="319ba8947403b03429e749f07aeb0af4";
     private static bool changed;
+    private static readonly bool ReadOnly = Array.IndexOf(Environment.GetCommandLineArgs(), "-pfkmreadonly") >= 0;
 
     private static bool CheckKmWrite(string ___m_FolderName)
     {
@@ -27,9 +28,24 @@ internal static partial class SaveProfile
     private static bool ObserveQuest(Wire r,string arg)
     {
         var game=Game.Instance;
+        if (game.Player.StartPreset?.AssetGuid!="d673702583d8ca14db0cd2f30363b7d3")
+        {r.state="blocked";r.reason="wrong_campaign";return false;}
+        if (ReadOnly)
+        {
+            if (r.command.StartsWith("dialog_",StringComparison.Ordinal))
+            {
+                r.control=KmDialog.Handle(r.command,arg,r.area);
+                return false;
+            }
+            if (r.command=="save" || r.command=="quest_complete" || r.command=="auto_check")
+            {r.state="blocked";r.reason="read_only";return false;}
+            return true;
+        }
+        if (r.command.StartsWith("dialog_",StringComparison.Ordinal))
+        {r.state="blocked";r.reason="wrong_profile";return false;}
         var book=game.Player.QuestBook;
         var goal=ResourcesLibrary.TryGetBlueprint<BlueprintQuestObjective>(Goal);
-        if (!goal || r.area!=Prologue || game.Player.StartPreset?.AssetGuid!="d673702583d8ca14db0cd2f30363b7d3")
+        if (!goal || r.area!=Prologue)
         {r.state="blocked";r.reason="wrong_campaign";return false;}
         r.objective=Goal;
         r.objectiveState=book.GetObjectiveState(goal).ToString();

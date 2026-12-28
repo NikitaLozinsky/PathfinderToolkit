@@ -9,7 +9,8 @@
     <PythonExe Condition="'$(PythonExe)' == ''">py -3.13</PythonExe>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="$(Managed)\UnityModManager\0Harmony.dll;$(Managed)\UnityModManager\UnityModManager.dll;$(Managed)\Assembly-CSharp.dll;$(Managed)\Owlcat.SharedTypes.dll;$(Managed)\Owlcat.Runtime.Core.dll;$(Managed)\Owlcat.Runtime.Validation.dll;$(Managed)\Newtonsoft.Json.dll;$(Managed)\UnityEngine.CoreModule.dll;$(Managed)\UnityEngine.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityModManager\0Harmony.dll;$(Managed)\UnityModManager\UnityModManager.dll;$(Managed)\Assembly-CSharp.dll;$(Managed)\AstarPathfindingProject.dll;$(Managed)\UnityEngine.PhysicsModule.dll;$(Managed)\Owlcat.SharedTypes.dll;$(Managed)\Owlcat.Runtime.Core.dll;$(Managed)\Owlcat.Runtime.Validation.dll;$(Managed)\Newtonsoft.Json.dll;$(Managed)\UnityEngine.CoreModule.dll;$(Managed)\UnityEngine.AssetBundleModule.dll;$(Managed)\UnityEngine.dll" Private="false" />
+    <EmbeddedResource Include="bond.json" LogicalName="bond.json" />
     <None Update="Info.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="ValidateBlueprintIds" BeforeTargets="CoreCompile">

@@ -467,7 +467,18 @@ def render(data):
     return output
 
 
+def sentry_dossier():
+    root = Path(__file__).parent.parent / "TestCompanion"
+    rules = json.loads((root / "bond.json").read_bytes())
+    registry = json.loads((root / "blueprint-ids.json").read_bytes())
+    rules["ids"] = {obj["key"]: obj["guid"] for obj in registry["objects"]
+                    if obj["key"] in rules["Lines"] or obj["key"] in ("Companion", "SealQuest", "BookRest")}
+    payload = json.dumps(rules, ensure_ascii=False).replace("<", "\\u003c")
+    save(DIRECTORY / "WOTR/Sentry.html", template("sentry.html").replace("/*RULES*/", payload))
+
+
 def catalog():
+    sentry_dossier()
     blocks = []
     meta = {}
     for game, title in (("WOTR","Wrath of the Righteous"), ("KM","Kingmaker")):
@@ -485,6 +496,10 @@ def catalog():
             names = " ".join([name,token,*aliases])
             items.append(f'<a href="{game}/{token}.html" data-kind="{kind}" data-game="{game}" data-token="{token}" data-names="{names}">'
                          f'<span class="pic">{picture}</span><b>{DISPLAY.get(token,name)}</b>{badge}</a>')
+        if game == "WOTR":
+            items.append('<a href="WOTR/Sentry.html" data-kind="romance" data-game="WOTR" data-token="Sentry" '
+                         'data-names="Дозорная Sentry PathfinderTestCompanion"><span class="pic"></span>'
+                         '<b>Дозорная</b><em>Тестовый мод</em></a>')
         if items:
             blocks.append(f'<section><h2>{title} <small>{len(items)}</small></h2><div class="grid">{"".join(items)}</div></section>')
     html = template("catalog.html").replace("/*META*/",json.dumps(meta))

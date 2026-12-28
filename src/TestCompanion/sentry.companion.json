@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "game": "WOTR",
+  "registry": "blueprint-ids.json",
+  "dialog": "dialogs/recruitment.dialog.json",
+  "extensions": [
+    "Entry.cs", "Progression.cs", "Roster.cs", "RoomProbe.cs", "Beacon.cs",
+    "Seal.cs", "Book.cs", "Bond.cs", "bond.json", "Finale.cs",
+    "blueprint-ids.released.json", "Info.json", "TestCompanion.csproj"
+  ]
+}

@@ -60,6 +60,13 @@ public static partial class Entry
         bool ru = __result.Locale == Locale.ruRU;
         __result.PutString(Prefix + "Name", ru ? "Дозорная" : "Sentry");
         __result.PutString(Prefix + "CampCue", ru ? "В лагере всё спокойно. Я останусь на посту." : "All quiet in camp. I'll stay on watch.");
+        __result.PutString(Prefix + "RoomArea", ru ? "Караульная" : "Guardroom");
+        SealStrings(__result, ru);
+        FinalStrings(__result, ru);
+        foreach (var line in Bond.Lines)
+            __result.PutString(Prefix + line.Key, line.Value[ru ? 0 : 1]);
+        __result.PutString(Prefix + "BookReaction", ru ? "Погоди, дай угадаю. Опять устав караульной службы?" : "Wait, let me guess. The watch manual again?");
+        __result.PutString(Prefix + "BookRest", ru ? "Помнишь, мы спросили, что читает Клэйм? А я ведь всерьёз думала, что это устав. Завтра попрошу у него эту книгу. Хочу узнать, о чём писала святая." : "Remember asking what Claime was reading? I really thought it was the watch manual. Tomorrow I’ll borrow that book. I want to know what the saint wrote.");
         GeneratedDialogs.RegisterLocalizations(__result);
     }
 
@@ -188,7 +195,11 @@ public static partial class Entry
         if (stopped || npc != null) return;
         try
         {
-            var allIds = new List<string> { Id_MeetingNpc, Id_Companion, Id_CampDialog, Id_CampCue };
+            var allIds = new List<string> { Id_MeetingNpc, Id_Companion, Id_CampDialog, Id_CampCue, Id_BookReaction, Id_BookRest, Id_BookDialog };
+            if (RoomInstalled) allIds.AddRange(new[] { Id_RoomArea, Id_RoomEntry });
+            allIds.AddRange(SealIds);
+            allIds.AddRange(FinalIds);
+            allIds.AddRange(BondIds.Values);
             allIds.AddRange(GeneratedDialogs.AllBlueprintIds);
             foreach (var id in allIds)
                 if (ResourcesLibrary.TryGetBlueprint(BlueprintGuid.Parse(id)) != null)
@@ -197,6 +208,11 @@ public static partial class Entry
             var dialogBlueprints = GeneratedDialogs.CreateAll(MakeRecruitAction, out dialog);
             var unit = MakeUnit(false);
             var toRegister = new List<BlueprintScriptableObject> { MakeUnit(true) };
+            if (RoomInstalled) toRegister.AddRange(RoomBlueprints());
+            toRegister.AddRange(SealBlueprints());
+            toRegister.AddRange(FinalBlueprints());
+            toRegister.AddRange(BondBlueprints());
+            toRegister.AddRange(BookBlueprints());
             toRegister.AddRange(CampBlueprints());
             toRegister.AddRange(dialogBlueprints);
             toRegister.Add(unit);
@@ -205,6 +221,8 @@ public static partial class Entry
                 bp.OnEnable();
                 ResourcesLibrary.BlueprintsCache.AddCachedBlueprint(bp.AssetGuid, bp);
             }
+            InstallBookReaction();
+            InstallFinalPage();
             npc = unit;
             mod.Logger.Log($"Registered meeting, companion and authored dialog ({dialogBlueprints.Length} blueprints from {GeneratedDialogs.SourceFile})");
         }
@@ -223,11 +241,14 @@ public static partial class Entry
         try
         {
             var game = Game.Instance;
-            if (game == null || game.IsLoadingSave || game.CurrentlyLoadedArea?.AssetGuid.ToString() != meetingArea ||
+            if (game == null || game.IsLoadingSave || LoadingProcess.Instance.IsLoadingInProcess) return;
+            TryBookRest(game);
+            if (game.CurrentlyLoadedArea?.AssetGuid.ToString() != meetingArea ||
                 LoadingProcess.Instance.IsLoadingInProcess || game.Player?.MainCharacter.Value == null) return;
             var area = game.LoadedAreaState;
             if (area?.MainState == null || area.Blueprint != game.CurrentlyLoadedArea || ReferenceEquals(area, handled)) return;
             handled = area;
+            PlaceBeacon();
             if (AlreadyRecruited())
             {
                 var sentry = Sentry();

@@ -1,0 +1,207 @@
+{
+  "Lines": {
+    "BondFlirt": [
+      "После той беседы о книгах мне хочется чаще оставаться с тобой наедине.",
+      "Since we talked about books, I’ve wanted more time alone with you."
+    ],
+    "BondFriends": [
+      "Я дорожу нашей дружбой. Давай оставим всё как есть.",
+      "I value our friendship. Let’s keep it that way."
+    ],
+    "BondCourt": [
+      "Ты доверила мне тот пропуск. Теперь доверь мне своё сердце.",
+      "You trusted me with that pass. Will you trust me with your heart?"
+    ],
+    "BondPromise": [
+      "Ты мне дорога, но у меня есть обещание другому человеку.",
+      "I care for you, but I’ve made a promise to someone else."
+    ],
+    "BondChoose": [
+      "Прежнее обещание больше не связывает меня. Я выбираю тебя.",
+      "I’m free of that promise now. I choose you."
+    ],
+    "BondBreak": [
+      "Нам лучше расстаться. Мне нужно время.",
+      "We should part. I need time."
+    ],
+    "BondReconcile": [
+      "Я скучаю по тебе. Давай попробуем ещё раз.",
+      "I miss you. Let’s try again."
+    ],
+    "BondGoodbye": [
+      "Моё решение окончательное. Прощай.",
+      "My decision is final. Goodbye."
+    ]
+  },
+  "Stages": [
+    {
+      "Name": "Знакомство",
+      "History": [],
+      "Options": {
+        "BondFlirt": 1,
+        "BondFriends": 1
+      }
+    },
+    {
+      "Name": "Флирт",
+      "History": [
+        "BondFlirt"
+      ],
+      "Options": {
+        "BondFriends": 1,
+        "BondCourt": 2,
+        "BondPromise": 2
+      }
+    },
+    {
+      "Name": "Конфликт",
+      "History": [
+        "BondFlirt",
+        "BondPromise"
+      ],
+      "Options": {
+        "BondChoose": 2,
+        "BondFriends": 1
+      }
+    },
+    {
+      "Name": "Дружба",
+      "History": [
+        "BondFriends"
+      ],
+      "Options": {}
+    },
+    {
+      "Name": "Дружба",
+      "History": [
+        "BondFlirt",
+        "BondFriends"
+      ],
+      "Options": {}
+    },
+    {
+      "Name": "Дружба",
+      "History": [
+        "BondFlirt",
+        "BondPromise",
+        "BondFriends"
+      ],
+      "Options": {}
+    },
+    {
+      "Name": "Роман",
+      "History": [
+        "BondFlirt",
+        "BondCourt"
+      ],
+      "Options": {
+        "BondBreak": 2
+      }
+    },
+    {
+      "Name": "Разрыв",
+      "History": [
+        "BondFlirt",
+        "BondCourt",
+        "BondBreak"
+      ],
+      "Options": {
+        "BondReconcile": 2,
+        "BondGoodbye": 2
+      }
+    },
+    {
+      "Name": "Примирение",
+      "History": [
+        "BondFlirt",
+        "BondCourt",
+        "BondBreak",
+        "BondReconcile"
+      ],
+      "Options": {
+        "BondGoodbye": 2
+      }
+    },
+    {
+      "Name": "Окончательный разрыв",
+      "History": [
+        "BondFlirt",
+        "BondCourt",
+        "BondBreak",
+        "BondGoodbye"
+      ],
+      "Options": {}
+    },
+    {
+      "Name": "Окончательный разрыв",
+      "History": [
+        "BondFlirt",
+        "BondCourt",
+        "BondBreak",
+        "BondReconcile",
+        "BondGoodbye"
+      ],
+      "Options": {}
+    },
+    {
+      "Name": "Роман",
+      "History": [
+        "BondFlirt",
+        "BondPromise",
+        "BondChoose"
+      ],
+      "Options": {
+        "BondBreak": 2
+      }
+    },
+    {
+      "Name": "Разрыв",
+      "History": [
+        "BondFlirt",
+        "BondPromise",
+        "BondChoose",
+        "BondBreak"
+      ],
+      "Options": {
+        "BondReconcile": 2,
+        "BondGoodbye": 2
+      }
+    },
+    {
+      "Name": "Примирение",
+      "History": [
+        "BondFlirt",
+        "BondPromise",
+        "BondChoose",
+        "BondBreak",
+        "BondReconcile"
+      ],
+      "Options": {
+        "BondGoodbye": 2
+      }
+    },
+    {
+      "Name": "Окончательный разрыв",
+      "History": [
+        "BondFlirt",
+        "BondPromise",
+        "BondChoose",
+        "BondBreak",
+        "BondGoodbye"
+      ],
+      "Options": {}
+    },
+    {
+      "Name": "Окончательный разрыв",
+      "History": [
+        "BondFlirt",
+        "BondPromise",
+        "BondChoose",
+        "BondBreak",
+        "BondReconcile",
+        "BondGoodbye"
+      ],
+      "Options": {}
+    }
+  ]
+}

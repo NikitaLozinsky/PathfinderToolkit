@@ -8,6 +8,7 @@ internal static class GameControl
 {
     static readonly Dictionary<string,string[]> Fields = new() {
         ["pfkit_control"]=["operation"],
+        ["km_dialog_state"]=[], ["km_dialog_select"]=["dialog","cue","answer"],
         ["area_exits"]=[], ["area_enter"]=["instance","destination"], ["area_return"]=["instance","destination"],
         ["camp"]=[], ["rest"]=["campId"], ["cancel_camp"]=["campId"],
         ["dialog_open"]=["instance","dialog"], ["dialog_state"]=["instance","dialog"],
@@ -88,6 +89,8 @@ internal static class GameControl
                 "rest" => "Start resting at the prepared camp. Use its actionId as campId. ",
                 "cancel_camp" => "Cancel a prepared camp before sleep. ",
                 "dialog_open" => "Lab only. Start a blueprint dialog directly with a party member. ",
+                "km_dialog_state" => "Read the active Kingmaker dialogue and available answers. ",
+                "km_dialog_select" => "Choose an observed Kingmaker answer, including continue or exit, by GUID. ",
                 "dialog_state" => "Read cue and selectable answers for the initial speaker. ",
                 "dialog_select" => "Choose an available answer at the observed cue. Check active and next cue. ",
                 "dialog_close" => "Stop the matching dialog at the observed cue. ",
@@ -98,7 +101,9 @@ internal static class GameControl
                 _ => ""
             };
             yield return new {
-                name, description=help+"Isolated WotR drive session only. Use the session and area from the Drive console. Supply a new 32-hex actionId per action. Poll with identical arguments. Never retry an uncertain action with a new ID.",
+                name, description=help+(name.StartsWith("km_") ? "Use session.key and session.area from a verified Kingmaker run. " :
+                    "Isolated WotR drive session only. Use the session and area from the Drive console. ")+
+                    "Supply a new 32-hex actionId per action. Poll with identical arguments. Never retry an uncertain action with a new ID.",
                 inputSchema=new { type="object", additionalProperties=false, required=Keys(name), properties }
             };
         }
@@ -148,13 +153,14 @@ internal static class GameControl
                 throw new ToolkitErrorException("invalid_arguments","desiredState");
         }
 
-        var dir=PathGuard.ResolveInside(root,"artifacts","bridge");
-        if (!File.Exists(Path.Combine(dir,"run.json")) || !File.Exists(Path.Combine(dir,session,"ready.json")))
+        bool km=name is "km_dialog_state" or "km_dialog_select";
+        var dir=km ? PathGuard.ResolveInside(root,"artifacts","kingmaker","bridge") : PathGuard.ResolveInside(root,"artifacts","bridge");
+        if (!File.Exists(Path.Combine(dir,"run.json")) || !File.Exists(PathGuard.ResolveInside(dir,session,"ready.json")))
             throw new ToolkitErrorException("offline","No live control session");
         using var journal=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(dir,"run.json")));
         var run=journal.RootElement;
         string Get(string k)=>run.GetProperty(k).GetString()!;
-        if (Get("key")!=session || Get("adapter")!="WotR" || Get("drive") is not ("route" or "lab"))
+        if (Get("key")!=session || (km ? Get("adapter")!="Kingmaker" : Get("adapter")!="WotR" || Get("drive") is not ("route" or "lab")))
             throw new ToolkitErrorException("wrong_session","Control owner mismatch");
         var payloadDict = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
         foreach (var prop in args.EnumerateObject()) payloadDict[prop.Name] = prop.Value;
@@ -162,9 +168,9 @@ internal static class GameControl
         if (payload.Length>2048) throw new ToolkitErrorException("invalid_arguments","Request too long");
         var psi=new ProcessStartInfo("dotnet") {UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,StandardOutputEncoding=System.Text.Encoding.UTF8};
         foreach(var arg in new[]{ Path.Combine(root,"src","Client","bin","Release","net8.0-windows","Client.dll"),
-            "control",run.GetProperty("process").GetInt32().ToString(),session,
+            km ? name[3..] : "control",run.GetProperty("process").GetInt32().ToString(),session,
             run.GetProperty("hashes").GetProperty("PathfinderBridge.dll").GetString()!,"6000",
-            $"2|{Get("drive")}|{Get("saveId")}|{name}|{payload}" }) psi.ArgumentList.Add(arg);
+            km ? string.Join("|",keys.Skip(1).Select(Hex)) : $"2|{Get("drive")}|{Get("saveId")}|{name}|{payload}" }) psi.ArgumentList.Add(arg);
         using var process=Process.Start(psi)!;
         var output=process.StandardOutput.ReadToEndAsync();
         if (!process.WaitForExit(10000)) {process.Kill(); throw new ToolkitErrorException("unknown","Poll the same actionId");}
