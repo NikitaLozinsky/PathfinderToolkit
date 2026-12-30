@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "roster": {
+    "StandDown": "reserve",
+    "Rejoin": "return",
+    "Farewell": "leave"
+  },
+  "flags": [
+    "Trust",
+    "Delivery"
+  ],
+  "events": {
+    "Support": {
+      "node": "Support",
+      "when": {},
+      "actions": [
+        {
+          "add": {
+            "Trust": 1
+          }
+        }
+      ]
+    },
+    "DeliveryPromise": {
+      "node": "DeliveryPromise",
+      "when": {
+        "flags": {
+          "Trust": 1
+        }
+      },
+      "actions": [
+        {
+          "add": {
+            "Trust": 1
+          }
+        }
+      ]
+    },
+    "Confide": {
+      "node": "Confide",
+      "when": {
+        "flags": {
+          "Trust": {
+            "min": 2
+          }
+        }
+      },
+      "actions": [
+        {
+          "set": {
+            "Delivery": 1
+          }
+        }
+      ]
+    }
+  }
+}

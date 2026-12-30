@@ -3,30 +3,32 @@
 (() => {
   "use strict";
 
+  const { tr } = window.AtlasLanguage;
+
   const CATEGORY_LABELS = {
-    mythic: "Мифик",
-    alignment: "Мировоззрение",
-    skill: "Навык / DC",
-    class: "Класс",
-    race: "Раса",
-    fact_deity_bg: "Божество / факт",
-    companion: "Спутник",
-    item: "Предмет",
-    kingdom: "Королевство / поход",
-    gender: "Пол",
+    get mythic() { return tr("Мифик", "Mythic path"); },
+    get alignment() { return tr("Мировоззрение", "Alignment"); },
+    get skill() { return tr("Навык / DC", "Skill / DC"); },
+    get class() { return tr("Класс", "Class"); },
+    get race() { return tr("Раса", "Race"); },
+    get fact_deity_bg() { return tr("Божество / факт", "Deity / fact"); },
+    get companion() { return tr("Спутник", "Companion"); },
+    get item() { return tr("Предмет", "Item"); },
+    get kingdom() { return tr("Королевство / поход", "Kingdom / crusade"); },
+    get gender() { return tr("Пол", "Gender"); },
   };
 
   const HOOK_LABELS = {
-    answers_list: "Список ответов (AnswersList)",
-    cue_sequence: "Вставка спутников (CueSequence)",
-    cue_selection: "Ветвление реплик (CueSelection)",
-    etude_trigger: "Триггер этюда (Etude)",
+    get answers_list() { return tr("Список ответов (AnswersList)", "Answers (AnswersList)"); },
+    get cue_sequence() { return tr("Вставка спутников (CueSequence)", "Companion interjection (CueSequence)"); },
+    get cue_selection() { return tr("Ветвление реплик (CueSelection)", "Cue branch (CueSelection)"); },
+    get etude_trigger() { return tr("Триггер этюда (Etude)", "Etude trigger (Etude)"); },
   };
 
   const RISK_LABELS = {
-    low: "Низкий риск",
-    medium: "Средний риск",
-    high: "Высокий риск",
+    get low() { return tr("Низкий риск", "Low risk"); },
+    get medium() { return tr("Средний риск", "Medium risk"); },
+    get high() { return tr("Высокий риск", "High risk"); },
   };
 
   function el(tag, attrs = {}, ...children) {
@@ -68,7 +70,7 @@
       if (!ast) return;
       if (ast.node === "atom" && ast.target) {
         const info = refNames[ast.target] || { name: ast.target.slice(0, 8), kind: "Unknown" };
-        if (!refs.has(ast.target)) refs.set(ast.target, { guid: ast.target, name: info.name, kind: info.kind, source: "Условие" });
+        if (!refs.has(ast.target)) refs.set(ast.target, { guid: ast.target, name: info.name, kind: info.kind, source: tr("Условие", "Condition") });
       } else if (ast.node === "not") {
         walkCond(ast.child);
       } else if (ast.node === "group") {
@@ -79,7 +81,7 @@
       for (const item of list || []) {
         if (item.node === "action" && item.target) {
           const info = refNames[item.target] || { name: item.target.slice(0, 8), kind: "Unknown" };
-          if (!refs.has(item.target)) refs.set(item.target, { guid: item.target, name: info.name, kind: info.kind, source: "Действие" });
+          if (!refs.has(item.target)) refs.set(item.target, { guid: item.target, name: info.name, kind: info.kind, source: tr("Действие", "Action") });
         } else if (item.node === "conditional") {
           walkCond(item.cond);
           walkAct(item.if_true);
@@ -94,15 +96,25 @@
     return [...refs.values()];
   }
 
+  // Translate the indexer's count labels without changing game identifiers or custom notes.
+  function hookNotes(hook) {
+    const counts = {
+      answers: tr("Ответы", "Answers"), incoming: tr("Входящие", "Incoming"),
+      checks: tr("Проверки", "Checks"), cues: tr("Реплики", "Cues"), entries: tr("Входы", "Entries"),
+    };
+    return (hook.notes || "").replace(/(\d+) (answers|incoming|checks|cues|entries)\b/g,
+      (_, count, kind) => `${counts[kind]}: ${count}`);
+  }
+
   function buildHookSnippet(game, dialog, node, hook) {
     return [
-      `### Точка врезки для мода (${game})`,
-      `- **Диалог:** \`${dialog.name}\` (\`${dialog.guid}\`)`,
-      `- **Узел:** \`${node.name}\` (\`${node.guid}\`, \`${node.kind}\`)`,
-      `- **Файл:** \`${node.file || dialog.file || ""}\``,
-      `- **Тип врезки:** \`${hook.hookKind}\` (${HOOK_LABELS[hook.hookKind] || hook.hookKind})`,
-      `- **Оценка риска:** \`${hook.risk}\` (${hook.notes || ""})`,
-      `- **Метрики:** элементов=${hook.existingCount}, входящих=${hook.incomingRefs}, зависимых проверок=${hook.dependentChecks}${hook.showOnce ? ", ShowOnce=true" : ""}`,
+      `${tr("### Точка врезки для мода", "### Mod hook")} (${game})`,
+      `- ${tr("**Диалог:**", "**Dialogue:**")} \`${dialog.name}\` (\`${dialog.guid}\`)`,
+      `- ${tr("**Узел:**", "**Node:**")} \`${node.name}\` (\`${node.guid}\`, \`${node.kind}\`)`,
+      `- ${tr("**Файл:**", "**File:**")} \`${node.file || dialog.file || ""}\``,
+      `- ${tr("**Тип врезки:**", "**Hook type:**")} \`${hook.hookKind}\` (${HOOK_LABELS[hook.hookKind] || hook.hookKind})`,
+      `- ${tr("**Оценка риска:**", "**Risk:**")} \`${hook.risk}\` (${hookNotes(hook)})`,
+      `- ${tr("**Метрики:** элементов", "**Metrics:** entries")}=${hook.existingCount}, ${tr("входящих", "incoming")}=${hook.incomingRefs}, ${tr("зависимых проверок", "dependent checks")}=${hook.dependentChecks}${hook.showOnce ? ", ShowOnce=true" : ""}`,
     ].join("\n");
   }
 
@@ -134,7 +146,7 @@
       reactByGuid.get(r.ownerGuid).push(r);
     }
 
-    const st = {
+    const st = opts.previous || {
       tab: "node", // "node" | "impact" | "raw"
       node: null,
       impactTargetGuid: null,
@@ -142,7 +154,7 @@
       rawCache: new Map(),
     };
 
-    const panel = el("aside", { class: "dg-inspector", "aria-label": "Инспектор узла" });
+    const panel = el("aside", { class: "dg-inspector", "aria-label": tr("Инспектор узла", "Node inspector") });
     const tabBar = el("div", { class: "insp-tabs", role: "tablist" });
     const body = el("div", { class: "insp-body" });
     panel.append(tabBar, body);
@@ -157,9 +169,9 @@
     function renderTabs() {
       tabBar.replaceChildren(
         ...[
-          ["node", "Узел и условия"],
-          ["impact", "Последствия"],
-          ["raw", "Сырой JSON"],
+          ["node", tr("Узел и условия", "Node & conditions")],
+          ["impact", tr("Последствия", "Impact")],
+          ["raw", tr("Сырой JSON", "Raw JSON")],
         ].map(([k, lbl]) =>
           el("button", {
             type: "button",
@@ -226,13 +238,13 @@
                 type: "button",
                 class: "ast-ref-btn",
                 text: targetLabel,
-                title: `${targetLabel} (${ast.target}) — клик для просмотра влияния / перехода`,
+                title: `${targetLabel} (${ast.target}) ${tr("— клик для просмотра влияния / перехода", "— view impact or follow link")}`,
                 onclick: () => onRefClick(ast.target),
               })
             : null,
           paramStr ? el("span", { class: "ast-params", text: `(${paramStr})` }) : null,
           ev?.reason ? el("div", { class: "eval-reason", text: ev.reason }) : null,
-          !ev && isUnk ? el("span", { class: "ast-unk-pill", title: "Не вычисляется по одному .zks (кодовое / runtime-only условие)", text: "? unknown" }) : null
+          !ev && isUnk ? el("span", { class: "ast-unk-pill", title: tr("Не вычисляется по одному .zks (кодовое / runtime-only условие)", "Requires information outside the save, such as runtime state."), text: "? unknown" }) : null
         );
       }
       return null;
@@ -240,25 +252,25 @@
 
     /* ----- Recursive Action AST Renderer (Preserving Conditional IfTrue / IfFalse) ----- */
     function renderActionList(list) {
-      if (!list || !list.length) return el("div", { class: "pane-meta", text: "(пусто)" });
+      if (!list || !list.length) return el("div", { class: "pane-meta", text: tr("(пусто)", "(empty)") });
       return el("div", { class: "act-tree-list" },
         list.map((item) => {
           if (item.node === "conditional") {
             return el("div", { class: "act-cond-box" },
               el("div", { class: "act-cond-head" },
                 el("span", { class: "ast-op-pill op-if", text: "IF" }),
-                el("span", { class: "pane-meta", text: "Условное действие (Conditional)" })
+                el("span", { class: "pane-meta", text: tr("Условное действие (Conditional)", "Conditional action") })
               ),
               item.cond ? el("div", { class: "act-cond-pred" }, renderCondAst(item.cond)) : null,
               item.if_true?.length
                 ? el("div", { class: "act-branch branch-true" },
-                    el("div", { class: "act-branch-label", text: "THEN (если истинно):" }),
+                    el("div", { class: "act-branch-label", text: tr("THEN (если истинно):", "THEN (true)") }),
                     renderActionList(item.if_true)
                   )
                 : null,
               item.if_false?.length
                 ? el("div", { class: "act-branch branch-false" },
-                    el("div", { class: "act-branch-label", text: "ELSE (если ложно):" }),
+                    el("div", { class: "act-branch-label", text: tr("ELSE (если ложно):", "ELSE (false)") }),
                     renderActionList(item.if_false)
                   )
                 : null
@@ -268,7 +280,7 @@
             return el("div", { class: "act-cond-box" },
               el("div", { class: "act-cond-head" },
                 el("span", { class: "ast-op-pill op-rand", text: "RANDOM" }),
-                el("span", { class: "pane-meta", text: "Случайная ветка" })
+                el("span", { class: "pane-meta", text: tr("Случайная ветка", "Random branch") })
               ),
               renderActionList(item.actions)
             );
@@ -283,7 +295,7 @@
                   type: "button",
                   class: "ast-ref-btn",
                   text: targetLabel,
-                  title: `${targetLabel} (${item.target}) — посмотреть влияние`,
+                  title: `${targetLabel} (${item.target}) ${tr("— посмотреть влияние", "— view impact")}`,
                   onclick: () => onRefClick(item.target),
                 })
               : null,
@@ -307,8 +319,8 @@
           textEntries.push(
             el("div", { class: "insp-text-block" },
               el("div", { class: "insp-field-label", text: field }),
-              ru ? el("p", { class: "insp-text-ru", text: ru }) : null,
-              en && en !== ru ? el("p", { class: "insp-text-en", text: en }) : null
+              el("p", { class: "insp-text-ru", text: tr(ru, en) || ru || en }),
+              ru && en && ru !== en ? el("p", { class: "insp-text-en", text: tr(en, ru) }) : null
             )
           );
         }
@@ -317,22 +329,22 @@
       const hookCard = hook
         ? el("section", { class: `insp-hook-card risk-${hook.risk}` },
             el("div", { class: "insp-section-head" },
-              el("strong", { text: "Точка врезки для мода" }),
+              el("strong", { text: tr("Точка врезки для мода", "Mod hook") }),
               el("span", { class: `badge risk-badge-${hook.risk}`, text: RISK_LABELS[hook.risk] || hook.risk })
             ),
-            el("div", { class: "pane-meta", text: `${HOOK_LABELS[hook.hookKind] || hook.hookKind} · ${hook.notes}` }),
+            el("div", { class: "pane-meta", text: `${HOOK_LABELS[hook.hookKind] || hook.hookKind} · ${hookNotes(hook)}` }),
             el("button", {
               type: "button",
               class: "btn-primary nav-compact mt-8",
-              text: "Копировать ТЗ для агента",
-              onclick: () => copyText(buildHookSnippet(game, data.dialog, node, hook), "ТЗ точки врезки"),
+              text: tr("Копировать ТЗ для агента", "Copy brief for agent"),
+              onclick: () => copyText(buildHookSnippet(game, data.dialog, node, hook), tr("ТЗ точки врезки", "Mod hook brief")),
             })
           )
         : null;
 
       const reactCard = reactItems.length
         ? el("section", { class: "insp-section" },
-            el("h4", { class: "insp-h4", text: `RPG-реактивность (${reactItems.length})` }),
+            el("h4", { class: "insp-h4", text: `${tr("RPG-реактивность", "RPG reactivity")} (${reactItems.length})` }),
             el("div", { class: "touch-pills" },
               reactItems.map((r) =>
                 el("span", {
@@ -354,18 +366,18 @@
         const labels = window.StoryAtlasSave.STATUS_LABELS;
         const reasons = [
           ...(activeEval.blockedBy || []).map((r) => `✕ ${r}`),
-          ...(activeEval.unselectableBy || []).map((r) => `✕ (выбор) ${r}`),
+          ...(activeEval.unselectableBy || []).map((r) => `${tr("✕ (выбор", "✕ (selection")}) ${r}`),
           ...(activeEval.unknownReasons || []).map((r) => `? ${r}`),
         ];
         saveCard = el("section", { class: `insp-save-card sv-${activeEval.status}` },
           el("div", { class: "insp-section-head" },
-            el("strong", { text: saveA && saveB ? "Сравнение сохранений (A → B)" : "Состояние на сохранении .zks" }),
+            el("strong", { text: saveA && saveB ? tr("Сравнение сохранений (A → B)", "Save comparison (A → B)") : tr("Состояние на сохранении .zks", "Save state (.zks)") }),
             el("span", { class: `badge sv-badge-${activeEval.status}`, text: labels[activeEval.status] || activeEval.status })
           ),
-          saveCmp.diffLabel ? el("div", { class: `badge sv-diff-badge diff-${saveCmp.diff}`, text: `Изменение: ${saveCmp.diffLabel}` }) : null,
+          saveCmp.diffLabel ? el("div", { class: `badge sv-diff-badge diff-${saveCmp.diff}`, text: `${tr("Изменение", "Change")}: ${saveCmp.diffLabel}` }) : null,
           saveA && saveB && saveCmp.a && saveCmp.b
-            ? el("div", { class: "pane-meta", text: `A (${saveA.label}): ${labels[saveCmp.a.status]} ${saveCmp.a.seen ? "· было в истории" : ""} → B (${saveB.label}): ${labels[saveCmp.b.status]} ${saveCmp.b.seen ? "· было в истории" : ""}` })
-            : el("div", { class: "pane-meta", text: `В истории сохранения: ${activeEval.seen ? "да (выбиралось/показывалось)" : "не зафиксировано"}` }),
+            ? el("div", { class: "pane-meta", text: `A (${saveA.label}): ${labels[saveCmp.a.status]} ${saveCmp.a.seen ? tr("· было в истории", "· in history") : ""} → B (${saveB.label}): ${labels[saveCmp.b.status]} ${saveCmp.b.seen ? tr("· было в истории", "· in history") : ""}` })
+            : el("div", { class: "pane-meta", text: `${tr("В истории сохранения", "In save history")}: ${activeEval.seen ? tr("да (выбиралось/показывалось)", "yes (chosen or shown)") : tr("не зафиксировано", "no record")}` }),
           reasons.length
             ? el("div", { class: "insp-save-reasons" }, reasons.map((r) => el("div", { class: "formula-line", text: r })))
             : null
@@ -373,7 +385,7 @@
       }
 
       const condSection = el("section", { class: "insp-section" },
-        el("h4", { class: "insp-h4", text: `Условия (${(node.conditions || []).length})` }),
+        el("h4", { class: "insp-h4", text: `${tr("Условия", "Conditions")} (${(node.conditions || []).length})` }),
         node.conditions?.length
           ? node.conditions.map((c) => {
               const cev = activeEval?.condEvals?.get(c) || null;
@@ -382,18 +394,18 @@
                 c.ast ? renderCondAst(c.ast, cev?.atomResults || null) : el("div", { class: "formula-line", text: c.formula })
               );
             })
-          : el("div", { class: "pane-meta", text: "Условий нет — узел доступен безусловно." })
+          : el("div", { class: "pane-meta", text: tr("Условий нет — узел доступен безусловно.", "This node has no conditions.") })
       );
 
       const entriesSection = data.entries?.length
         ? el("section", { class: "insp-section" },
-            el("h4", { class: "insp-h4", text: `Кто запускает диалог (${data.entries.length})` }),
+            el("h4", { class: "insp-h4", text: `${tr("Кто запускает диалог", "Dialogue triggers")} (${data.entries.length})` }),
             el("div", { class: "insp-entry-list" },
               data.entries.map((e) =>
                 el("div", { class: "insp-entry-item" },
                   el("span", { class: "badge" + (e.conditional ? " warn" : " dialog"), text: e.kind }),
                   el("span", { text: e.sourceName }),
-                  e.conditional ? el("span", { class: "pane-meta", text: "(условно)" }) : null
+                  e.conditional ? el("span", { class: "pane-meta", text: tr("(условно)", "(conditional)") }) : null
                 )
               )
             )
@@ -407,24 +419,24 @@
             node.speaker ? el("span", { class: "badge dialog", text: node.speaker }) : null,
             node.showOnce ? el("span", { class: "badge", text: node.showOnceCurrentDialog ? "ShowOnceCurrentDialog" : "ShowOnce" }) : null,
             node.alignmentReq ? el("span", { class: "badge warn", text: node.alignmentReq }) : null,
-            node.mythicReq ? el("span", { class: "badge flag", text: `Mythic: ${node.mythicReq}` }) : null,
+            node.mythicReq ? el("span", { class: "badge flag", text: `${tr("Мифический путь", "Mythic path")}: ${node.mythicReq}` }) : null,
             node.statType ? el("span", { class: "badge epilogue", text: `${node.statType} DC ${node.dc ?? 0}` }) : null
           ),
           el("h3", { class: "insp-node-name", text: node.name }),
           el("div", { class: "insp-copy-row" },
-            el("button", { type: "button", class: "guid-chip", text: node.guid.slice(0, 12) + "…", title: node.guid, onclick: () => copyText(node.guid, "GUID узла") }),
-            el("button", { type: "button", class: "guid-chip", text: "Имя", onclick: () => copyText(node.name, "Имя узла") }),
-            node.file ? el("button", { type: "button", class: "guid-chip", text: "Путь", title: node.file, onclick: () => copyText(node.file, "Путь файла") }) : null,
+            el("button", { type: "button", class: "guid-chip", text: node.guid.slice(0, 12) + "…", title: node.guid, onclick: () => copyText(node.guid, tr("GUID узла", "Node GUID")) }),
+            el("button", { type: "button", class: "guid-chip", text: tr("Имя", "Name"), onclick: () => copyText(node.name, tr("Имя узла", "Node name")) }),
+            node.file ? el("button", { type: "button", class: "guid-chip", text: tr("Путь", "Path"), title: node.file, onclick: () => copyText(node.file, tr("Путь файла", "File path")) }) : null,
             collapseInfo?.hasKids && node.id !== data.rootId
               ? el("button", {
                   type: "button",
                   class: "btn-outline nav-compact",
-                  text: collapseInfo.collapsed ? `Развернуть (+${collapseInfo.hidden})` : "Свернуть",
+                  text: collapseInfo.collapsed ? `${tr("Развернуть", "Expand")} (+${collapseInfo.hidden})` : tr("Свернуть", "Collapse"),
                   onclick: () => onToggleCollapse(node.id),
                 })
               : null,
             collapseInfo?.hasKids && node.id !== data.rootId && onFocusSubtree
-              ? el("button", { type: "button", class: "btn-outline nav-compact", text: "Фокус", onclick: () => onFocusSubtree(node.guid) })
+              ? el("button", { type: "button", class: "btn-outline nav-compact", text: tr("Фокус", "Focus"), onclick: () => onFocusSubtree(node.guid) })
               : null
           )
         ),
@@ -445,7 +457,7 @@
       }
 
       const actionsSection = el("section", { class: "insp-section" },
-        el("h4", { class: "insp-h4", text: `Действия узла (${(node.actions || []).length})` }),
+        el("h4", { class: "insp-h4", text: `${tr("Действия узла", "Node actions")} (${(node.actions || []).length})` }),
         node.actions?.length
           ? node.actions.map((a) =>
               el("div", { class: "insp-slot-block" },
@@ -453,12 +465,12 @@
                 a.ast ? renderActionList(a.ast) : el("div", { class: "formula-line", text: a.summary })
               )
             )
-          : el("div", { class: "pane-meta", text: "У этого узла нет действий." })
+          : el("div", { class: "pane-meta", text: tr("У этого узла нет действий.", "This node has no actions.") })
       );
 
       const refChips = stateRefs.length
         ? el("section", { class: "insp-section" },
-            el("h4", { class: "insp-h4", text: "Состояния в узле (клик → кто реагирует)" }),
+            el("h4", { class: "insp-h4", text: tr("Выберите состояние, чтобы увидеть реакции", "Select a state to find reactions") }),
             el("div", { class: "touch-pills" },
               stateRefs.map((r) =>
                 el("button", {
@@ -478,18 +490,18 @@
 
       const targetGuid = st.impactTargetGuid;
       if (!targetGuid) {
-        impactHost.append(el("div", { class: "pane-meta", text: "Кликните по любому флагу, этюду или квесту в условиях/действиях, чтобы увидеть все реакции в игре." }));
+        impactHost.append(el("div", { class: "pane-meta", text: tr("Кликните по любому флагу, этюду или квесту в условиях/действиях, чтобы увидеть все реакции в игре.", "Choose a flag, etude or quest in a condition or action to see its impact.") }));
         return;
       }
 
-      impactHost.append(el("div", { class: "pane-meta", text: "Загрузка карты последствий (Impact)..." }));
+      impactHost.append(el("div", { class: "pane-meta", text: tr("Загрузка карты последствий (Impact)...", "Loading impact map…") }));
       let imp = st.impactCache.get(targetGuid);
       if (!imp) {
         try {
           imp = await api({ action: "impact", game, guid: targetGuid, limit: 40 });
           st.impactCache.set(targetGuid, imp);
         } catch (err) {
-          impactHost.replaceChildren(el("div", { class: "pane-meta", text: `Ошибка загрузки Impact: ${err.message}` }));
+          impactHost.replaceChildren(el("div", { class: "pane-meta", text: `${tr("Ошибка загрузки Impact", "Could not load impact")}: ${err.message}` }));
           return;
         }
       }
@@ -510,9 +522,9 @@
                 else if (onOpenImpactPage) onOpenImpactPage(it.actor_guid, it.actor_name);
               },
             },
-              el("span", { class: "insp-impact-main", text: `${it.op_type}${it.negated ? " (NOT)" : ""}${it.conditional ? " (усл.)" : ""}` }),
+              el("span", { class: "insp-impact-main", text: `${it.op_type}${it.negated ? " (NOT)" : ""}${it.conditional ? tr(" (усл.)", " (conditional)") : ""}` }),
               el("span", { class: "insp-impact-sub", text: `${it.actor_name} · ${it.act_tag || "other"}` }),
-              el("span", { class: `badge ${badgeCls}`, text: it.dialog_guid ? "Диалог →" : it.actor_kind.replace("Blueprint", "") })
+              el("span", { class: `badge ${badgeCls}`, text: it.dialog_guid ? tr("Диалог →", "Dialogue →") : it.actor_kind.replace("Blueprint", "") })
             )
           )
         );
@@ -520,7 +532,7 @@
 
       const conflictsBlock = imp.conflicting_etudes?.length
         ? el("div", { class: "insp-impact-group" },
-            el("div", { class: "insp-slot-title", text: `Конфликты m_ConflictingGroups (${imp.conflicting_etudes.length})` }),
+            el("div", { class: "insp-slot-title", text: `${tr("Конфликты m_ConflictingGroups", "m_ConflictingGroups conflicts")} (${imp.conflicting_etudes.length})` }),
             imp.conflicting_etudes.slice(0, 12).map((c) =>
               el("button", {
                 type: "button",
@@ -528,8 +540,8 @@
                 onclick: () => { st.impactTargetGuid = c.etude_guid; renderImpactTab(node); },
               },
                 el("span", { class: "insp-impact-main", text: c.etude_name }),
-                el("span", { class: "insp-impact-sub", text: `Группа: ${c.group_name}` }),
-                el("span", { class: "badge warn", text: "Конфликт" })
+                el("span", { class: "insp-impact-sub", text: `${tr("Группа", "Group")}: ${c.group_name}` }),
+                el("span", { class: "badge warn", text: tr("Конфликт", "Conflict") })
               )
             )
           )
@@ -537,35 +549,35 @@
 
       impactHost.replaceChildren(...[
         el("div", { class: "insp-section-head" },
-          el("strong", { text: `Impact: ${t.name}` }),
+          el("strong", { text: `${tr("Последствия", "Impact")}: ${t.name}` }),
           onOpenImpactPage
-            ? el("button", { type: "button", class: "guid-chip", text: "На весь экран →", onclick: () => onOpenImpactPage(t.guid, t.name) })
+            ? el("button", { type: "button", class: "guid-chip", text: tr("На весь экран →", "Full screen →"), onclick: () => onOpenImpactPage(t.guid, t.name) })
             : null
         ),
         el("div", { class: "insp-badges" },
           el("span", { class: "badge etude", text: t.kind.replace("Blueprint", "") }),
-          el("span", { class: "badge", text: `Писателей: ${imp.counts.writers}` }),
-          el("span", { class: "badge", text: `Читателей: ${imp.counts.readers}` }),
-          imp.counts.conflicting_etudes ? el("span", { class: "badge warn", text: `Конфликтов: ${imp.counts.conflicting_etudes}` }) : null,
-          imp.counts.epilogues ? el("span", { class: "badge epilogue", text: `Эпилогов: ${imp.counts.epilogues}` }) : null
+          el("span", { class: "badge", text: `${tr("Изменяют", "Writers")}: ${imp.counts.writers}` }),
+          el("span", { class: "badge", text: `${tr("Проверяют", "Readers")}: ${imp.counts.readers}` }),
+          imp.counts.conflicting_etudes ? el("span", { class: "badge warn", text: `${tr("Конфликтов", "Conflicts")}: ${imp.counts.conflicting_etudes}` }) : null,
+          imp.counts.epilogues ? el("span", { class: "badge epilogue", text: `${tr("Эпилогов", "Epilogues")}: ${imp.counts.epilogues}` }) : null
         ),
-        makeMiniList("Кто изменяет (Writers)", imp.writers, "dialog"),
-        makeMiniList("Кто проверяет (Readers)", imp.readers, "etude"),
+        makeMiniList(tr("Кто изменяет", "Writers"), imp.writers, "dialog"),
+        makeMiniList(tr("Кто проверяет", "Readers"), imp.readers, "etude"),
         conflictsBlock,
-        makeMiniList("Влияние на эпилоги", imp.epilogues, "epilogue"),
+        makeMiniList(tr("Влияние на эпилоги", "Impact on epilogues"), imp.epilogues, "epilogue"),
       ].filter(Boolean));
     }
 
     /* ----- Tab 3: Raw Dump JSON ----- */
     async function renderRawTab(node) {
-      body.replaceChildren(el("div", { class: "pane-meta", text: "Чтение исходного JSON дампа..." }));
+      body.replaceChildren(el("div", { class: "pane-meta", text: tr("Чтение исходного JSON дампа...", "Reading source JSON…") }));
       let res = st.rawCache.get(node.guid);
       if (!res) {
         try {
           res = await api({ action: "raw_node", game, guid: node.guid });
           st.rawCache.set(node.guid, res);
         } catch (err) {
-          body.replaceChildren(el("div", { class: "pane-meta", text: `Ошибка чтения JSON: ${err.message}` }));
+          body.replaceChildren(el("div", { class: "pane-meta", text: `${tr("Ошибка чтения JSON", "Could not read JSON")}: ${err.message}` }));
           return;
         }
       }
@@ -574,8 +586,8 @@
       if (!res.available) {
         body.replaceChildren(
           el("div", { class: "insp-section" },
-            el("div", { class: "insp-slot-title", text: "Исходный файл дампа недоступен" }),
-            el("div", { class: "pane-meta", text: `Файл: ${res.file || node.file || "—"} (${res.reason})` }),
+            el("div", { class: "insp-slot-title", text: tr("Исходный файл дампа недоступен", "Source dump unavailable") }),
+            el("div", { class: "pane-meta", text: `${tr("Файл", "File")}: ${res.file || node.file || "—"} (${res.reason})` }),
             el("pre", { class: "raw-json", text: JSON.stringify(node, null, 2) })
           )
         );
@@ -586,7 +598,7 @@
       body.replaceChildren(
         el("div", { class: "insp-section-head" },
           el("span", { class: "pane-meta", text: res.file }),
-          el("button", { type: "button", class: "guid-chip", text: "Копировать JSON", onclick: () => copyText(pretty, "Сырой JSON") })
+          el("button", { type: "button", class: "guid-chip", text: tr("Копировать JSON", "Copy JSON"), onclick: () => copyText(pretty, tr("Сырой JSON", "Raw JSON")) })
         ),
         el("pre", { class: "raw-json", text: pretty })
       );
@@ -594,7 +606,7 @@
 
     function renderBody() {
       if (!st.node) {
-        body.replaceChildren(el("div", { class: "pane-meta", text: "Выберите любой узел на графе диалога." }));
+        body.replaceChildren(el("div", { class: "pane-meta", text: tr("Выберите любой узел на графе диалога.", "Select a node in the dialogue graph.") }));
         return;
       }
       if (st.tab === "node") renderNodeTab(st.node);
@@ -604,6 +616,7 @@
 
     renderTabs();
     return {
+      snapshot: () => st,
       setNode(node) {
         const changed = st.node?.guid !== node?.guid;
         st.node = node;
@@ -623,17 +636,17 @@
   /* ---------- Full-Screen RPG Reactivity Explorer View (25.3.3) ---------- */
   async function renderReactivityView(mainEl, opts) {
     const { game, api, onOpenDialog, onOpenImpact, setBreadcrumbs } = opts;
-    const filters = { act: "", category: "", subtype: "", items: [], cursor: null, total: 0 };
+    const filters = opts.filters;
 
     setBreadcrumbs([
       { label: game, onClick: opts.onGoOverview },
-      { label: "Реактивность RPG" },
+      { label: tr("Реактивность RPG", "RPG reactivity") },
     ]);
 
     const wrap = el("div", { class: "react-page" });
     const head = el("section", {},
-      el("h1", { class: "page-title", text: `Реактивность RPG · ${game}` }),
-      el("p", { class: "lead-desc", text: "Распределение механических проверок отыгрыша (раса, класс, божество, мировоззрение, мифик, навык/DC, спутник, предмет) по актам и диалогам. Показывает, где в игре отыгрыш есть, а где его не хватает." })
+      el("h1", { class: "page-title", text: `${tr("Реактивность RPG", "RPG reactivity")} · ${game}` }),
+      el("p", { class: "lead-desc", text: tr("Найдите проверки расы, класса, божества, мировоззрения, мифика, навыков, спутников и предметов. Выберите категорию или главу, чтобы уточнить результаты.", "Find dialogue checks for race, class, deity, alignment, mythic path, skills, companions or items. Choose a category or chapter to narrow the results.") })
     );
     const controls = el("div", { class: "react-controls" });
     const statsGrid = el("div", { class: "two-col" });
@@ -644,14 +657,16 @@
     const subtypeInput = el("input", {
       type: "search",
       class: "dlg-filter-input",
-      placeholder: "Фильтр подтипа (например PlayerIsAeon, SkillPersuasion, Good)...",
+      placeholder: tr("Подтип, например PlayerIsAeon", "Subtype, e.g. PlayerIsAeon"),
     });
-    const applyBtn = el("button", { type: "button", class: "btn-primary nav-compact", text: "Применить" });
-    const resetBtn = el("button", { type: "button", class: "btn-outline nav-compact", text: "Сбросить фильтры" });
+    const applyBtn = el("button", { type: "button", class: "btn-primary nav-compact", text: tr("Применить", "Apply") });
+    const resetBtn = el("button", { type: "button", class: "btn-outline nav-compact", text: tr("Сбросить фильтры", "Clear filters") });
+    subtypeInput.value = filters.input || "";
+    subtypeInput.addEventListener("input", () => { filters.input = subtypeInput.value; });
     controls.append(subtypeInput, applyBtn, resetBtn);
 
     async function load(append = false) {
-      if (!append) listSection.replaceChildren(el("div", { class: "pane-meta", text: "Загрузка индекса реактивности..." }));
+      if (!append) listSection.replaceChildren(el("div", { class: "pane-meta", text: tr("Загрузка индекса реактивности...", "Loading reactivity index…") }));
       let data;
       try {
         data = await api({
@@ -664,7 +679,7 @@
           cursor: append ? filters.cursor : undefined,
         });
       } catch (err) {
-        listSection.replaceChildren(el("div", { class: "pane-meta", text: `Ошибка: ${err.message}` }));
+        listSection.replaceChildren(el("div", { class: "pane-meta", text: `${tr("Ошибка", "Error")}: ${err.message}` }));
         return;
       }
 
@@ -676,10 +691,15 @@
       filters.total = data.total || 0;
       filters.cursor = data.next_cursor || null;
 
+      filters.page = data;
+      paint(data);
+    }
+
+    function paint(data) {
       // Render category breakdown & act breakdown
       const maxCat = Math.max(1, ...(data.byCategoryScope || []).map((c) => c.count));
       const catCard = el("section", { class: "panel-card" },
-        el("h3", { class: "sub-title mt-0", text: `По категориям${filters.act ? ` (${filters.act})` : " (вся игра)"}` }),
+        el("h3", { class: "sub-title mt-0", text: `${tr("По категориям", "By category")}${filters.act ? ` (${filters.act})` : tr(" (вся игра)", " (whole game)")}` }),
         el("div", { class: "bar-list" },
           (data.byCategoryScope || []).map((c) => {
             const pct = Math.max(2, Math.round((c.count / maxCat) * 100));
@@ -700,7 +720,7 @@
       );
 
       const actCard = el("section", { class: "panel-card" },
-        el("h3", { class: "sub-title mt-0", text: "По актам и разделам" }),
+        el("h3", { class: "sub-title mt-0", text: tr("По актам и разделам", "Chapters and sections") }),
         el("div", { class: "touch-pills" },
           (data.byAct || []).map((a) =>
             el("button", {
@@ -738,13 +758,13 @@
       }
 
       const moreBtn = filters.cursor
-        ? el("button", { type: "button", class: "btn-outline mt-12", text: "Показать ещё", onclick: () => load(true) })
+        ? el("button", { type: "button", class: "btn-outline mt-12", text: tr("Показать ещё", "Show more"), onclick: () => load(true) })
         : null;
 
       listSection.replaceChildren(...[
         el("div", { class: "insp-section-head" },
-          el("h3", { class: "sub-title mt-0", text: `Узлы реактивности (${filters.items.length} из ${filters.total})` }),
-          el("span", { class: "pane-meta", text: [filters.act, filters.category && (CATEGORY_LABELS[filters.category] || filters.category), filters.subtype].filter(Boolean).join(" · ") || "Все категории" })
+          el("h3", { class: "sub-title mt-0", text: `${tr("Узлы реактивности", "Reactive nodes")} (${filters.items.length} ${tr("из", "of")} ${filters.total})` }),
+          el("span", { class: "pane-meta", text: [filters.act, filters.category && (CATEGORY_LABELS[filters.category] || filters.category), filters.subtype].filter(Boolean).join(" · ") || tr("Все категории", "All categories") })
         ),
         el("div", { class: "link-list" },
           filters.items.length
@@ -764,7 +784,7 @@
                   el("span", { class: "badge flag", text: CATEGORY_LABELS[it.category] || it.category })
                 )
               )
-            : el("p", { class: "pane-meta", text: "Совпадений не найдено." })
+            : el("p", { class: "pane-meta", text: tr("Совпадений не найдено.", "No matches.") })
         ),
         moreBtn,
       ].filter(Boolean));
@@ -776,11 +796,12 @@
       filters.act = "";
       filters.category = "";
       filters.subtype = "";
-      subtypeInput.value = "";
+      filters.input = subtypeInput.value = "";
       load(false);
     });
 
-    await load(false);
+    if (filters.page) paint(filters.page);
+    else await load(false);
   }
 
   window.StoryAtlasInspector = { createInspector, renderReactivityView, CATEGORY_LABELS, HOOK_LABELS, RISK_LABELS };

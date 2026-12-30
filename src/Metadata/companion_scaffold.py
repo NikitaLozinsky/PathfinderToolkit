@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import sqlite3
@@ -18,7 +19,8 @@ from typing import Any
 
 NAMESPACE = uuid.UUID("7f3c9d10-4b2a-4e89-9a61-5c2d8e4f1a03")
 GUID_RE = re.compile(r"^[0-9a-f]{32}$")
-ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{2,48}$")
+# The project ID is also a directory and a DLL basename on Windows.
+ID_RE = re.compile(r"^(?!(?i:con|prn|aux|nul|com[1-9]|lpt[1-9])$)[A-Za-z][A-Za-z0-9_]{2,48}$")
 REQUIRED_KEYS = (
     "MeetingNpc",
     "Companion",
@@ -31,6 +33,26 @@ REQUIRED_KEYS = (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+ATTRIBUTES = ("Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma")
+SKILLS = ("Mobility", "Athletics", "Persuasion", "Thievery", "LoreNature", "Perception", "Stealth",
+          "UseMagicDevice", "LoreReligion", "KnowledgeWorld", "KnowledgeArcana")
+ALIGNMENTS = {a + b for a in ("Lawful", "Neutral", "Chaotic") for b in ("Good", "Neutral", "Evil")}
+ALIGNMENTS.remove("NeutralNeutral")
+ALIGNMENTS.add("TrueNeutral")
+SLOTS = {name: "BlueprintItemEquipment" + name.rstrip("12") for name in
+         ("Shirt", "Belt", "Head", "Feet", "Gloves", "Neck", "Ring1", "Ring2", "Wrist", "Shoulders")}
+HAND = ("BlueprintItemWeapon", "BlueprintItemShield")
+KINDS = {
+    "raceGuid": ("BlueprintRace",), "portraitGuid": ("BlueprintPortrait",),
+    "voiceGuid": ("BlueprintUnitAsksList",), "classGuid": ("BlueprintCharacterClass",),
+    "archetypeGuid": ("BlueprintArchetype",), "emptyHandGuid": ("BlueprintItemWeapon",),
+    "primaryHandGuid": HAND, "secondaryHandGuid": HAND, "armorGuid": ("BlueprintItemArmor",),
+    "areaGuid": ("BlueprintArea",), "selectionGuid": ("BlueprintFeatureSelection", "BlueprintParametrizedFeature"),
+    "featureGuids": ("BlueprintFeature", "BlueprintFeatureSelection", "BlueprintProgression"),
+    "abilityGuids": ("BlueprintAbility", "BlueprintActivatableAbility"),
+    "spellGuids": ("BlueprintAbility",), "memorizeGuids": ("BlueprintAbility",),
+    **{slot[0].lower() + slot[1:] + "Guid": (kind,) for slot, kind in SLOTS.items()},
+}
 
 
 def deterministic_guid(owner: str, key: str) -> str:
@@ -64,37 +86,69 @@ def validate_spec(spec: dict[str, Any], repo_root: Path, index_path: Path | None
     if spec.get("game") != "WOTR":
         errors.append("game must be WOTR")
 
-    owner = str(spec.get("id", ""))
-    if not ID_RE.match(owner):
+    owner = spec.get("id", "")
+    if not isinstance(owner, str) or not ID_RE.fullmatch(owner):
         errors.append(f"invalid id: {owner!r}")
+        return {}, errors
+    if not re.fullmatch(r"\d{1,5}(?:\.\d{1,5}){2,3}", str(spec.get("version", "0.1.0"))):
+        errors.append("version must be numeric x.y.z or x.y.z.w")
 
     prefix = str(spec.get("prefix", f"{owner}."))
-    if not prefix.endswith("."):
-        errors.append("prefix must end with '.'")
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.-]*\.", prefix):
+        errors.append("prefix must be a localization prefix ending with '.'")
+
+    for section in ("identity", "stats", "meeting", "classBuild", "equipment"):
+        if not isinstance(spec.get(section), dict):
+            errors.append(f"{section}: expected object")
+    if errors:
+        return {}, errors
 
     identity = spec.get("identity") or {}
     gender = identity.get("gender")
     if gender not in ("Female", "Male"):
         errors.append(f"identity.gender must be Female or Male, got {gender!r}")
-    for lang in ("ru", "en"):
-        if not (identity.get("name") or {}).get(lang):
-            errors.append(f"identity.name.{lang} is required")
+    def localized(label, value):
+        for lang in ("ru", "en"):
+            if not isinstance(value, dict) or not isinstance(value.get(lang), str) or not value[lang].strip():
+                errors.append(f"{label}.{lang} is required")
+
+    localized("identity.name", identity.get("name"))
+    for key in ("biography", "description"):
+        if key in identity:
+            localized("identity." + key, identity[key])
+    if identity.get("alignment", "TrueNeutral") not in ALIGNMENTS:
+        errors.append("identity.alignment: unknown Alignment")
+    if not GUID_RE.fullmatch(str(identity.get("prefabAssetId", ""))):
+        errors.append("identity.prefabAssetId: expected asset ID")
+    stats, build = spec["stats"], spec["classBuild"]
+    for key in ATTRIBUTES:
+        v = stats.get(key.lower())
+        if type(v) is not int or not 1 <= v <= 100:
+            errors.append(f"stats.{key.lower()}: expected integer 1..100")
+    for key in ("levelsStat", "raceStat"):
+        if stats.get(key) not in ATTRIBUTES:
+            errors.append(f"stats.{key}: expected attribute")
+    if type(build.get("levels", 1)) is not int or not 1 <= build.get("levels", 1) <= 20:
+        errors.append("classBuild.levels: expected integer 1..20")
+    skills = build.get("skills", [])
+    if not isinstance(skills, list) or any(s not in SKILLS for s in skills) or len(set(skills)) != len(skills):
+        errors.append("classBuild.skills: expected unique skills, e.g. Perception")
 
     meeting = spec.get("meeting") or {}
     pos = meeting.get("position")
-    if not isinstance(pos, list) or len(pos) != 3 or not all(isinstance(v, (int, float)) for v in pos):
+    if not isinstance(pos, list) or len(pos) != 3 or not all(type(v) in (int, float) and abs(v) < 1e7 for v in pos):
         errors.append("meeting.position must be [x, y, z]")
+    if type(meeting.get("yaw", 0)) not in (float, int) or not math.isfinite(meeting.get("yaw", 0)):
+        errors.append("meeting.yaw: expected finite angle")
     for field in ("greeting", "joinText", "declineText", "campCue"):
-        for lang in ("ru", "en"):
-            if not (meeting.get(field) or {}).get(lang):
-                errors.append(f"meeting.{field}.{lang} is required")
+        localized("meeting." + field, meeting.get(field))
 
     # Resolve/generate GUIDs for the 8 companion blueprints.
     overrides = spec.get("guids") or {}
     guids: dict[str, str] = {}
     for key in REQUIRED_KEYS:
         g = str(overrides.get(key) or deterministic_guid(owner, key)).lower()
-        if not GUID_RE.match(g):
+        if not GUID_RE.fullmatch(g) or g == "0" * 32:
             errors.append(f"invalid guid for {key}: {g!r}")
         guids[key] = g
 
@@ -124,7 +178,22 @@ def validate_spec(spec: dict[str, Any], repo_root: Path, index_path: Path | None
         else:
             vanilla_refs.append((path_label, s))
 
-    for i, sel in enumerate((spec.get("classBuild") or {}).get("selections") or []):
+    for section, keys in (("identity", ["voiceGuid"]), ("classBuild", ["archetypeGuid"]),
+                          ("equipment", ["secondaryHandGuid", *[k[0].lower() + k[1:] + "Guid" for k in SLOTS]])):
+        for key in keys:
+            if key in spec[section]:
+                vanilla_refs.append((section + "." + key, spec[section][key]))
+    for key in ("featureGuids", "abilityGuids", "spellGuids", "memorizeGuids"):
+        if not isinstance(build.get(key, []), list):
+            errors.append(f"classBuild.{key}: expected array")
+        else:
+            vanilla_refs.extend((f"classBuild.{key}[{i}]", g) for i, g in enumerate(build.get(key, [])))
+    if not isinstance(build.get("selections", []), list):
+        return guids, errors + ["classBuild.selections: expected array"]
+    for i, sel in enumerate(build.get("selections", [])):
+        if not isinstance(sel, dict) or not isinstance(sel.get("featureGuids"), list) or not sel["featureGuids"]:
+            errors.append(f"classBuild.selections[{i}]: expected features")
+            continue
         sg = str(sel.get("selectionGuid") or "").lower()
         if not GUID_RE.match(sg):
             errors.append(f"invalid selectionGuid at selections[{i}]")
@@ -137,17 +206,28 @@ def validate_spec(spec: dict[str, Any], repo_root: Path, index_path: Path | None
             else:
                 vanilla_refs.append((f"classBuild.selections[{i}].featureGuids[{j}]", fgs))
 
-    if index_path and index_path.exists():
-        con = sqlite3.connect(f"file:{index_path}?mode=ro", uri=True)
+    for label, g in vanilla_refs:
+        if not isinstance(g, str) or not GUID_RE.fullmatch(g) or g == "0" * 32:
+            errors.append(f"invalid vanilla guid at {label}: {g!r}")
+    if index_path and index_path.exists() and not errors:
+        con = sqlite3.connect(index_path.resolve().as_uri() + "?mode=ro", uri=True)
         try:
             for key, g in guids.items():
                 row = con.execute("SELECT name FROM objects WHERE guid=?", (g,)).fetchone()
                 if row:
                     errors.append(f"guid_conflict: {key} ({g}) collides with vanilla {row[0]}")
             for label, g in vanilla_refs:
-                row = con.execute("SELECT name FROM objects WHERE guid=?", (g,)).fetchone()
+                row = con.execute("SELECT name,kind FROM objects WHERE guid=?", (g,)).fetchone()
+                kinds = KINDS[label.split(".")[-1].split("[")[0]]
                 if not row:
                     errors.append(f"unresolved_vanilla_guid: {label} ({g}) not found in WOTR.sqlite")
+                elif row[1] not in kinds:
+                    errors.append(f"{label}: {row[0]} is {row[1]}, expected {'/'.join(kinds)}")
+            if "archetypeGuid" in build and not con.execute(
+                    "SELECT 1 FROM links l JOIN objects o ON l.source=o.id WHERE o.guid=? "
+                    "AND l.field LIKE 'Data.m_Archetypes[%' AND l.target=?",
+                    (build["classGuid"], build["archetypeGuid"])).fetchone():
+                errors.append("classBuild.archetypeGuid: not available to classGuid")
         finally:
             con.close()
 
@@ -155,7 +235,7 @@ def validate_spec(spec: dict[str, Any], repo_root: Path, index_path: Path | None
 
 
 def cs_str(value: str) -> str:
-    return json.dumps(value, ensure_ascii=False)
+    return json.dumps(value, ensure_ascii=True)
 
 
 def render_registry(owner: str, version: str, guids: dict[str, str]) -> str:
@@ -170,7 +250,7 @@ def render_registry(owner: str, version: str, guids: dict[str, str]) -> str:
                 "names": [f"{owner}_{key}"],
                 "retired": False,
             }
-            for key in REQUIRED_KEYS
+            for key in guids
         ],
     }
     return json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
@@ -194,12 +274,12 @@ def render_info(spec: dict[str, Any]) -> str:
     return json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
 
 
-def render_csproj(spec: dict[str, Any], repo_root: Path, out_dir: Path) -> str:
+def render_csproj(spec: dict[str, Any], repo_root: Path, out_dir: Path, *, dialogs=True) -> str:
     owner = spec["id"]
     version = spec.get("version", "0.1.0")
     validate_script = os.path.relpath(repo_root / "src/Token/ValidateBlueprintIds.ps1", out_dir).replace("\\", "/")
     dialog_script = os.path.relpath(repo_root / "src/Metadata/dialog_builder.py", out_dir).replace("\\", "/")
-    return f"""<Project Sdk="Microsoft.NET.Sdk">
+    project = f"""<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <LangVersion>latest</LangVersion>
@@ -211,9 +291,14 @@ def render_csproj(spec: dict[str, Any], repo_root: Path, out_dir: Path) -> str:
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="$(Managed)\\UnityModManager\\0Harmony.dll;$(Managed)\\UnityModManager\\UnityModManager.dll;$(Managed)\\Assembly-CSharp.dll;$(Managed)\\Owlcat.SharedTypes.dll;$(Managed)\\Owlcat.Runtime.Core.dll;$(Managed)\\Owlcat.Runtime.Validation.dll;$(Managed)\\Newtonsoft.Json.dll;$(Managed)\\UnityEngine.CoreModule.dll;$(Managed)\\UnityEngine.dll" Private="false" />
+    <Reference Include="$(Managed)\\Owlcat.Runtime.UI.dll;$(Managed)\\UniRx.dll" Private="false" />
+    <Reference Include="$(Managed)\\AstarPathfindingProject.dll;$(Managed)\\UnityEngine.AssetBundleModule.dll;$(Managed)\\UnityEngine.PhysicsModule.dll;$(Managed)\\UnityEngine.AnimationModule.dll" Private="false" />
     <None Update="Info.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
-  <Target Name="ValidateBlueprintIds" BeforeTargets="CoreCompile">
+"""
+    if not dialogs:
+        return project + "</Project>\n"
+    return project + f"""  <Target Name="ValidateBlueprintIds" BeforeTargets="CoreCompile">
     <Exec Command="&quot;$(PwshExe)&quot; -NoProfile -File &quot;$(MSBuildProjectDirectory)/{validate_script}&quot; -RegistryDir &quot;$(MSBuildProjectDirectory)&quot; -Owner &quot;$(AssemblyName)&quot; -Output &quot;$(IntermediateOutputPath)BlueprintIds.g.cs&quot;" WorkingDirectory="$(MSBuildProjectDirectory)" />
     <ItemGroup>
       <Compile Include="$(IntermediateOutputPath)BlueprintIds.g.cs" />
@@ -244,6 +329,25 @@ def render_generated_cs(spec: dict[str, Any], *, standalone: bool = False) -> st
         feats = ", ".join(cs_str(f) for f in sel["featureGuids"])
         sel_lines.append(f"                Choice({cs_str(sel['selectionGuid'])}, {feats})")
     selections_code = ",\n".join(sel_lines)
+    def refs(kind, values):
+        return "new " + kind + "Reference[] { " + ", ".join(
+            f"Ref<{kind}Reference>({cs_str(v)})" for v in values) + " }"
+
+    facts = cb.get("featureGuids", []) + cb.get("abilityGuids", [])
+    skills = ", ".join("StatType.Skill" + skill for skill in cb.get("skills", []))
+    additions = []
+    if "voiceGuid" in ident:
+        additions.append(f'Set(unit.Visual, "m_Barks", Ref<BlueprintUnitAsksListReference>({cs_str(ident["voiceGuid"])}));')
+    for slot, kind in {**SLOTS, "SecondaryHand": "BlueprintItemEquipmentHand"}.items():
+        key = slot[0].lower() + slot[1:] + "Guid"
+        if key in eq:
+            additions.append(f'Set(unit.Body, "m_{slot}", Ref<{kind}Reference>({cs_str(eq[key])}));')
+    if "archetypeGuid" in cb:
+        additions.append(f'Set(levels, "m_Archetypes", {refs("BlueprintArchetype", [cb["archetypeGuid"]])});')
+    for key, field in (("spellGuids", "SelectSpells"), ("memorizeGuids", "MemorizeSpells")):
+        if key in cb:
+            additions.append(f'Set(levels, "m_{field}", {refs("BlueprintAbility", cb[key])});')
+    extra_code = "\n        ".join(additions)
     gate = "" if standalone else """        var args = Environment.GetCommandLineArgs();
         if (!args.Any(a => a.StartsWith("-pfkit=") && Guid.TryParseExact(a.Substring(7), "N", out _)) ||
             !args.Any(a => a.StartsWith("-pfprofile=") && a.Length == 75)) return true;
@@ -297,15 +401,27 @@ public static partial class Entry
     static partial void OnBeforeRegister();
     static partial void OnLocalizeCustom(LocalizationPack pack, bool isRussian);
     static partial void OnUnitBuilt(BlueprintUnit unit, bool isCompanion);
+    static partial void ContentStrings(LocalizationPack pack, bool ru);
+    static partial void ContentIds(List<string> ids);
+    static partial void ContentBlueprints(List<BlueprintScriptableObject> blueprints);
+    static partial void ContentInstalled();
+    static partial void ContentUpdate(Game game, ref bool custom);
+    static partial void AfterJoin();
+    static partial void AllowTalk(UnitEntityData target, ref bool available);
+    static partial void AllowMeeting(ref bool available);
 
     public static bool Load(UnityModManager.ModEntry entry)
     {{
 {gate}        if (mod != null) return !stopped;
         mod = entry;
-        new Harmony(entry.Info.Id).PatchAll(typeof(Entry).Assembly);
-        Localize(LocalizationManager.CurrentPack);
-        entry.OnUpdate = Update;
-        return true;
+        try
+        {{
+            new Harmony(entry.Info.Id).PatchAll(typeof(Entry).Assembly);
+            Localize(LocalizationManager.CurrentPack);
+            entry.OnUpdate = Update;
+            return true;
+        }}
+        catch (Exception e) {{ stopped = true; entry.Logger.Error(e.ToString()); return false; }}
     }}
 
     [HarmonyPostfix, HarmonyPatch(typeof(LocalizationManager), nameof(LocalizationManager.LoadPack), new[] {{ typeof(Locale) }})]
@@ -316,6 +432,7 @@ public static partial class Entry
         __result.PutString(Prefix + "Name", ru ? {cs_str(ident['name']['ru'])} : {cs_str(ident['name']['en'])});
         __result.PutString(Prefix + "CampCue", ru ? {cs_str(meet['campCue']['ru'])} : {cs_str(meet['campCue']['en'])});
         GeneratedDialogs.RegisterLocalizations(__result);
+        ContentStrings(__result, ru);
         OnLocalizeCustom(__result, ru);
     }}
 
@@ -346,17 +463,20 @@ public static partial class Entry
         {{
             var game = Game.Instance;
             var speaker = game.DialogController.FirstSpeaker;
+            bool available = game.CurrentlyLoadedArea?.AssetGuid.ToString() == Area;
+            AllowMeeting(ref available);
             if (stopped || game.DialogController.Dialog != dialog || speaker?.View == null ||
                 speaker.OriginalBlueprint != npc || !speaker.IsInGame ||
-                game.CurrentlyLoadedArea?.AssetGuid.ToString() != Area || AlreadyRecruited())
+                !available || AlreadyRecruited())
             {{
                 mod.Logger.Error("Recruitment refused: invalid speaker, area or roster");
                 return;
             }}
-            AddToParty = game.Player.Party.Count < 6;
+            AddToParty = game.Player.PartyCharacters.Count < 6;
             base.RunAction();
             if (speaker.DestroyMark && speaker.View == null)
                 speaker.IsInGame = false;
+            AfterJoin();
         }}
     }}
 
@@ -381,7 +501,7 @@ public static partial class Entry
             AssetGuid = BlueprintGuid.Parse(Id_CampCue),
             Text = new LocalizedString {{ Key = Prefix + "CampCue" }},
             Speaker = new DialogSpeaker(),
-            Conditions = new ConditionsChecker(),
+            Conditions = new ConditionsChecker {{ Conditions = Array.Empty<Condition>() }},
             OnShow = new ActionList(),
             OnStop = new ActionList(),
             Answers = new List<BlueprintAnswerBaseReference>(),
@@ -392,7 +512,7 @@ public static partial class Entry
             name = Name_CampDialog,
             AssetGuid = BlueprintGuid.Parse(Id_CampDialog),
             FirstCue = new CueSelection {{ Strategy = Strategy.First, Cues = new List<BlueprintCueBaseReference> {{ Ref<BlueprintCueBaseReference>(Id_CampCue) }} }},
-            Conditions = new ConditionsChecker(),
+            Conditions = new ConditionsChecker {{ Conditions = Array.Empty<Condition>() }},
             StartActions = new ActionList(),
             FinishActions = new ActionList(),
             ReplaceActions = new ActionList(),
@@ -403,9 +523,13 @@ public static partial class Entry
 
     sealed class CampTalk : DialogOnClick
     {{
-        public override bool IsAvailable(UnitEntityData user, UnitEntityData target) =>
-            target.IsInGame && target.Get<UnitPartCompanion>()?.State == CompanionState.Remote &&
-            Game.Instance.CurrentlyLoadedArea?.AssetGuid.ToString() == Area && base.IsAvailable(user, target);
+        public override bool IsAvailable(UnitEntityData user, UnitEntityData target)
+        {{
+            bool available = target.Get<UnitPartCompanion>()?.State == CompanionState.Remote &&
+                Game.Instance.CurrentlyLoadedArea?.AssetGuid.ToString() == Area;
+            AllowTalk(target, ref available);
+            return target.IsInGame && available && base.IsAvailable(user, target);
+        }}
     }}
 
     static BlueprintUnit MakeUnit(bool companion)
@@ -428,6 +552,7 @@ public static partial class Entry
             Skills = new BlueprintUnit.UnitSkills(),
             FactionOverrides = new FactionOverrides(),
             Gender = Gender.{ident['gender']},
+            Alignment = Alignment.{ident.get('alignment', 'TrueNeutral')},
             Strength = {int(stats['strength'])},
             Dexterity = {int(stats['dexterity'])},
             Constitution = {int(stats['constitution'])},
@@ -439,7 +564,7 @@ public static partial class Entry
         Set(unit, "m_Brain", Ref<BlueprintBrainReference>(companion ? "cf986dd7ba9d4ec46ad8a3a0406d02ae" : "5abc8884c6f15204c8604cb01a2efbab"));
         Set(unit, "m_Race", Ref<BlueprintRaceReference>({cs_str(ident['raceGuid'])}));
         Set(unit, "m_Portrait", Ref<BlueprintPortraitReference>({cs_str(ident['portraitGuid'])}));
-        Set(unit, "m_AddFacts", Array.Empty<BlueprintUnitFactReference>());
+        Set(unit, "m_AddFacts", {refs("BlueprintUnitFact", facts)});
         Set(unit, "m_AdditionalTemplates", Array.Empty<BlueprintUnitTemplateReference>());
         Set(unit, "m_StartingInventory", Array.Empty<BlueprintItemReference>());
         Set(unit.Body, "m_EmptyHandWeapon", Ref<BlueprintItemWeaponReference>({cs_str(eq['emptyHandGuid'])}));
@@ -451,21 +576,23 @@ public static partial class Entry
             Levels = {int(cb.get('levels', 1))},
             RaceStat = StatType.{stats['raceStat']},
             LevelsStat = StatType.{stats['levelsStat']},
-            Selections = new[]
+            Skills = new StatType[] {{ {skills} }},
+            Selections = new SelectionEntry[]
             {{
 {selections_code}
             }}
         }};
         Set(levels, "m_CharacterClass", Ref<BlueprintCharacterClassReference>({cs_str(cb['classGuid'])}));
+        {extra_code}
         if (companion)
         {{
-            var talk = new CampTalk {{ name = "$PFKitCampTalk", Conditions = new ConditionsChecker(), NoDialogActions = new ActionList() }};
+            var talk = new CampTalk {{ name = "$PFKitCampTalk", Conditions = new ConditionsChecker {{ Conditions = Array.Empty<Condition>() }}, NoDialogActions = new ActionList() }};
             Set(talk, "m_Dialog", Ref<BlueprintDialogReference>(Id_CampDialog));
             unit.ComponentsArray = new BlueprintComponent[] {{ levels, talk }};
         }}
         else
         {{
-            var click = new DialogOnClick {{ name = "$PFKitTalk", Conditions = new ConditionsChecker(), NoDialogActions = new ActionList() }};
+            var click = new DialogOnClick {{ name = "$PFKitTalk", Conditions = new ConditionsChecker {{ Conditions = Array.Empty<Condition>() }}, NoDialogActions = new ActionList() }};
             Set(click, "m_Dialog", Ref<BlueprintDialogReference>(Id_Dialog));
             unit.ComponentsArray = new BlueprintComponent[] {{ levels, click }};
         }}
@@ -479,8 +606,12 @@ public static partial class Entry
         if (stopped || npc != null) return;
         try
         {{
-            var allIds = new List<string> {{ Id_MeetingNpc, Id_Companion, Id_CampDialog, Id_CampCue }};
+            var allIds = new List<string> {{ Id_MeetingNpc, Id_Companion }};
+            bool authoredCamp = GeneratedDialogs.AllBlueprintIds.Contains(Id_CampDialog);
+            if (!authoredCamp) allIds.AddRange(new[] {{ Id_CampDialog, Id_CampCue }});
             allIds.AddRange(GeneratedDialogs.AllBlueprintIds);
+            ContentIds(allIds);
+            if (allIds.Distinct().Count() != allIds.Count) throw new InvalidOperationException("Duplicate blueprint id");
             foreach (var id in allIds)
                 if (ResourcesLibrary.TryGetBlueprint(BlueprintGuid.Parse(id)) != null)
                     throw new InvalidOperationException("Conflict " + id);
@@ -489,15 +620,17 @@ public static partial class Entry
             var dialogBlueprints = GeneratedDialogs.CreateAll(MakeRecruitAction, out dialog);
             var unit = MakeUnit(false);
             var toRegister = new List<BlueprintScriptableObject> {{ MakeUnit(true) }};
-            toRegister.AddRange(CampBlueprints());
+            if (!authoredCamp) toRegister.AddRange(CampBlueprints());
             toRegister.AddRange(dialogBlueprints);
             toRegister.Add(unit);
+            ContentBlueprints(toRegister);
             foreach (var bp in toRegister)
             {{
                 bp.OnEnable();
                 ResourcesLibrary.BlueprintsCache.AddCachedBlueprint(bp.AssetGuid, bp);
             }}
             npc = unit;
+            ContentInstalled();
             mod.Logger.Log($"Registered {{Name_Companion}} ({{dialogBlueprints.Length}} dialog blueprints)");
         }}
         catch (Exception e) {{ stopped = true; mod.Logger.Error(e.ToString()); }}
@@ -509,14 +642,17 @@ public static partial class Entry
         try
         {{
             var game = Game.Instance;
-            if (game == null || game.IsLoadingSave || game.CurrentlyLoadedArea?.AssetGuid.ToString() != Area ||
+            if (game == null || game.IsLoadingSave || game.CurrentlyLoadedArea == null ||
                 LoadingProcess.Instance.IsLoadingInProcess || game.Player?.MainCharacter.Value == null) return;
             var area = game.LoadedAreaState;
-            if (area?.MainState == null || area.Blueprint != game.CurrentlyLoadedArea || ReferenceEquals(area, handled)) return;
+            if (area?.MainState == null || area.Blueprint != game.CurrentlyLoadedArea) return;
+            bool custom = false;
+            ContentUpdate(game, ref custom);
+            if (custom || game.CurrentlyLoadedArea.AssetGuid.ToString() != Area || ReferenceEquals(area, handled)) return;
             handled = area;
             if (AlreadyRecruited()) return;
             var existing = area.AllEntityData.OfType<UnitEntityData>().SingleOrDefault(u => u.OriginalBlueprint == npc);
-            var actor = existing ?? game.EntityCreator.SpawnUnit(npc, Post, Quaternion.identity, area.MainState);
+            var actor = existing ?? game.EntityCreator.SpawnUnit(npc, Post, Quaternion.Euler(0, {meet.get('yaw',0)}f, 0), area.MainState);
             if (actor?.View == null) throw new InvalidOperationException("No meeting NPC view");
         }}
         catch (Exception e) {{ stopped = true; mod.Logger.Error(e.ToString()); }}

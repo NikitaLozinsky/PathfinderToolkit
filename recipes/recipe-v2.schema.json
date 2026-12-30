@@ -52,6 +52,134 @@
         }
       }
     },
+    "mode": {"const": "combat"},
+    "steps": {"type": "array"}
+  },
+  "if": {"required": ["mode"]},
+  "then": {
+    "properties": {
+      "steps": {
+        "minItems": 2, "maxItems": 2,
+        "prefixItems": [
+          {
+            "type": "object", "additionalProperties": false, "required": ["id", "op", "query"],
+            "properties": {
+              "id": {"$ref": "#/$defs/stepId"},
+              "op": {"enum": ["ability.use", "level.read"]},
+              "query": {"type": "object"}
+            }
+          },
+          {
+            "type": "object", "additionalProperties": false, "required": ["id", "op", "expect"],
+            "properties": {
+              "id": {"$ref": "#/$defs/stepId"},
+              "op": {"const": "verify"},
+              "expect": {"type": "object"}
+            }
+          }
+        ],
+        "oneOf": [
+          {"prefixItems": [
+            {"properties": {"op": {"const": "ability.use"}, "query": {"$ref": "#/$defs/fireQuery"}}},
+            {"properties": {"expect": {"$ref": "#/$defs/fire"}}}
+          ]},
+          {"prefixItems": [
+            {"properties": {"op": {"const": "ability.use"}, "query": {"$ref": "#/$defs/buffQuery"}}},
+            {"properties": {"expect": {"$ref": "#/$defs/buff"}}}
+          ]},
+          {"prefixItems": [
+            {"properties": {"op": {"const": "level.read"}, "query": {"$ref": "#/$defs/actor"}}},
+            {"properties": {"expect": {"$ref": "#/$defs/level"}}}
+          ]}
+        ]
+      }
+    }
+  },
+  "else": {"properties": {"steps": {"$ref": "#/$defs/steps"}}},
+  "$defs": {
+    "stepId": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,63}$"},
+    "guid": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "ids": {"type": "array", "uniqueItems": true, "maxItems": 64, "items": {"$ref": "#/$defs/guid"}},
+    "selector": {"type": "string", "pattern": "^[A-Za-z0-9_, -]{1,96}$"},
+    "actor": {
+      "type": "object", "additionalProperties": false, "required": ["actorGuid"],
+      "properties": {"actorGuid": {"$ref": "#/$defs/guid"}, "actor": {"$ref": "#/$defs/selector"}}
+    },
+    "buffQuery": {
+      "type": "object", "additionalProperties": false, "required": ["actorGuid", "ability"],
+      "properties": {
+        "actorGuid": {"$ref": "#/$defs/guid"}, "actor": {"$ref": "#/$defs/selector"},
+        "ability": {"$ref": "#/$defs/guid"}, "variant": {"$ref": "#/$defs/selector"}
+      }
+    },
+    "fireQuery": {
+      "type": "object", "additionalProperties": false,
+      "required": ["actorGuid", "targetGuid", "neighbor", "ability", "book", "meta"],
+      "properties": {
+        "actorGuid": {"$ref": "#/$defs/guid"}, "actor": {"$ref": "#/$defs/selector"},
+        "targetGuid": {"$ref": "#/$defs/guid"}, "target": {"$ref": "#/$defs/selector"},
+        "neighbor": {"$ref": "#/$defs/selector"}, "variant": {"$ref": "#/$defs/selector"},
+        "ability": {"$ref": "#/$defs/guid"}, "fromAbility": {"$ref": "#/$defs/guid"},
+        "book": {"$ref": "#/$defs/guid"}, "meta": {"$ref": "#/$defs/selector"}
+      }
+    },
+    "resource": {
+      "type": "object", "additionalProperties": false, "required": ["kind", "id", "cost", "count"],
+      "properties": {
+        "kind": {"enum": ["spontaneous", "pool"]}, "id": {"$ref": "#/$defs/guid"},
+        "level": {"type": "integer", "minimum": 1, "maximum": 10},
+        "cost": {"type": "integer", "minimum": 1, "maximum": 10000},
+        "count": {"type": "integer", "minimum": 0, "maximum": 10000}
+      }
+    },
+    "part": {
+      "type": "object", "additionalProperties": false,
+      "required": ["rolls", "bonus", "extra", "percent", "resistance", "immune"],
+      "properties": {
+        "rolls": {"type": "integer", "minimum": 1, "maximum": 100},
+        "bonus": {"type": "integer", "minimum": -1000, "maximum": 1000},
+        "extra": {"type": "integer", "minimum": -1000, "maximum": 1000},
+        "percent": {"type": "integer", "minimum": -1000, "maximum": 1000},
+        "resistance": {"type": "integer", "minimum": 0, "maximum": 10000},
+        "immune": {"type": "boolean"}, "bypass": {"type": "boolean"}, "source": {"$ref": "#/$defs/guid"}
+      },
+      "if": {"required": ["bypass"], "properties": {"bypass": {"const": true}}},
+      "then": {"properties": {"resistance": {"const": 0}}}
+    },
+    "fire": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "casterLevel", "saveType", "spellResistance", "difficulty", "parts", "requireDamage", "resource"],
+      "properties": {
+        "kind": {"const": "fire"}, "casterLevel": {"type": "integer", "minimum": 1, "maximum": 100},
+        "saveType": {"enum": ["Reflex", "None"]}, "spellResistance": {"type": "boolean"},
+        "difficulty": {"type": "number", "minimum": 0.01, "maximum": 10},
+        "parts": {"type": "array", "minItems": 1, "maxItems": 16, "items": {"$ref": "#/$defs/part"}},
+        "requireDamage": {"type": "boolean"}, "tempBuff": {"$ref": "#/$defs/guid"},
+        "resource": {"$ref": "#/$defs/resource", "required": ["level"], "properties": {"kind": {"const": "spontaneous"}}}
+      }
+    },
+    "buff": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "buff", "rank", "seconds", "bonus", "descriptor", "stacking", "resource"],
+      "properties": {
+        "kind": {"const": "buff"}, "buff": {"$ref": "#/$defs/guid"},
+        "seconds": {"type": "number", "minimum": 0.1, "maximum": 30},
+        "rank": {"type": "integer", "minimum": 1, "maximum": 100},
+        "bonus": {"type": "integer", "minimum": 0, "maximum": 1000},
+        "descriptor": {"const": "Insight"}, "stacking": {"const": "highest"},
+        "resource": {"$ref": "#/$defs/resource", "not": {"required": ["level"]}, "properties": {"kind": {"const": "pool"}}}
+      }
+    },
+    "level": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "classGuid", "archetypes", "level", "grant", "progression", "prior"],
+      "properties": {
+        "kind": {"const": "level"}, "classGuid": {"$ref": "#/$defs/guid"},
+        "archetypes": {"$ref": "#/$defs/ids"}, "prior": {"$ref": "#/$defs/ids"},
+        "level": {"type": "integer", "minimum": 2, "maximum": 40},
+        "grant": {"$ref": "#/$defs/guid"}, "progression": {"$ref": "#/$defs/guid"}, "excluded": {"$ref": "#/$defs/guid"}
+      }
+    },
     "steps": {
       "type": "array",
       "minItems": 2,

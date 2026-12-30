@@ -18,10 +18,12 @@ import webbrowser
 
 import story_atlas as sa
 import story_atlas_query as saq
+import ui_language
 
 UI_DIR = Path(__file__).resolve().with_name("story_atlas_ui")
 STATIC_ASSETS = {
     "app.css": "text/css",
+    "language.js": "application/javascript",
     "save.js": "application/javascript",
     "save_overlay.js": "application/javascript",
     "graph.js": "application/javascript",
@@ -1017,7 +1019,10 @@ class StoryAtlasHandler(BaseHTTPRequestHandler):
             return
         if self.path == base + "/":
             self.server.deadline = time.monotonic() + 90
-            return self._send_bytes((UI_DIR / "index.html").read_bytes(), "text/html")
+            html = (UI_DIR / "index.html").read_bytes()
+            if ui_language.get_locale() == "en":
+                html = html.replace(b'<html lang="ru"', b'<html lang="en"', 1)
+            return self._send_bytes(html, "text/html")
         prefix = base + "/assets/"
         if self.path.startswith(prefix):
             name = self.path[len(prefix):]
@@ -1041,7 +1046,11 @@ class StoryAtlasHandler(BaseHTTPRequestHandler):
                 self._send_bytes(b"{}", "application/json")
                 self.server.deadline = 0
                 return
-            if act in ("ping", "leave"):
+            if act == "ui_language":
+                if set(args) != {"action", "locale"} or args["locale"] not in ("ru", "en"):
+                    raise ValueError("Expected ui_language and locale ru or en")
+                result = {"ok": True, "data": ui_language.set_locale(args["locale"])}
+            elif act in ("ping", "leave"):
                 self.server.deadline = time.monotonic() + (90 if act == "ping" else 4)
                 result = {"ok": True}
             else:
@@ -1080,7 +1089,8 @@ def main(argv=None):
             print(url, flush=True)
         if not opts.no_open:
             if not webbrowser.open(url) and sys.stdout is None:
-                raise OSError("Проверьте, назначен ли браузер по умолчанию.")
+                raise OSError("Check your default browser settings." if ui_language.get_locale() == "en"
+                              else "Проверьте, назначен ли браузер по умолчанию.")
         while time.monotonic() < server.deadline:
             server.handle_request()
 

@@ -1,48 +1,52 @@
 <!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Дозорная · Досье спутника WotR</title>
+<title data-en="Sentry · WotR companion dossier">Дозорная · Досье спутника WotR</title>
 <style>
-body{margin:auto;padding:4vh 6vw;max-width:760px;background:#112422;color:#eee6d3;font:18px/1.55 Georgia,serif}
-a,h2,strong{color:#e8c68f}h1{margin:1em 0 0;font-size:2.6em}p{margin:.5em 0 1em}
-#savePanel{border-block:1px solid #766442;padding:1em 0}
-button,label{display:inline-block;position:relative;background:#25423d;color:#ffdda3;border:1px solid #a18a60;padding:.5em .8em;font:inherit;cursor:pointer}
-button[hidden]{display:none}input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}label:focus-within{outline:2px solid}
-output{display:block;overflow-wrap:anywhere;color:#bfcec7;font:15px/1.6 system-ui;margin-top:.6em}li{margin-bottom:.6em}
+/*dossier_style*/
+body{margin:auto;padding:4vh 6vw;max-width:890px;font:17px/1.6 Georgia,serif}
+.ui-language{float:right;margin:0 0 10px 10px}
+h1,h2{color:var(--gold)}h1{margin:1.1em 0 0;font-size:2.5em}p{margin:.5em 0 1em}
+#savePanel{border-block:1px solid var(--edge)}
+main{border-left:3px solid var(--sea);padding:18px 22px;margin:24px 0;background:var(--surface)}
+main h2{margin:0}li{margin-bottom:.6em}
+
 </style>
-<a href="../index.html">← Летопись спутников</a>
-<h1>Дозорная</h1><p>Wrath of the Righteous · Тестовый спутник</p>
-<div id="savePanel"><label>Открыть сохранение<input type="file" multiple accept=".zks"></label>
-<button hidden>Сбросить</button> <button hidden id="reverse">Поменять местами</button><output></output></div>
+<div class="ui-language" role="group" aria-label="Язык интерфейса"><button type="button" lang="ru" aria-pressed="true">RU</button><button type="button" lang="en" aria-pressed="false">EN</button></div><a href="../index.html" data-en="← Companion chronicles">← Летопись спутников</a>
+<h1 data-en="Sentry">Дозорная</h1><p data-en="Wrath of the Righteous · Test companion">Wrath of the Righteous · Тестовый спутник</p>
+<div id="savePanel"><label data-en="Open save">Открыть сохранение<input type="file" multiple accept=".zks"></label>
+<button hidden data-en="Clear">Сбросить</button> <button hidden id="reverse" data-en="Swap saves">Поменять местами</button><output></output></div>
 <main aria-live="polite"><h2 id="stage"></h2><p id="reason"></p><ul id="choices"></ul></main>
-<h2>Что открывает роман</h2>
-<p>После отдыха с разговором о книге Клэйма можно флиртовать. Успех в задании «Оттиск на воске» даёт второй балл доверия. Возвращайтесь на пост Дозорной в пещерах, когда она в резерве.</p>
-<p>Обещание другому человеку требует выбора. Дружба и окончательное расставание закрывают роман. После первого разрыва можно помириться один раз.</p>
+<h2 data-en="Starting the romance">Что открывает роман</h2>
+<p data-en="Flirt after the camp conversation about Klaem’s book. Complete the wax impression quest for a second trust point. Return to Sentry’s post in the caves while she is in reserve.">После отдыха с разговором о книге Клэйма можно флиртовать. Успех в задании «Оттиск на воске» даёт второй балл доверия. Возвращайтесь на пост Дозорной в пещерах, когда она в резерве.</p>
+<p data-en="A promise to someone else forces a choice. Friendship and parting for good end the romance. You can reconcile once after the first breakup.">Обещание другому человеку требует выбора. Дружба и окончательное расставание закрывают роман. После первого разрыва можно помириться один раз.</p>
 <script>
 /*save*/
 const data={game:'WOTR'}, rules=/*RULES*/;
 /*save_panel*/
+function translatePage(){refreshProgress()}
 function bondView(s,r){
+ const stages={'Дружба':'Friendship','Знакомство':'Meeting','Конфликт':'Conflict','Окончательный разрыв':'Parting for good','Примирение':'Reconciliation','Разрыв':'Breakup','Роман':'Romance','Флирт':'Flirting'};
  const empty=stage=>({stage,reason:'',choices:[]});
- if(!s)return empty('Выберите сохранение WotR');
- if(s.game!=='WOTR'||!s.answers||!s.cues||!s.companions)return empty('Нужны данные WotR. Откройте файл заново.');
+ if(!s)return empty(ui('Выберите сохранение WotR',"Select a WotR save"));
+ if(s.game!=='WOTR'||!s.answers||!s.cues||!s.companions)return empty(ui('Нужны данные WotR. Откройте файл заново.',"WotR data required. Reopen the file."));
  const units=s.companions.filter(([id])=>id===r.ids.Companion);
- if(!units.length)return empty('Дозорной нет в сохранении');
+ if(!units.length)return empty(ui('Дозорной нет в сохранении',"Sentry is not in the save"));
  const history=Object.keys(r.Lines).filter(k=>s.answers[r.ids[k]]);
  const matches=r.Stages.filter(x=>x.History.length===history.length&&x.History.every(k=>history.includes(k)));
  const rest=!!s.cues[r.ids.BookRest],quest=s.quests[r.ids.SealQuest]||'None';
  const trust=Number(rest)+Number(quest==='Completed');
  if(units.length!==1||matches.length!==1||history.length&&!rest||history.some(k=>!['BondFlirt','BondFriends'].includes(k))&&trust<2)
-  return empty('Противоречивая история. Сверьте сохранение.');
+  return empty(ui('Противоречивая история. Сверьте сохранение.',"Conflicting history. Check the save."));
  const stage=matches[0],remote=units[0][1]==='Remote';
- const reason=[rest?'Беседа о книге состоялась':'Нужна беседа о книге после отдыха',
-  {Completed:'задание выполнено',Failed:'задание провалено',Started:'задание начато',None:'задание не принято'}[quest],
-  remote?'Дозорная в резерве':'Дозорная вне резерва'].join(' · ');
+ const reason=[rest?ui('Беседа о книге состоялась',"Book conversation completed"):ui('Нужна беседа о книге после отдыха',"Talk about the book after resting"),
+  {Completed:ui('задание выполнено',"quest completed"),Failed:ui('задание провалено',"quest failed"),Started:ui('задание начато',"quest started"),None:ui('задание не принято',"quest not accepted")}[quest],
+  remote?ui('Дозорная в резерве',"Sentry is in reserve"):ui('Дозорная вне резерва',"Sentry is not in reserve")].join(' · ');
  const choices=Object.entries(stage.Options).map(([k,min])=>{
-  const why=!rest?'Нужна беседа':trust<min?'Нужно доверие '+min:!remote?'Нужен резерв':'На посту';
-  return why+' — '+r.Lines[k][0];
+  const why=!rest?ui('Нужна беседа',"Conversation needed"):trust<min?ui('Нужно доверие ',"Trust needed ")+min:!remote?ui('Нужен резерв',"Move Sentry to reserve"):ui('На посту',"At her post");
+  return why+' — '+ui(r.Lines[k][0],r.Lines[k][1]||r.Lines[k][0]);
  });
- return {stage:stage.Name+' · Доверие '+trust+' из 2',reason,choices};
+ return {stage:ui(stage.Name,stages[stage.Name]||stage.Name)+ui(' · Доверие '," · Trust ")+trust+ui(' из 2'," of 2"),reason,choices};
 }
 function refreshProgress(){
  const view=bondView(current,rules);

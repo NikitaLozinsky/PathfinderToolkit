@@ -34,6 +34,32 @@ def normalized(data):
     return signature
 
 
+def member_matches(db, assembly, ref):
+    owner = ref["owner"]
+    bindings = {}
+    if "<" in owner:
+        # shortcut: only flat constructed types. Leave nested types and old indexes for review.
+        parsed = re.fullmatch(r"([^<>]+`\d+)<([^<>\[\]]+)>", owner)
+        if not parsed or not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='types'").fetchone():
+            return False
+        owner, args = parsed.groups()
+        row = db.execute("select data from types where assembly=? and owner=?", (assembly, owner)).fetchone()
+        params = json.loads(row[0]).get("generics", []) if row else []
+        if len(params) != len(args.split(",")):
+            return False
+        bindings = {p["name"]: value.strip() for p, value in zip(params, args.split(","))}
+    rows = db.execute("select data from members where assembly=? and owner=? and name=?",
+                      (assembly, owner, ref["name"]))
+    for row in rows:
+        signature = normalized(json.loads(row[0]))
+        if bindings:
+            signature = re.sub(r"(?<![\w.:])\w+\b", lambda m: bindings.get(m[0], m[0]), signature)
+            signature = signature.replace(owner + "::", ref["owner"] + "::")
+        if signature == ref["signature"]:
+            return True
+    return False
+
+
 def check_api(game, db, dll, report, issue):
     files = {p.name: p for p in api.managed(game).glob("*.dll")}
     assemblies = {}
@@ -64,9 +90,7 @@ def check_api(game, db, dll, report, issue):
             if not db.execute("select 1 from members where assembly=?", (assemblies[name],)).fetchone():
                 issue("API_INDEX_INCOMPLETE", api.database(game), "members", name, True)
         checked += 1
-        rows = db.execute("select data from members where assembly=? and owner=? and name=?",
-                          (assemblies[name], ref["owner"], ref["name"]))
-        if not any(normalized(json.loads(row[0])) == ref["signature"] for row in rows):
+        if not member_matches(db, assemblies[name], ref):
             uncertain = "<" in ref["owner"]
             issue("API_UNRESOLVED" if uncertain else "API_SIGNATURE", dll, ref["token"],
                   ref["signature"], uncertain)

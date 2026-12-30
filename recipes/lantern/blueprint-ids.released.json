@@ -1,0 +1,1316 @@
+{
+  "schema": 1,
+  "owner": "LanternWarden",
+  "release": "0.4.6",
+  "objects": [
+    {
+      "key": "MeetingNpc",
+      "guid": "32bed9a8a75e5f169e393ec40d168148",
+      "names": [
+        "LanternWarden_MeetingNpc"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Companion",
+      "guid": "5e87340258ff5dd99b6f6443c8b1ef19",
+      "names": [
+        "LanternWarden_Companion"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Dialog",
+      "guid": "837a4fa2cbfa546baf8fe6b211db1ff6",
+      "names": [
+        "LanternWarden_Dialog"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Greeting",
+      "guid": "16d5c26c3b6b538b8eec3b951580c2e9",
+      "names": [
+        "LanternWarden_Greeting"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Join",
+      "guid": "44be61074be9515ab651bd16f48c3fd6",
+      "names": [
+        "LanternWarden_Join"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Decline",
+      "guid": "49376318acaa536082e7a7aa92d73831",
+      "names": [
+        "LanternWarden_Decline"
+      ],
+      "retired": false
+    },
+    {
+      "key": "CampDialog",
+      "guid": "4614cf70099a552d8a7f03fc613e0b1d",
+      "names": [
+        "LanternWarden_CampDialog"
+      ],
+      "retired": false
+    },
+    {
+      "key": "CampCue",
+      "guid": "eed7f6fbd55c5cfda2361ba70be026fb",
+      "names": [
+        "LanternWarden_CampCue"
+      ],
+      "retired": false
+    },
+    {
+      "key": "StandDown",
+      "guid": "013a5daa7bcf560fa01cbf943d461602",
+      "names": [
+        "LanternWarden_StandDown"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Rejoin",
+      "guid": "4334293a5fe65d7dafc9d7777102f197",
+      "names": [
+        "LanternWarden_Rejoin"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Farewell",
+      "guid": "ec18d62f51735425b8de33aee71e2ed1",
+      "names": [
+        "LanternWarden_Farewell"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Later",
+      "guid": "31127ea1fe47563c989015f2caebbe1d",
+      "names": [
+        "LanternWarden_Later"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Biography",
+      "guid": "e5744e87a81e5255911f2f018dc7a858",
+      "names": [
+        "LanternWarden_Biography"
+      ],
+      "retired": false
+    },
+    {
+      "key": "CustomPortrait",
+      "guid": "6072ed9167c650a4b6071a270db9c923",
+      "names": [
+        "LanternWarden_CustomPortrait"
+      ],
+      "retired": false
+    },
+    {
+      "key": "AskFire",
+      "guid": "139ef5b9ed3a54cc9ac27dbcefaf0f51",
+      "names": [
+        "LanternWarden_AskFire"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Past",
+      "guid": "94c02aa2b16451f48280c8c2f16108b1",
+      "names": [
+        "LanternWarden_Past"
+      ],
+      "retired": false
+    },
+    {
+      "key": "AcceptWatch",
+      "guid": "b2c0d0a339ff50cbbf74820c888f92d8",
+      "names": [
+        "LanternWarden_AcceptWatch"
+      ],
+      "retired": false
+    },
+    {
+      "key": "ReadRunes",
+      "guid": "482fc4bbef6f5c94ab0d22599917d95f",
+      "names": [
+        "LanternWarden_ReadRunes"
+      ],
+      "retired": false
+    },
+    {
+      "key": "InspectMark",
+      "guid": "f37951dc59b655a08c9261e8e91bc6f4",
+      "names": [
+        "LanternWarden_InspectMark"
+      ],
+      "retired": false
+    },
+    {
+      "key": "RuneFound",
+      "guid": "b2b50f2bcec25912ab593b1e29a121e7",
+      "names": [
+        "LanternWarden_RuneFound"
+      ],
+      "retired": false
+    },
+    {
+      "key": "RuneMissed",
+      "guid": "8bda791ecdb6584c812e6e8520c9b000",
+      "names": [
+        "LanternWarden_RuneMissed"
+      ],
+      "retired": false
+    },
+    {
+      "key": "AskMap",
+      "guid": "85ed9210e6ff5b5fb7c6be175feaad9e",
+      "names": [
+        "LanternWarden_AskMap"
+      ],
+      "retired": false
+    },
+    {
+      "key": "MapAnswer",
+      "guid": "da3d1fbd24b95faca93656c4cd21e725",
+      "names": [
+        "LanternWarden_MapAnswer"
+      ],
+      "retired": false
+    },
+    {
+      "key": "LendGlass",
+      "guid": "ad584335781a5b0c8e6170e2d1c513c8",
+      "names": [
+        "LanternWarden_LendGlass"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Decide",
+      "guid": "9a4889d3659759738dc22897de882325",
+      "names": [
+        "LanternWarden_Decide"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Choices",
+      "guid": "4c4772bc3cec562d937a2b38f8fce5ae",
+      "names": [
+        "LanternWarden_Choices"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Guide",
+      "guid": "ef2e524f1fd15e119a39f7a5c71de4e0",
+      "names": [
+        "LanternWarden_Guide"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Watch",
+      "guid": "88a22d99fe9b52ffa52e9c330e13ac1b",
+      "names": [
+        "LanternWarden_Watch"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Snuff",
+      "guid": "4f291548846752a9b6f9b6b15ded0b1c",
+      "names": [
+        "LanternWarden_Snuff"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Personal",
+      "guid": "2334a342a5cd5aca9e155c471f14f009",
+      "names": [
+        "LanternWarden_Personal"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Heart",
+      "guid": "77269a70ac0f574088a0a7c30ecdb1e9",
+      "names": [
+        "LanternWarden_Heart"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Support",
+      "guid": "0eff9136174652c6aa7145982060e59d",
+      "names": [
+        "LanternWarden_Support"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Friendship",
+      "guid": "e01c16cea4d6578e977c1dd72304ee61",
+      "names": [
+        "LanternWarden_Friendship"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Confess",
+      "guid": "39da0bf6968d5fdda45d6556d21fb1d5",
+      "names": [
+        "LanternWarden_Confess"
+      ],
+      "retired": false
+    },
+    {
+      "key": "RefuseLove",
+      "guid": "e6e675e1892e57b89abab2742e91e934",
+      "names": [
+        "LanternWarden_RefuseLove"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Blame",
+      "guid": "0f96cfe4f99a5ca4b96ad65d8c4afeca",
+      "names": [
+        "LanternWarden_Blame"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Forgive",
+      "guid": "b25365f8c3b556319dcdfed1e2153715",
+      "names": [
+        "LanternWarden_Forgive"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Part",
+      "guid": "8257153905d655689f16b886f641c292",
+      "names": [
+        "LanternWarden_Part"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Reconcile",
+      "guid": "9091bbadbe5b546cbf86defcc0335418",
+      "names": [
+        "LanternWarden_Reconcile"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Trust",
+      "guid": "5ed2606486d55075abb01fa7cd84cee9",
+      "names": [
+        "LanternWarden_Trust"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Bond",
+      "guid": "6c76aa3d92f354b286cec0a687157223",
+      "names": [
+        "LanternWarden_Bond"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Lens",
+      "guid": "8e4f97898f5d55fcbfed13bf31366dc6",
+      "names": [
+        "LanternWarden_Lens"
+      ],
+      "retired": false
+    },
+    {
+      "key": "BeaconFate",
+      "guid": "300f99e1a5735008ba1eba1b2592593a",
+      "names": [
+        "LanternWarden_BeaconFate"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_AcceptWatch",
+      "guid": "c2f41f5947ad5f468b662b137cd7cb86",
+      "names": [
+        "LanternWarden_Played_AcceptWatch"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_RuneFound",
+      "guid": "ed4ce64e870c5f5195ec96e9f4eafe31",
+      "names": [
+        "LanternWarden_Played_RuneFound"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_AskMap",
+      "guid": "fd9e48e84f6b5565ab5f49bff83309d0",
+      "names": [
+        "LanternWarden_Played_AskMap"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_LendGlass",
+      "guid": "d02f73afa7785f2385f47f6c5eb9e38a",
+      "names": [
+        "LanternWarden_Played_LendGlass"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_Guide",
+      "guid": "94de35c99d965141a83bfb99aadeae38",
+      "names": [
+        "LanternWarden_Played_Guide"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_Watch",
+      "guid": "942e758a1a22503fae7e14ebe91eaea9",
+      "names": [
+        "LanternWarden_Played_Watch"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_Snuff",
+      "guid": "8f3313141dca5d68934b32e312502bf7",
+      "names": [
+        "LanternWarden_Played_Snuff"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_Support",
+      "guid": "5d9ea17e8536585abf5d5ddf298f7780",
+      "names": [
+        "LanternWarden_Played_Support"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_Friendship",
+      "guid": "0140f2c84bdf59818c97e8c24d27945e",
+      "names": [
+        "LanternWarden_Played_Friendship"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_Confess",
+      "guid": "52382b72b17d5c4cb4c20758b7ab4b9c",
+      "names": [
+        "LanternWarden_Played_Confess"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_RefuseLove",
+      "guid": "2966bd4bcd33541e9744c7f0ea4d50b7",
+      "names": [
+        "LanternWarden_Played_RefuseLove"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_Blame",
+      "guid": "d56647fe87cc582aa260c377ce4be630",
+      "names": [
+        "LanternWarden_Played_Blame"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_Forgive",
+      "guid": "bdc52fa216f050548ca3812fc645759a",
+      "names": [
+        "LanternWarden_Played_Forgive"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_Part",
+      "guid": "ccbda5a2237c54969452efeb79d9ca39",
+      "names": [
+        "LanternWarden_Played_Part"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_Reconcile",
+      "guid": "84d74c1fb60c53319a9a25a9158beeeb",
+      "names": [
+        "LanternWarden_Played_Reconcile"
+      ],
+      "retired": false
+    },
+    {
+      "key": "KeeperQuest",
+      "guid": "cc6fa47146005bd0addbe3513576d7f1",
+      "names": [
+        "LanternWarden_KeeperQuest"
+      ],
+      "retired": false
+    },
+    {
+      "key": "ReadMark",
+      "guid": "b220e5d96fbf5259913e7340cfd2456d",
+      "names": [
+        "LanternWarden_ReadMark"
+      ],
+      "retired": false
+    },
+    {
+      "key": "FindLens",
+      "guid": "3a4c559f598d5d0cb68dc136500c03bd",
+      "names": [
+        "LanternWarden_FindLens"
+      ],
+      "retired": false
+    },
+    {
+      "key": "DecideLight",
+      "guid": "3a02e48e04215bff8f215b4fb04bc818",
+      "names": [
+        "LanternWarden_DecideLight"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Refuge",
+      "guid": "f6924a2988145fb3b1d2a108d259425f",
+      "names": [
+        "LanternWarden_Refuge"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Signal",
+      "guid": "90f0f32362865a2c93919a10b4d06334",
+      "names": [
+        "LanternWarden_Signal"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Ashes",
+      "guid": "09f85f067b0d54da855d2f04c5562c07",
+      "names": [
+        "LanternWarden_Ashes"
+      ],
+      "retired": false
+    },
+    {
+      "key": "BeaconRest",
+      "guid": "5185db4c149e5a4d8f126e11d942faa5",
+      "names": [
+        "LanternWarden_BeaconRest"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_BeaconRoad",
+      "guid": "c2b59030972d50aa9d9b219d0322d5ff",
+      "names": [
+        "LanternWarden_Played_BeaconRoad"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_BeaconStairs",
+      "guid": "7f1dc3786518595babd542fb8e8ddd5d",
+      "names": [
+        "LanternWarden_Played_BeaconStairs"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_BeaconOath",
+      "guid": "29ab44b3a95050319efb7ee2ad9d6ad8",
+      "names": [
+        "LanternWarden_Played_BeaconOath"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_BeaconCave",
+      "guid": "38bffe87ab9553f980f9c96e0b2e4fbe",
+      "names": [
+        "LanternWarden_Played_BeaconCave"
+      ],
+      "retired": false
+    },
+    {
+      "key": "GolemAside",
+      "guid": "5d97962761a95189935a86d43c811df2",
+      "names": [
+        "LanternWarden_GolemAside"
+      ],
+      "retired": false
+    },
+    {
+      "key": "AskLens",
+      "guid": "1d5b99023ada566b98457f9f2de5ad62",
+      "names": [
+        "LanternWarden_AskLens"
+      ],
+      "retired": false
+    },
+    {
+      "key": "GolemReply",
+      "guid": "deee64171d195470b9e2a11c3554c967",
+      "names": [
+        "LanternWarden_GolemReply"
+      ],
+      "retired": false
+    },
+    {
+      "key": "GolemHint",
+      "guid": "5a692b82be995b32a33afebe042c8b10",
+      "names": [
+        "LanternWarden_GolemHint"
+      ],
+      "retired": false
+    },
+    {
+      "key": "AskedGolem",
+      "guid": "d3329a521f13517c80a293bea03a40bc",
+      "names": [
+        "LanternWarden_AskedGolem"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_AskLens",
+      "guid": "222bc2b10ffe5ebc80c4d49ffdd4514b",
+      "names": [
+        "LanternWarden_Played_AskLens"
+      ],
+      "retired": false
+    },
+    {
+      "key": "AskSignal",
+      "guid": "f2c1827ad81b528b8c3aab389c985aaf",
+      "names": [
+        "LanternWarden_AskSignal"
+      ],
+      "retired": false
+    },
+    {
+      "key": "SignalLesson",
+      "guid": "24b5dbf722775788a639045078f77174",
+      "names": [
+        "LanternWarden_SignalLesson"
+      ],
+      "retired": false
+    },
+    {
+      "key": "PointAtLight",
+      "guid": "8f90d02ddeec53bbb3c6757cfb07a381",
+      "names": [
+        "LanternWarden_PointAtLight"
+      ],
+      "retired": false
+    },
+    {
+      "key": "AnswerSignal",
+      "guid": "00502ba1f6a4555da2ddcbff76bd5242",
+      "names": [
+        "LanternWarden_AnswerSignal"
+      ],
+      "retired": false
+    },
+    {
+      "key": "SignalAnswer",
+      "guid": "eb9a0d2997285c9d806f4010bab18dcf",
+      "names": [
+        "LanternWarden_SignalAnswer"
+      ],
+      "retired": false
+    },
+    {
+      "key": "EndSignal",
+      "guid": "f1eb840fbf8c5a9eb8266e2045daba06",
+      "names": [
+        "LanternWarden_EndSignal"
+      ],
+      "retired": false
+    },
+    {
+      "key": "SignalKnown",
+      "guid": "99a9039f00d95e1d947c22634c223e1f",
+      "names": [
+        "LanternWarden_SignalKnown"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_EndSignal",
+      "guid": "16ef9571906a5f1caa58ff6d5767db60",
+      "names": [
+        "LanternWarden_Played_EndSignal"
+      ],
+      "retired": false
+    },
+    {
+      "key": "TalkAbility",
+      "guid": "508e956207cc58b3a555fe07551da438",
+      "names": [
+        "LanternWarden_TalkAbility"
+      ],
+      "retired": false
+    },
+    {
+      "key": "EndingPage",
+      "guid": "59ade06cfbc45ae48be12b023dee0542",
+      "names": [
+        "LanternWarden_EndingPage"
+      ],
+      "retired": false
+    },
+    {
+      "key": "EndingHearth",
+      "guid": "13e8e735228a590a8bfa4754768938d2",
+      "names": [
+        "LanternWarden_EndingHearth"
+      ],
+      "retired": false
+    },
+    {
+      "key": "EndingHome",
+      "guid": "e47e62deb115564798565885bf81c1ee",
+      "names": [
+        "LanternWarden_EndingHome"
+      ],
+      "retired": false
+    },
+    {
+      "key": "EndingWatch",
+      "guid": "bb38afa064655e4ea9ea93acfe2f45ef",
+      "names": [
+        "LanternWarden_EndingWatch"
+      ],
+      "retired": false
+    },
+    {
+      "key": "EndingAshes",
+      "guid": "ba41409884f35b4fb782b1f0f81293a1",
+      "names": [
+        "LanternWarden_EndingAshes"
+      ],
+      "retired": false
+    },
+    {
+      "key": "AskWings",
+      "guid": "69e2091427ca5cf98a1cfd3de75544f9",
+      "names": [
+        "LanternWarden_AskWings"
+      ],
+      "retired": false
+    },
+    {
+      "key": "SeelahOrders",
+      "guid": "105af84f56db558081e22155446af89b",
+      "names": [
+        "LanternWarden_SeelahOrders"
+      ],
+      "retired": false
+    },
+    {
+      "key": "ShadeLantern",
+      "guid": "b0c688a1b8cb5b63a00be9e458aac07f",
+      "names": [
+        "LanternWarden_ShadeLantern"
+      ],
+      "retired": false
+    },
+    {
+      "key": "HoldBright",
+      "guid": "3948cd136b6a525289344a6d29c6a26d",
+      "names": [
+        "LanternWarden_HoldBright"
+      ],
+      "retired": false
+    },
+    {
+      "key": "MiraShade",
+      "guid": "e56f2fd43c235578b9b82707ad5713a2",
+      "names": [
+        "LanternWarden_MiraShade"
+      ],
+      "retired": false
+    },
+    {
+      "key": "MiraBright",
+      "guid": "ed6f141d48d15ddcb2067028c83c207b",
+      "names": [
+        "LanternWarden_MiraBright"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_AskWings",
+      "guid": "c3b188aa79765366977f270168bd6316",
+      "names": [
+        "LanternWarden_Played_AskWings"
+      ],
+      "retired": false
+    },
+    {
+      "key": "HasPrism",
+      "guid": "a2ee5c4da0ea5b98afe7c9ef296e25f9",
+      "names": [
+        "LanternWarden_HasPrism"
+      ],
+      "retired": false
+    },
+    {
+      "key": "OldPrism",
+      "guid": "78fc0ed118835f16beac41b8b9c948a1",
+      "names": [
+        "LanternWarden_OldPrism"
+      ],
+      "retired": false
+    },
+    {
+      "key": "KeeperCache",
+      "guid": "bfa921588eda512a8e68bc639509d64b",
+      "names": [
+        "LanternWarden_KeeperCache"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Stocked_KeeperCache",
+      "guid": "08e69cbf4a355b689b2f31a28916424f",
+      "names": [
+        "LanternWarden_Stocked_KeeperCache"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_PrismFound",
+      "guid": "35ddac68d5f35bc1a2dd76c3fa0c6439",
+      "names": [
+        "LanternWarden_Played_PrismFound"
+      ],
+      "retired": false
+    },
+    {
+      "key": "WatchNote",
+      "guid": "0b63c13e9d2f52c3bf489362acc57507",
+      "names": [
+        "LanternWarden_WatchNote"
+      ],
+      "retired": false
+    },
+    {
+      "key": "PrismNote",
+      "guid": "a662cef872ce58e8b10098f0ff283423",
+      "names": [
+        "LanternWarden_PrismNote"
+      ],
+      "retired": false
+    },
+    {
+      "key": "CopyRoute",
+      "guid": "e6c0aebb47d25d74a43ed0beeb2e5336",
+      "names": [
+        "LanternWarden_CopyRoute"
+      ],
+      "retired": false
+    },
+    {
+      "key": "FoldRoute",
+      "guid": "f9f4caf4a38b58f9ac8a9c30c64c299a",
+      "names": [
+        "LanternWarden_FoldRoute"
+      ],
+      "retired": false
+    },
+    {
+      "key": "KnowsRoute",
+      "guid": "0b67e55a6b5056d491d3c15a84417f8f",
+      "names": [
+        "LanternWarden_KnowsRoute"
+      ],
+      "retired": false
+    },
+    {
+      "key": "WatchLectern",
+      "guid": "8246c94d12d4511ca8a1e19b46c7735a",
+      "names": [
+        "LanternWarden_WatchLectern"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_CopyRoute",
+      "guid": "3e46ee8748d451f1858c144cb8f56009",
+      "names": [
+        "LanternWarden_Played_CopyRoute"
+      ],
+      "retired": false
+    },
+    {
+      "key": "PrismLit",
+      "guid": "600da92c977d54188c5c6c838796db67",
+      "names": [
+        "LanternWarden_PrismLit"
+      ],
+      "retired": false
+    },
+    {
+      "key": "PrismLight",
+      "guid": "ad7e675dfa715b51b96928898c8003c5",
+      "names": [
+        "LanternWarden_PrismLight"
+      ],
+      "retired": false
+    },
+    {
+      "key": "PrismBuff",
+      "guid": "662f588bee6057899e57617a34c27ef8",
+      "names": [
+        "LanternWarden_PrismBuff"
+      ],
+      "retired": false
+    },
+    {
+      "key": "VisitRoom",
+      "guid": "f96c80aa39055ed38db71abeb1217a74",
+      "names": [
+        "LanternWarden_VisitRoom"
+      ],
+      "retired": false
+    },
+    {
+      "key": "ArchDialog",
+      "guid": "e256514045a5505b8a870853441772bb",
+      "names": [
+        "LanternWarden_ArchDialog"
+      ],
+      "retired": false
+    },
+    {
+      "key": "ArchCue",
+      "guid": "fc66854f880a5b93a998b086862badf6",
+      "names": [
+        "LanternWarden_ArchCue"
+      ],
+      "retired": false
+    },
+    {
+      "key": "BackToCave",
+      "guid": "dbfdf2c91f965716ae34b2f5712b09a6",
+      "names": [
+        "LanternWarden_BackToCave"
+      ],
+      "retired": false
+    },
+    {
+      "key": "StayInside",
+      "guid": "515150b4c2fa513d9d86c5e97f1481f7",
+      "names": [
+        "LanternWarden_StayInside"
+      ],
+      "retired": false
+    },
+    {
+      "key": "KeeperDialog",
+      "guid": "da3eb865aac55668a390125e90ce2ec9",
+      "names": [
+        "LanternWarden_KeeperDialog"
+      ],
+      "retired": false
+    },
+    {
+      "key": "KeeperCue",
+      "guid": "04725702353e5ef2a46318ee350a9635",
+      "names": [
+        "LanternWarden_KeeperCue"
+      ],
+      "retired": false
+    },
+    {
+      "key": "ClaimBox",
+      "guid": "bb93c21adb4459099782274fb19fe395",
+      "names": [
+        "LanternWarden_ClaimBox"
+      ],
+      "retired": false
+    },
+    {
+      "key": "KeeperHint",
+      "guid": "57569f46028c5c9d87b0969493e6b8ef",
+      "names": [
+        "LanternWarden_KeeperHint"
+      ],
+      "retired": false
+    },
+    {
+      "key": "ThankKeeper",
+      "guid": "f7f741ea2fac5a4196a9119ecbaa4073",
+      "names": [
+        "LanternWarden_ThankKeeper"
+      ],
+      "retired": false
+    },
+    {
+      "key": "LogDialog",
+      "guid": "cf59fd1234395e058a8feb441a57422c",
+      "names": [
+        "LanternWarden_LogDialog"
+      ],
+      "retired": false
+    },
+    {
+      "key": "LogCue",
+      "guid": "99230865636059d5a2c9bdb331beaff0",
+      "names": [
+        "LanternWarden_LogCue"
+      ],
+      "retired": false
+    },
+    {
+      "key": "CloseLog",
+      "guid": "5b6d8a8b802855b6b4670acef9f90dc1",
+      "names": [
+        "LanternWarden_CloseLog"
+      ],
+      "retired": false
+    },
+    {
+      "key": "RoomSeen",
+      "guid": "5740e859ed735361aded3f27679f7479",
+      "names": [
+        "LanternWarden_RoomSeen"
+      ],
+      "retired": false
+    },
+    {
+      "key": "WatchLeverOn",
+      "guid": "53a1a8c0e63052b2a438e9f8ba506dac",
+      "names": [
+        "LanternWarden_WatchLeverOn"
+      ],
+      "retired": false
+    },
+    {
+      "key": "WatchGateOpen",
+      "guid": "585ed3e6fc1f52e08e795e9f24bdcf8a",
+      "names": [
+        "LanternWarden_WatchGateOpen"
+      ],
+      "retired": false
+    },
+    {
+      "key": "MetKeeper",
+      "guid": "94edf79ea81a58eb88fdbb453d75b325",
+      "names": [
+        "LanternWarden_MetKeeper"
+      ],
+      "retired": false
+    },
+    {
+      "key": "NearLens",
+      "guid": "5e10327b56d158b89baa71fed909b19b",
+      "names": [
+        "LanternWarden_NearLens"
+      ],
+      "retired": false
+    },
+    {
+      "key": "RoomArea",
+      "guid": "2ad04e8ee1c55df9a6b8c75d93794482",
+      "names": [
+        "LanternWarden_RoomArea"
+      ],
+      "retired": false
+    },
+    {
+      "key": "RoomEntry",
+      "guid": "c1878a507d955d1b9d5fa7cf83ad6b46",
+      "names": [
+        "LanternWarden_RoomEntry"
+      ],
+      "retired": false
+    },
+    {
+      "key": "OldKeeper",
+      "guid": "e133a4fbd8d5543ba79a80b74993a93b",
+      "names": [
+        "LanternWarden_OldKeeper"
+      ],
+      "retired": false
+    },
+    {
+      "key": "ClearLens",
+      "guid": "e8db1e37bb04599cbc793de936f6fa3b",
+      "names": [
+        "LanternWarden_ClearLens"
+      ],
+      "retired": false
+    },
+    {
+      "key": "BackArch",
+      "guid": "fa991e90a2785e768dbeed4995eaaf50",
+      "names": [
+        "LanternWarden_BackArch"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Latch",
+      "guid": "97f3b8fb908b5e4e893bad1497f52d60",
+      "names": [
+        "LanternWarden_Latch"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Grille",
+      "guid": "78142c2a22585929877181101df335ba",
+      "names": [
+        "LanternWarden_Grille"
+      ],
+      "retired": false
+    },
+    {
+      "key": "LensBox",
+      "guid": "6f5d47a658f15594a657d3d7b9101141",
+      "names": [
+        "LanternWarden_LensBox"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Stocked_LensBox",
+      "guid": "f9780332fa895aeebe55404a5401ab3f",
+      "names": [
+        "LanternWarden_Stocked_LensBox"
+      ],
+      "retired": false
+    },
+    {
+      "key": "LogStand",
+      "guid": "4a33bf8205c75d8da20385a2852e5fae",
+      "names": [
+        "LanternWarden_LogStand"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_ClaimBox",
+      "guid": "84e171e7693a58789c2a9e47610af247",
+      "names": [
+        "LanternWarden_Played_ClaimBox"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_WatchEntry",
+      "guid": "5cdfe867a34c5973b0e93d1f8e9c736b",
+      "names": [
+        "LanternWarden_Played_WatchEntry"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_BeyondGate",
+      "guid": "fccf7da370cf5f6792921a7b7b1570ec",
+      "names": [
+        "LanternWarden_Played_BeyondGate"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_Recovered",
+      "guid": "b8bd4fba91a95a259b5cf89f7db2c017",
+      "names": [
+        "LanternWarden_Played_Recovered"
+      ],
+      "retired": false
+    }
+  ],
+  "kinds": {
+    "MeetingNpc": "character",
+    "Companion": "character",
+    "Dialog": "dialog",
+    "Greeting": "cue",
+    "Join": "answer",
+    "Decline": "answer",
+    "CampDialog": "dialog",
+    "CampCue": "cue",
+    "Biography": "character",
+    "CustomPortrait": "character",
+    "StandDown": "answer",
+    "Rejoin": "answer",
+    "Farewell": "answer",
+    "Later": "answer",
+    "AskFire": "answer",
+    "Past": "cue",
+    "AcceptWatch": "answer",
+    "ReadRunes": "answer",
+    "InspectMark": "check",
+    "RuneFound": "cue",
+    "RuneMissed": "cue",
+    "AskMap": "answer",
+    "MapAnswer": "cue",
+    "LendGlass": "answer",
+    "Decide": "answer",
+    "Choices": "cue",
+    "Guide": "answer",
+    "Watch": "answer",
+    "Snuff": "answer",
+    "Personal": "answer",
+    "Heart": "cue",
+    "Support": "answer",
+    "Friendship": "answer",
+    "Confess": "answer",
+    "RefuseLove": "answer",
+    "Blame": "answer",
+    "Forgive": "answer",
+    "Part": "answer",
+    "Reconcile": "answer",
+    "GolemAside": "cue",
+    "AskLens": "answer",
+    "GolemReply": "cue",
+    "GolemHint": "cue",
+    "AskSignal": "answer",
+    "SignalLesson": "dialog",
+    "PointAtLight": "cue",
+    "AnswerSignal": "answer",
+    "SignalAnswer": "cue",
+    "EndSignal": "answer",
+    "AskWings": "answer",
+    "SeelahOrders": "cue",
+    "ShadeLantern": "answer",
+    "HoldBright": "answer",
+    "MiraShade": "cue",
+    "MiraBright": "cue",
+    "WatchNote": "dialog",
+    "PrismNote": "cue",
+    "CopyRoute": "answer",
+    "FoldRoute": "answer",
+    "VisitRoom": "answer",
+    "ArchDialog": "dialog",
+    "ArchCue": "cue",
+    "BackToCave": "answer",
+    "StayInside": "answer",
+    "KeeperDialog": "dialog",
+    "KeeperCue": "cue",
+    "ClaimBox": "answer",
+    "KeeperHint": "cue",
+    "ThankKeeper": "answer",
+    "LogDialog": "dialog",
+    "LogCue": "cue",
+    "CloseLog": "answer",
+    "TalkAbility": "ability",
+    "Trust": "flag",
+    "Bond": "flag",
+    "Lens": "flag",
+    "BeaconFate": "flag",
+    "AskedGolem": "flag",
+    "SignalKnown": "flag",
+    "HasPrism": "flag",
+    "KnowsRoute": "flag",
+    "PrismLit": "flag",
+    "RoomSeen": "flag",
+    "WatchLeverOn": "flag",
+    "WatchGateOpen": "flag",
+    "MetKeeper": "flag",
+    "NearLens": "flag",
+    "RoomArea": "area",
+    "RoomEntry": "entry",
+    "OldKeeper": "unit",
+    "OldPrism": "item",
+    "ClearLens": "item",
+    "PrismLight": "custom.BlueprintActivatableAbility",
+    "PrismBuff": "custom.BlueprintBuff",
+    "KeeperCache": "map_object",
+    "Stocked_KeeperCache": "flag",
+    "WatchLectern": "map_object",
+    "BackArch": "map_object",
+    "Latch": "map_object",
+    "Grille": "map_object",
+    "LensBox": "map_object",
+    "Stocked_LensBox": "flag",
+    "LogStand": "map_object",
+    "BeaconRest": "banter",
+    "EndingPage": "book_page",
+    "EndingHearth": "ending",
+    "EndingHome": "ending",
+    "EndingWatch": "ending",
+    "EndingAshes": "ending",
+    "Played_AcceptWatch": "flag",
+    "Played_RuneFound": "flag",
+    "Played_AskMap": "flag",
+    "Played_LendGlass": "flag",
+    "Played_Guide": "flag",
+    "Played_Watch": "flag",
+    "Played_Snuff": "flag",
+    "Played_Support": "flag",
+    "Played_Friendship": "flag",
+    "Played_Confess": "flag",
+    "Played_RefuseLove": "flag",
+    "Played_Blame": "flag",
+    "Played_Forgive": "flag",
+    "Played_Part": "flag",
+    "Played_Reconcile": "flag",
+    "Played_BeaconRoad": "flag",
+    "Played_BeaconStairs": "flag",
+    "Played_BeaconOath": "flag",
+    "Played_BeaconCave": "flag",
+    "Played_AskLens": "flag",
+    "Played_EndSignal": "flag",
+    "Played_AskWings": "flag",
+    "Played_PrismFound": "flag",
+    "Played_CopyRoute": "flag",
+    "Played_ClaimBox": "flag",
+    "Played_WatchEntry": "flag",
+    "Played_BeyondGate": "flag",
+    "Played_Recovered": "flag",
+    "KeeperQuest": "quest",
+    "ReadMark": "objective",
+    "FindLens": "objective",
+    "DecideLight": "objective",
+    "Refuge": "objective",
+    "Signal": "objective",
+    "Ashes": "objective"
+  },
+  "stages": {
+    "Bond": {
+      "Unknown": 0,
+      "Friends": 1,
+      "Lovers": 2,
+      "Declined": 3,
+      "Quarrel": 4,
+      "Separated": 5,
+      "Reunited": 6
+    }
+  }
+}

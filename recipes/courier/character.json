@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "game": "WOTR",
+  "id": "RainCourier",
+  "displayName": "Taren — Rain Courier",
+  "version": "0.1.4",
+  "prefix": "RainCourier.",
+  "identity": {
+    "name": {
+      "ru": "Тарен",
+      "en": "Taren"
+    },
+    "gender": "Male",
+    "raceGuid": "0a5d473ead98b0646b94495af250fdc4",
+    "portraitGuid": "67fd62af4daf4ab587b5ec77e96e9b7e",
+    "prefabAssetId": "d7d34a2cbeb4c6841905e87c51d04847",
+    "alignment": "ChaoticGood",
+    "description": {
+      "ru": "Гонец с тракта",
+      "en": "Road courier"
+    },
+    "biography": {
+      "ru": "Гонец доставляет письма в города, отрезанные дождями.",
+      "en": "A courier who crosses flooded roads to reach isolated towns."
+    }
+  },
+  "stats": {
+    "strength": 14,
+    "dexterity": 15,
+    "constitution": 12,
+    "intelligence": 10,
+    "wisdom": 13,
+    "charisma": 8,
+    "raceStat": "Dexterity",
+    "levelsStat": "Dexterity"
+  },
+  "classBuild": {
+    "classGuid": "48ac8db94d5de7645906c7d0ad3bcfbd",
+    "levels": 1,
+    "selections": [
+      {
+        "selectionGuid": "247a4068296e8be42890143f451b4b45",
+        "featureGuids": [
+          "0da0c194d6e1d43419eb8d990b28e0ab",
+          "d09b20029e9abfe4480b356c92095623"
+        ]
+      },
+      {
+        "selectionGuid": "41c8486641f7d6d4283ca9dae4147a9f",
+        "featureGuids": [
+          "8f3d1e6b4be006f4d896081f2f889665"
+        ]
+      }
+    ]
+  },
+  "equipment": {
+    "emptyHandGuid": "20375b5a0c9243d45966bd72c690ab74",
+    "primaryHandGuid": "aa514dbf4c3d61f4e9c0738bd4d373cb",
+    "armorGuid": "afbe88d27a0eb544583e00fa78ffb2c7"
+  },
+  "meeting": {
+    "areaGuid": "bad465e5404604346bdf71ef50b3299a",
+    "position": [
+      121.9,
+      39.81,
+      154.7
+    ],
+    "greeting": {
+      "ru": "Я Тарен. Письма намокли, но печати целы. Мне с вами по пути.",
+      "en": "Taren. The letters got wet, but the seals are intact. I am going your way."
+    },
+    "joinText": {
+      "ru": "Нам пригодится гонец.",
+      "en": "We could use a courier."
+    },
+    "declineText": {
+      "ru": "Передохни здесь.",
+      "en": "Take a break here."
+    },
+    "campCue": {
+      "ru": "Думаешь, дорога ещё открыта?",
+      "en": "Do you think the road is still open?"
+    },
+    "yaw": 245
+  }
+}

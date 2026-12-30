@@ -1,0 +1,833 @@
+{
+  "schema": 1,
+  "game": "WOTR",
+  "owner": "LanternWarden",
+  "version": "1.0",
+  "prefix": "LanternWarden.",
+  "dialog": "Dialog",
+  "nodes": [
+    {
+      "key": "Dialog",
+      "kind": "dialog",
+      "firstCues": {
+        "strategy": "First",
+        "cues": [
+          "Greeting"
+        ]
+      }
+    },
+    {
+      "key": "Greeting",
+      "kind": "cue",
+      "locKey": "Greeting",
+      "text": {
+        "ru": "Я Мира. Поможешь зажечь маяк? Тогда я покажу дорогу.",
+        "en": "I am Mira. Help me light the beacon and I will show you the way."
+      },
+      "answers": [
+        "Join",
+        "Decline"
+      ]
+    },
+    {
+      "key": "Join",
+      "kind": "answer",
+      "locKey": "Join",
+      "text": {
+        "ru": "Пойдём с нами",
+        "en": "Come with us"
+      },
+      "onSelect": [
+        {
+          "type": "recruit_companion",
+          "companion": "Companion",
+          "matchPlayerXpExactly": true
+        }
+      ],
+      "nextCues": [],
+      "expectedEffect": "Нанимает Мира в отряд (или резерв при 6 участниках), удаляет MeetingNpc и закрывает диалог."
+    },
+    {
+      "key": "Decline",
+      "kind": "answer",
+      "locKey": "Decline",
+      "text": {
+        "ru": "Оставайся здесь",
+        "en": "Stay here"
+      },
+      "onSelect": [],
+      "nextCues": [],
+      "expectedEffect": "Завершает диалог без найма; MeetingNpc остаётся на точке встречи."
+    },
+    {
+      "key": "CampDialog",
+      "kind": "dialog",
+      "firstCues": {
+        "strategy": "First",
+        "cues": [
+          "CampCue"
+        ]
+      }
+    },
+    {
+      "key": "CampCue",
+      "kind": "cue",
+      "locKey": "CampCue",
+      "text": {
+        "ru": "Огонь ещё теплится. О чём ты хочешь поговорить?",
+        "en": "The flame is still alive. What is on your mind?"
+      },
+      "answers": [
+        "AskFire",
+        "ReadRunes",
+        "AskMap",
+        "LendGlass",
+        "Decide",
+        "Personal",
+        "StandDown",
+        "Rejoin",
+        "Farewell",
+        "AskSignal",
+        "VisitRoom",
+        "Later"
+      ]
+    },
+    {
+      "key": "StandDown",
+      "kind": "answer",
+      "locKey": "StandDown",
+      "text": {
+        "ru": "Жди меня здесь.",
+        "en": "Wait here."
+      },
+      "nextCues": [],
+      "expectedEffect": "reserve"
+    },
+    {
+      "key": "Rejoin",
+      "kind": "answer",
+      "locKey": "Rejoin",
+      "text": {
+        "ru": "Вернись в отряд.",
+        "en": "Join the party."
+      },
+      "nextCues": [],
+      "expectedEffect": "return"
+    },
+    {
+      "key": "Farewell",
+      "kind": "answer",
+      "locKey": "Farewell",
+      "text": {
+        "ru": "Прощай. Наши пути расходятся навсегда.",
+        "en": "Farewell. We part for good."
+      },
+      "nextCues": [],
+      "expectedEffect": "leave"
+    },
+    {
+      "key": "Later",
+      "kind": "answer",
+      "locKey": "Later",
+      "text": {
+        "ru": "Поговорим позже.",
+        "en": "We will talk later."
+      },
+      "nextCues": [],
+      "expectedEffect": "close"
+    },
+    {
+      "key": "AskFire",
+      "kind": "answer",
+      "locKey": "AskFire",
+      "text": {
+        "ru": "Зачем тебе этот фонарь?",
+        "en": "Why do you carry this lantern?"
+      },
+      "nextCues": [
+        "Past"
+      ],
+      "expectedEffect": "Переход к Past"
+    },
+    {
+      "key": "Past",
+      "kind": "cue",
+      "locKey": "Past",
+      "text": {
+        "ru": "Я вела людей через тоннели. Если восстановить маяк, они увидят дорогу.",
+        "en": "I guided people through the tunnels. Restore the beacon and they can see the road."
+      },
+      "answers": [
+        "AcceptWatch",
+        "Later"
+      ]
+    },
+    {
+      "key": "AcceptWatch",
+      "kind": "answer",
+      "locKey": "AcceptWatch",
+      "text": {
+        "ru": "Помогу. Покажи мне метку.",
+        "en": "I'll help. Show me the mark."
+      },
+      "nextCues": [],
+      "expectedEffect": "Завершить разговор"
+    },
+    {
+      "key": "ReadRunes",
+      "kind": "answer",
+      "locKey": "ReadRunes",
+      "text": {
+        "ru": "[Внимание] Осмотреть резьбу.",
+        "en": "[Perception] Inspect the carving."
+      },
+      "nextCues": [
+        "InspectMark"
+      ],
+      "expectedEffect": "Переход к InspectMark",
+      "showOnce": true
+    },
+    {
+      "key": "InspectMark",
+      "kind": "check",
+      "stat": "SkillPerception",
+      "dc": 8,
+      "success": "RuneFound",
+      "fail": "RuneMissed"
+    },
+    {
+      "key": "RuneFound",
+      "kind": "cue",
+      "locKey": "RuneFound",
+      "text": {
+        "ru": "Это план караульной! Не хватает одной линзы.",
+        "en": "It's a plan of the watchroom! One lens is missing."
+      },
+      "answers": [
+        "Later"
+      ]
+    },
+    {
+      "key": "RuneMissed",
+      "kind": "cue",
+      "locKey": "RuneMissed",
+      "text": {
+        "ru": "Сажа забила углубления. Спроси меня о дороге.",
+        "en": "Soot fills the grooves. Ask me for directions."
+      },
+      "answers": [
+        "Later"
+      ]
+    },
+    {
+      "key": "AskMap",
+      "kind": "answer",
+      "locKey": "AskMap",
+      "text": {
+        "ru": "Ты помнишь дорогу к караульной?",
+        "en": "Do you remember the way to the watchroom?"
+      },
+      "nextCues": [
+        "MapAnswer"
+      ],
+      "expectedEffect": "Переход к MapAnswer"
+    },
+    {
+      "key": "MapAnswer",
+      "kind": "cue",
+      "locKey": "MapAnswer",
+      "text": {
+        "ru": "В пещерах за обвалом есть караульная. Пойдём туда, когда поможем Сииле и Аневии. Если не найдём линзу, сгодится и простое стекло.",
+        "en": "There’s a watchroom beyond the cave-in. We can go once we’ve helped Seelah and Anevia. If the lens is lost, plain glass will do."
+      },
+      "answers": [
+        "Later"
+      ]
+    },
+    {
+      "key": "LendGlass",
+      "kind": "answer",
+      "locKey": "LendGlass",
+      "text": {
+        "ru": "Возьми моё запасное стекло вместо линзы.",
+        "en": "Use my spare glass in place of a lens."
+      },
+      "nextCues": [],
+      "expectedEffect": "Завершить разговор"
+    },
+    {
+      "key": "Decide",
+      "kind": "answer",
+      "locKey": "Decide",
+      "text": {
+        "ru": "Кому мы подадим знак?",
+        "en": "Whom shall we signal?"
+      },
+      "nextCues": [
+        "Choices"
+      ],
+      "expectedEffect": "Переход к Choices"
+    },
+    {
+      "key": "Choices",
+      "kind": "cue",
+      "locKey": "Choices",
+      "text": {
+        "ru": "Свет увидят и наши, и враги.",
+        "en": "Both friends and foes will see the light."
+      },
+      "answers": [
+        "Guide",
+        "Watch",
+        "Snuff",
+        "Later"
+      ]
+    },
+    {
+      "key": "Guide",
+      "kind": "answer",
+      "locKey": "Guide",
+      "text": {
+        "ru": "Покажем путь беженцам.",
+        "en": "Guide the refugees."
+      },
+      "nextCues": [],
+      "expectedEffect": "Завершить разговор"
+    },
+    {
+      "key": "Watch",
+      "kind": "answer",
+      "locKey": "Watch",
+      "text": {
+        "ru": "Позовём дозор.",
+        "en": "Call the watch."
+      },
+      "nextCues": [],
+      "expectedEffect": "Завершить разговор"
+    },
+    {
+      "key": "Snuff",
+      "kind": "answer",
+      "locKey": "Snuff",
+      "text": {
+        "ru": "Риск велик. Гаси огонь.",
+        "en": "Too risky. Put it out."
+      },
+      "nextCues": [],
+      "expectedEffect": "Завершить разговор"
+    },
+    {
+      "key": "Personal",
+      "kind": "answer",
+      "locKey": "Personal",
+      "text": {
+        "ru": "Поговорим о нас.",
+        "en": "Let's talk about us."
+      },
+      "nextCues": [
+        "Heart"
+      ],
+      "expectedEffect": "Переход к Heart"
+    },
+    {
+      "key": "Heart",
+      "kind": "cue",
+      "locKey": "Heart",
+      "text": {
+        "ru": "У костра можно быть откровенными.",
+        "en": "We can speak freely by the fire."
+      },
+      "answers": [
+        "Support",
+        "Friendship",
+        "Confess",
+        "RefuseLove",
+        "Blame",
+        "Forgive",
+        "Part",
+        "Reconcile",
+        "AskWings",
+        "Later"
+      ]
+    },
+    {
+      "key": "Support",
+      "kind": "answer",
+      "locKey": "Support",
+      "text": {
+        "ru": "Ты спасла многих. Это важно.",
+        "en": "You saved lives. That matters."
+      },
+      "nextCues": [],
+      "expectedEffect": "Завершить разговор"
+    },
+    {
+      "key": "Friendship",
+      "kind": "answer",
+      "locKey": "Friendship",
+      "text": {
+        "ru": "Будем друзьями.",
+        "en": "Let us be friends."
+      },
+      "nextCues": [],
+      "expectedEffect": "Завершить разговор"
+    },
+    {
+      "key": "Confess",
+      "kind": "answer",
+      "locKey": "Confess",
+      "text": {
+        "ru": "Я хочу быть с тобой.",
+        "en": "I want to be with you."
+      },
+      "nextCues": [],
+      "expectedEffect": "Завершить разговор"
+    },
+    {
+      "key": "RefuseLove",
+      "kind": "answer",
+      "locKey": "RefuseLove",
+      "text": {
+        "ru": "Пусть между нами останется только дружба.",
+        "en": "I want us to remain friends."
+      },
+      "nextCues": [],
+      "expectedEffect": "Завершить разговор"
+    },
+    {
+      "key": "Blame",
+      "kind": "answer",
+      "locKey": "Blame",
+      "text": {
+        "ru": "Ты бросила людей в темноте.",
+        "en": "You left them in the dark."
+      },
+      "nextCues": [],
+      "expectedEffect": "Завершить разговор"
+    },
+    {
+      "key": "Forgive",
+      "kind": "answer",
+      "locKey": "Forgive",
+      "text": {
+        "ru": "Прости. Я не должен был тебя винить.",
+        "en": "Forgive me. I should not have blamed you."
+      },
+      "nextCues": [],
+      "expectedEffect": "Завершить разговор"
+    },
+    {
+      "key": "Part",
+      "kind": "answer",
+      "locKey": "Part",
+      "text": {
+        "ru": "Я больше не хочу быть с тобой.",
+        "en": "I can't be with you anymore."
+      },
+      "nextCues": [],
+      "expectedEffect": "Завершить разговор"
+    },
+    {
+      "key": "Reconcile",
+      "kind": "answer",
+      "locKey": "Reconcile",
+      "text": {
+        "ru": "Попробуем начать заново?",
+        "en": "Shall we try again?"
+      },
+      "nextCues": [],
+      "expectedEffect": "Завершить разговор"
+    },
+    {
+      "key": "GolemAside",
+      "kind": "cue",
+      "locKey": "GolemAside",
+      "text": {
+        "ru": "Только не проси его чинить стекло. Сначала спросим, что он умеет.",
+        "en": "Don't ask it to mend glass yet. Let's hear what it can do."
+      },
+      "answers": [],
+      "showOnce": true
+    },
+    {
+      "key": "AskLens",
+      "kind": "answer",
+      "locKey": "AskLens",
+      "text": {
+        "ru": "Ты можешь восстановить линзу Миры?",
+        "en": "Could you restore Mira's lens?"
+      },
+      "nextCues": [
+        "GolemReply"
+      ],
+      "expectedEffect": "Переход к GolemReply",
+      "showOnce": true
+    },
+    {
+      "key": "GolemReply",
+      "kind": "cue",
+      "locKey": "GolemReply",
+      "text": {
+        "ru": "Могу скрыть трещину. Склеить её не могу.",
+        "en": "I can conceal a crack. I cannot mend it."
+      },
+      "answers": [],
+      "continue": {
+        "strategy": "First",
+        "cues": [
+          "GolemHint"
+        ]
+      }
+    },
+    {
+      "key": "GolemHint",
+      "kind": "cue",
+      "locKey": "GolemHint",
+      "text": {
+        "ru": "Значит, нам нужно настоящее стекло.",
+        "en": "Then we need real glass."
+      },
+      "answers": []
+    },
+    {
+      "key": "AskSignal",
+      "kind": "answer",
+      "locKey": "AskSignal",
+      "text": {
+        "ru": "Покажешь сигнал маяка?",
+        "en": "Could you show me the beacon signal?"
+      },
+      "nextCues": [],
+      "expectedEffect": "Завершить разговор"
+    },
+    {
+      "key": "SignalLesson",
+      "kind": "dialog",
+      "firstCues": {
+        "strategy": "First",
+        "cues": [
+          "PointAtLight"
+        ]
+      }
+    },
+    {
+      "key": "PointAtLight",
+      "kind": "cue",
+      "locKey": "PointAtLight",
+      "text": {
+        "ru": "Держи фонарь высоко. Первая вспышка показывает путь.",
+        "en": "Hold the lamp high. The first flash shows the way."
+      },
+      "answers": [
+        "AnswerSignal"
+      ]
+    },
+    {
+      "key": "AnswerSignal",
+      "kind": "answer",
+      "locKey": "AnswerSignal",
+      "text": {
+        "ru": "И вторая?",
+        "en": "And the second?"
+      },
+      "nextCues": [
+        "SignalAnswer"
+      ],
+      "expectedEffect": "Переход к SignalAnswer"
+    },
+    {
+      "key": "SignalAnswer",
+      "kind": "cue",
+      "locKey": "SignalAnswer",
+      "text": {
+        "ru": "Вторая зовёт тех, кто ещё в пути.",
+        "en": "The second calls to those still on the road."
+      },
+      "answers": [
+        "EndSignal"
+      ]
+    },
+    {
+      "key": "EndSignal",
+      "kind": "answer",
+      "locKey": "EndSignal",
+      "text": {
+        "ru": "Попробую.",
+        "en": "I'll try it."
+      },
+      "nextCues": [],
+      "expectedEffect": "Завершить разговор"
+    },
+    {
+      "key": "AskWings",
+      "kind": "answer",
+      "locKey": "AskWings",
+      "text": {
+        "ru": "Сиила, если я полечу за отставшими, удержишь проход?",
+        "en": "Seelah, if I fly back for the stragglers, can you hold the pass?"
+      },
+      "nextCues": [
+        "SeelahOrders"
+      ],
+      "expectedEffect": "Переход к SeelahOrders"
+    },
+    {
+      "key": "SeelahOrders",
+      "kind": "cue",
+      "locKey": "SeelahOrders",
+      "text": {
+        "ru": "Удержу. Только уговори Миру погасить свет. Демоны заметят нас первыми.",
+        "en": "I can. Just get Mira to put out the light. The demons will spot us first."
+      },
+      "answers": [
+        "ShadeLantern",
+        "HoldBright"
+      ]
+    },
+    {
+      "key": "ShadeLantern",
+      "kind": "answer",
+      "locKey": "ShadeLantern",
+      "text": {
+        "ru": "Мира, прикрой огонь. Я найду их по песне азата.",
+        "en": "Mira, shade the light. The song of the azata will guide me."
+      },
+      "nextCues": [
+        "MiraShade"
+      ],
+      "expectedEffect": "Переход к MiraShade"
+    },
+    {
+      "key": "HoldBright",
+      "kind": "answer",
+      "locKey": "HoldBright",
+      "text": {
+        "ru": "Оставь свет. Со мной в небе они будут смотреть вверх.",
+        "en": "Keep it lit. When I take wing, they'll be looking up."
+      },
+      "nextCues": [
+        "MiraBright"
+      ],
+      "expectedEffect": "Переход к MiraBright"
+    },
+    {
+      "key": "MiraShade",
+      "kind": "cue",
+      "locKey": "MiraShade",
+      "text": {
+        "ru": "Хорошо, Сиила. Я прикрою стекло плащом и буду слушать.",
+        "en": "All right, Seelah. I'll cover the glass with my cloak and listen."
+      },
+      "answers": [
+        "Later"
+      ]
+    },
+    {
+      "key": "MiraBright",
+      "kind": "cue",
+      "locKey": "MiraBright",
+      "text": {
+        "ru": "Вот и договорились. Сиила, я буду за твоим щитом.",
+        "en": "Then it's settled. Seelah, I'll stay behind your shield."
+      },
+      "answers": [
+        "Later"
+      ]
+    },
+    {
+      "key": "WatchNote",
+      "kind": "dialog",
+      "firstCues": {
+        "strategy": "First",
+        "cues": [
+          "PrismNote"
+        ]
+      }
+    },
+    {
+      "key": "PrismNote",
+      "kind": "cue",
+      "locKey": "PrismNote",
+      "text": {
+        "ru": "На листе показан путь к караульной. Под картой приписка Миры. «Призма в ящике. Первым делом помоги Сииле и Аневии. Потом попроси меня показать вход. Рычаг открывает решётку».",
+        "en": "A sketch shows the way to the watchroom. Mira added a note. “The prism is in the chest. Help Seelah and Anevia first, then ask me to show you the entrance. Use the lever to open the gate.”"
+      },
+      "answers": [
+        "CopyRoute",
+        "VisitRoom",
+        "FoldRoute"
+      ]
+    },
+    {
+      "key": "CopyRoute",
+      "kind": "answer",
+      "locKey": "CopyRoute",
+      "text": {
+        "ru": "[Запомнить путь в караульную.]",
+        "en": "[Memorize the way to the watchroom.]"
+      },
+      "nextCues": [],
+      "expectedEffect": "Завершить разговор",
+      "showOnce": true
+    },
+    {
+      "key": "FoldRoute",
+      "kind": "answer",
+      "locKey": "FoldRoute",
+      "text": {
+        "ru": "[Свернуть записку.]",
+        "en": "[Fold the note.]"
+      },
+      "nextCues": [],
+      "expectedEffect": "Завершить разговор"
+    },
+    {
+      "key": "VisitRoom",
+      "kind": "answer",
+      "locKey": "VisitRoom",
+      "text": {
+        "ru": "[Пройти в старую караульную.]",
+        "en": "[Enter the old watchroom.]"
+      },
+      "nextCues": [],
+      "expectedEffect": "Завершить разговор"
+    },
+    {
+      "key": "ArchDialog",
+      "kind": "dialog",
+      "firstCues": {
+        "strategy": "First",
+        "cues": [
+          "ArchCue"
+        ]
+      }
+    },
+    {
+      "key": "ArchCue",
+      "kind": "cue",
+      "locKey": "ArchCue",
+      "text": {
+        "ru": "За аркой слышна капель. Путь в пещеру свободен.",
+        "en": "Water drips beyond the arch. The way back to the cave is clear."
+      },
+      "answers": [
+        "BackToCave",
+        "StayInside"
+      ]
+    },
+    {
+      "key": "BackToCave",
+      "kind": "answer",
+      "locKey": "BackToCave",
+      "text": {
+        "ru": "[Вернуться в пещеру.]",
+        "en": "[Return to the cave.]"
+      },
+      "nextCues": [],
+      "expectedEffect": "Завершить разговор"
+    },
+    {
+      "key": "StayInside",
+      "kind": "answer",
+      "locKey": "StayInside",
+      "text": {
+        "ru": "[Остаться здесь.]",
+        "en": "[Stay here.]"
+      },
+      "nextCues": [],
+      "expectedEffect": "Завершить разговор"
+    },
+    {
+      "key": "KeeperDialog",
+      "kind": "dialog",
+      "firstCues": {
+        "strategy": "First",
+        "cues": [
+          "KeeperCue"
+        ]
+      }
+    },
+    {
+      "key": "KeeperCue",
+      "kind": "cue",
+      "locKey": "KeeperCue",
+      "text": {
+        "ru": "Ты с Мирой? Смотри не урони линзу. Второй у нас нет.",
+        "en": "With Mira, are you? Take care with that lens. It’s our last."
+      },
+      "answers": [
+        "ClaimBox",
+        "ThankKeeper"
+      ]
+    },
+    {
+      "key": "ClaimBox",
+      "kind": "answer",
+      "locKey": "ClaimBox",
+      "text": {
+        "ru": "Где искать линзу?",
+        "en": "Where is the lens?"
+      },
+      "nextCues": [
+        "KeeperHint"
+      ],
+      "expectedEffect": "Переход к KeeperHint"
+    },
+    {
+      "key": "KeeperHint",
+      "kind": "cue",
+      "locKey": "KeeperHint",
+      "text": {
+        "ru": "Я сняла печать со шкатулки у дальней стены. Решайте сами, кому светить.",
+        "en": "I unsealed the coffer by the far wall. Decide for yourselves who needs the light."
+      },
+      "answers": [
+        "ThankKeeper"
+      ]
+    },
+    {
+      "key": "ThankKeeper",
+      "kind": "answer",
+      "locKey": "ThankKeeper",
+      "text": {
+        "ru": "Спасибо, дозорная.",
+        "en": "Thank you, watchwoman."
+      },
+      "nextCues": [],
+      "expectedEffect": "Завершить разговор"
+    },
+    {
+      "key": "LogDialog",
+      "kind": "dialog",
+      "firstCues": {
+        "strategy": "First",
+        "cues": [
+          "LogCue"
+        ]
+      }
+    },
+    {
+      "key": "LogCue",
+      "kind": "cue",
+      "locKey": "LogCue",
+      "text": {
+        "ru": "«Последняя линза уцелела. Ключ у Ив».",
+        "en": "“One lens survived. Eve holds the key.”"
+      },
+      "answers": [
+        "CloseLog"
+      ]
+    },
+    {
+      "key": "CloseLog",
+      "kind": "answer",
+      "locKey": "CloseLog",
+      "text": {
+        "ru": "[Закрыть журнал.]",
+        "en": "[Close the log.]"
+      },
+      "nextCues": [],
+      "expectedEffect": "Завершить разговор"
+    }
+  ]
+}

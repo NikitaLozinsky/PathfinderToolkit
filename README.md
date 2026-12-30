@@ -14,7 +14,7 @@
 <p align="center">
   <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/actions/workflows/offline.yml"><img src="https://github.com/NikitaLozinsky/PathfinderToolkit/actions/workflows/offline.yml/badge.svg?branch=master" alt="Offline checks"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3F826B?style=flat-square" alt="MIT"></a>
-  <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/releases/tag/v0.13.0"><img src="https://img.shields.io/badge/Release-v0.13.0-C69A54?style=flat-square" alt="Release v0.13.0"></a>
+  <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/releases/tag/v0.14.0"><img src="https://img.shields.io/badge/Release-v0.14.0-C69A54?style=flat-square" alt="Release v0.14.0"></a>
   <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/stargazers"><img src="https://img.shields.io/github/stars/NikitaLozinsky/PathfinderToolkit?style=flat-square&color=C69A54" alt="GitHub stars"></a>
   <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/issues"><img src="https://img.shields.io/github/issues/NikitaLozinsky/PathfinderToolkit?style=flat-square" alt="GitHub issues"></a>
   <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/tree/dev"><img src="https://img.shields.io/badge/Development-dev-3F826B?style=flat-square" alt="Development branch"></a>
@@ -52,24 +52,47 @@ The toolkit is designed for Windows and your own legally installed games. All ga
 
 [Three quick checks](GUIDE.md) · [Build and install](#quick-start)
 
+### Create a WotR companion
+
+Open `Pathfinder Companion Studio.pyw` and choose **New project** for a new character. To explore a working mod, open [Mira’s manifest](recipes/lantern/LanternWarden.companion.json). The file list keeps dialogue, story, art and stable blueprint IDs together. **RU / EN** changes the interface language independently of the character’s lines.
+
+![Mira’s project in Companion Studio](media/en/studio.png)
+
+1. Start with [Taren](recipes/courier/RainCourier.companion.json) for a short recruitment dialogue. Give your own project a unique ID and keep it across updates.
+2. Follow [Mira’s story](recipes/lantern/story.json) for camp banter, travel reactions, romance and endings. Her [watch room](recipes/lantern/rooms/watch.json) connects a quest to interactive objects and custom models.
+3. Validate the project, try the dialogue routes, then build the UMM archive. Players need WotR and Unity Mod Manager. The finished companion runs without Toolkit or Bridge.
+
+[Authoring guide](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMPANION_GUIDE.md) · [In-game checks and limits](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMPANION_ACCEPTANCE.md) · [Combat tests](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMBAT.md)
+
+<details>
+<summary>Project wizard, dialogue routes and dependencies</summary>
+
+![Open or create a project](media/en/welcome.png)
+
+![Check reachable dialogue nodes](media/en/routes.png)
+
+![WotR references and requirements](media/en/requirements.png)
+
+</details>
+
 ### Roadmap
 
-**28 stages · 163 of 213 tasks complete** · [Full roadmap](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Tasks and dependencies](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
+**28 stages · 202 of 213 tasks complete** · [Full roadmap](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Tasks and dependencies](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
 
 | Track | Progress | Outcome |
 |---|---:|---|
 | Existing tools | 60/60 | Bridge, saves, companion guide and automation |
 | **Toolkit core** | **7/7** | Blueprint search, GUID registry, party and area snapshots |
 | **3D Model Lab (Stage 16)** | **4/4** | Prefab & attachment hierarchy, sword-in-hand & motion pose captures, and automated pixel-diff HTML comparison reports (`BladeCompare.py`) |
-| Optional work | 92/142 | [WotR controls](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md), scene snapshots (`pfkit_snapshot`), **Story Atlas complete (11/11)**, **Stage 13 Mod Quality complete (10/10)**, **Class Lab (24/35)** (MCP class context & comparison, interactive class progression & archetype diff in browser, build planner, `curve`/`dip`, Markdown export), **Unity resource index** (`resources.py`), **romance diagnostics** (WotR & KM), **Dialog Editor** (`Pathfinder Dialog Editor.pyw`), combat baseline (`10.1.1`) and v2 external mod recipes. |
+| Optional work | 131/142 | [WotR controls](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md), scene snapshots (`pfkit_snapshot`), **Story Atlas complete (11/11)**, **Stage 13 Mod Quality complete (10/10)**, **Class Lab (26/35)** (MCP class context & comparison, interactive class progression & archetype diff in browser, build planner, `curve`/`dip`, Markdown export), **Unity resource index** (`resources.py`), **romance diagnostics** (WotR & KM), **Dialog Editor** (`Pathfinder Dialog Editor.pyw`), [WotR combat tests](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMBAT.md) (7/7) and v2 external mod recipes. |
 
 **WotR companions.** Stages [18](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/stages/18-companions.md) and [19](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/stages/19-narrative.md) are complete and included in optional work. The Sentry has a personal quest, dialogue and rest reactions, friendship, romance and three epilogue outcomes. The slides were tested on a chapter six copy with prepared story states.
 
-A WotR party [entered a custom room](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/ASSETS.md), reloaded a save inside and returned. [Scenery placement](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/17.1.1.md) passed the restart and removal checks. The [placement editor](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/ASSETS.md) previews and exports poses in one session. Next is the [interactive chest](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/17.2.1.md).
+A WotR party [entered a custom room](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/ASSETS.md), reloaded a save inside and returned. [Scenery placement](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/17.1.1.md) passed the restart and removal checks. The [placement editor](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/ASSETS.md) previews and exports poses in one session. [Interactive chests](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/17.2.1.md) and [readable objects](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/17.2.2.md) are part of Mira’s quest.
 
-WotR companion projects support [portable manifests and standalone UMM builds](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/TEST_COMPANION.md). Next is [project editing and recovery](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/27.1.2.md) in [Pathfinder Companion Studio](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/stages/27-companion-studio.md).
+To test a branch, [find a save before the decision and read the event log](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/STORY.md). Check [session diagnostics](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) before retrying a timed-out action. The WotR lab fixture uses its own copies and records synthetic changes.
 
-Next open milestones: [mythic synergies](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/23.4.5.md), [choosing a class or archetype](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/23.7.2.md), [combat snapshots](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/10.1.2.md) or [branch reachability](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/20.2.1.md).
+[Cross-game comparison](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DISCOVERY.md) is available. Verification of [romance recovery](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/12.2.7.md) is on hold. Other open milestones include [mythic synergies](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/23.4.5.md), [choosing a class or archetype](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/23.7.2.md) or [branch reachability](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/20.2.1.md).
 
 ### Features
 
@@ -77,7 +100,7 @@ Next open milestones: [mythic synergies](https://github.com/NikitaLozinsky/Pathf
 | --- | --- |
 | WotR automation | Declarative v1 read-only recipes and v2 external mod recipes (`inspect_unit`, `inspect_ui`, `act`, `ui_act`, `mod_toggle`, `screenshot`, `save_and_reload`, `logcheck.py`). Preflight validation, step-by-step reports, cancellation and restoration. |
 | Mod verification | Static UMM package checks (`modcheck.py`, including Harmony/`AccessTools`/`Traverse` target checks), Harmony and Owlcat patch overlap maps (`patch_map.py`), game update impact reports (`update_impact.py`), runtime blueprint diff (`blueprint_diff.py`), and live isolated profiles (`PathfinderToken`, `KitsunePortrait`, `AbilityPanelResize`). |
-| Local MCP | 36 tools across search, blueprints, Story Atlas (`pfkit_story` with `.zks` evaluation and conflict checks), scene snapshots (`pfkit_snapshot`), live WotR control, recipe preview/execution, status, wait, cancellation and reporting. CLI and MCP share the same runner; reusing `requestKey` returns the existing run. |
+| Local MCP | 57 tools across search, blueprints, Story Atlas (`pfkit_story` with `.zks` evaluation and conflict checks), scene snapshots (`pfkit_snapshot`), live WotR control, recipe preview/execution, status, wait, cancellation and reporting. CLI and MCP share the same runner; reusing `requestKey` returns the existing run. |
 | Game-data search | Search localization, blueprints, C# and DLL signatures, story relationships, project GUID links and mod indexes for both games. Sources and versions are kept separate for each game. |
 | Companion guide | Local HTML and JSON, quests, dialogues, dialogue conditions, story branches, 16 romance routes and additional encounters. |
 | Save analysis | Read `.zks` archives, compare two copies, rank story checkpoints (`checkpoints.py`) and display known romance states and conditions. Missing evidence is explicitly marked. |
@@ -92,34 +115,57 @@ Next open milestones: [mythic synergies](https://github.com/NikitaLozinsky/Pathf
 Find a blueprint by its internal name, translated text or GUID in Wrath of the Righteous or Kingmaker. The browser, CLI and MCP read the same local index. You can explore both games with Steam closed.
 
 1. [Build the index for your game](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/BLUEPRINTS.md#локальный-индекс) with Python 3.13 on Windows.
-2. Double-click `Pathfinder Blueprints.pyw` in File Explorer. The read-only interface is in Russian.
+2. Double-click `Pathfinder Blueprints.pyw` in File Explorer. Select **RU** or **EN**. The viewer is read-only.
 3. Press `/` to search, filter by type and use `F3` or `Shift + F3` to move between highlighted matches.
 
-![Searching the WotR dump for the Russian translation of Bless](media/blueprints-search.png)
+![Blueprint browser and search filters](media/en/blueprints.png)
 
 <details>
 <summary>Follow a reference back to the field that applies a buff</summary>
 
-Open <code>BlindVictimBuff</code> and select <strong>Входящие</strong> (incoming links). Select <code>BlindVictim</code> to expand the ability’s action tree at <code>m_Buff</code>. Use Alt + ← or → to navigate the history.
+Open <code>BlindVictimBuff</code> and select <strong>Incoming</strong>. Select <code>BlindVictim</code> to expand the ability’s action tree at <code>m_Buff</code>. Use Alt + ← or → to navigate the history.
 
-![The highlighted m_Buff field in the BlindVictim ability](media/blueprints-field.png)
+![Search for BlindVictim](media/en/search.png)
+
+![BlindVictim action tree](media/en/field.png)
+
+![Arcane Strike references](media/en/references.png)
 
 </details>
 
-The browser remembers the theme and accent colour. It starts in dark mode with green accents. Switch to light mode or purple accents independently. Close the tab to stop the local server.
+<details>
+<summary>Class Lab · compare a fighter with an archetype</summary>
+
+![Fighter progression by level](media/en/class.png)
+
+![Features gained and lost](media/en/archetype.png)
+
+</details>
+
+Blueprints, Story Atlas, Companion Studio and Dialog Editor open in dark mode. They share a language preference. The browser viewers offer a light theme for the current session and remember the accent colour. Close the tab to stop the local server.
 
 ### Story Atlas (WotR & Kingmaker)
 
 A unified story, quest, dialogue and flag dependency atlas for both modding and AI-assisted roleplay authoring — working completely offline with no external CDN and without launching the games.
 
-![Story Atlas — act catalog, quest overview and interactive quest macro-map](media/story-atlas.png)
+![Story Atlas chapter overview](media/en/atlas.png)
 
 <details>
 <summary>Interactive dialog branch graph, mod injection hooks and AST / Impact / .zks inspector</summary>
 
 Open any dialog to explore its full branching DAG with loop indicators, minimap, linear script mode, RPG reactivity highlights, mod injection hooks (`HOOK · medium`), 3-tab inspector (**Node & Conditions AST**, **Consequences / Impact**, **Raw JSON**) and in-memory 2-save `.zks` diff overlays.
 
-![Story Atlas — interactive dialog graph, mod hook overlay and right-side inspector](media/story-atlas-dialog.png)
+![Quest map](media/en/quest.png)
+
+![Dialogue graph](media/en/dialog.png)
+
+![Dialogue node inspector](media/en/inspector.png)
+
+![Reactivity by condition](media/en/reactivity.png)
+
+![Compare saves on the graph](media/en/save.png)
+
+![Changes between two saves](media/en/changes.png)
 
 </details>
 
@@ -132,9 +178,9 @@ Run `pfkit_run` with `scenario="modcheck"` and a verified manual save copy. The 
 
 ### Controlling WotR through MCP
 
-**24 control tools** (part of 36 MCP tools total, alongside read-only `pfkit_snapshot` and `pfkit_story`) let an agent drive and inspect an isolated WotR session. The MCP server sends requests through a local named pipe to PathfinderBridge, a Unity Mod Manager mod. Bridge calls the game’s own controllers on Unity’s main thread and returns structured JSON. Routine actions need no screen recognition, mouse or keyboard input.
+**47 control tools** (part of 57 MCP tools total, alongside read-only `pfkit_snapshot` and `pfkit_story`) let an agent drive and inspect an isolated WotR session. The MCP server sends requests through a local named pipe to PathfinderBridge, a Unity Mod Manager mod. Bridge calls the game’s own controllers on Unity’s main thread and returns structured JSON. Routine actions need no screen recognition, mouse or keyboard input.
 
-Build the toolkit from the v0.13.0 source archive or a current branch to use these controls.
+Build the toolkit from the v0.14.0 source archive or a current branch to use these controls.
 
 | Goal | Tools |
 | --- | --- |
@@ -143,10 +189,20 @@ Build the toolkit from the v0.13.0 source archive or a current branch to use the
 | Frame a character and restore the original view | `camera_focus`, `camera_rotate`, `camera_zoom`, `camera_reset` |
 | Capture a single PNG or a series from up to 12 angles | `screenshot`, `screenshot_turntable` |
 | Walk to a point or character and start a conversation | `move_to`, `move_to_unit`, `interact` |
-| List local exits and travel to the next area and back | `area_exits`, `area_enter`, `area_return` |
+| List exits, travel between areas and resume a confirmed loading pause | `area_exits`, `area_enter`, `area_return`, `resume_after_transition` |
+| Confirm a dialog transition and trace party movement and check the local map | `area_confirm`, `party_move`, `area_map` |
+| Prepare a saved map point, list revealed routes, travel and record party barks in lab mode | `world_prepare`, `world_routes`, `world_travel` |
+| Inspect journal, relationship flags, choices, banters and party membership | `story_facts` |
+| Observe and advance a live story or book page, including the WotR epilogue | `story_view`, `story_select` |
+| Prepare the last campaign scene on a chapter-six lab copy | `finale_prepare` |
+| Inspect a dynamic object, interact and collect from its loot window | `object_state`, `object_use`, `object_loot` |
+| Move one companion to reserve on a full lab party | `reserve_slot` |
+| Use an active companion's Talk action in lab mode | `companion_talk` |
 | Prepare a camp, rest or cancel before sleep | `camp`, `rest`, `cancel_camp` |
 | Check available answers, choose one and confirm the next cue | `dialog_state`, `dialog_select`, `dialog_close`, `dialog_open` (lab) |
 | Toggle an activatable ability with buff confirmation | `ability_toggle` |
+| Test a one-feature level-up for an eligible companion in lab mode | `companion_level` |
+| Render an isolated humanoid and equipment standing or moving | `model_preview`, `model_walk` |
 | Inspect HUD/UI hierarchy and run safe UI actions (also while paused or in combat) | `ui_probe`, `ui_act` |
 | Toggle an external UMM mod at runtime without editing `Params.xml` | `mod_toggle` |
 
@@ -158,7 +214,7 @@ After the [build](#quick-start), close WotR and use the SHA-256 ID of an importe
 
 Pass the printed `session` and `area` to MCP. Give each action a new `actionId` and reuse it when polling or reconnecting. After a confirmed transition, use the returned `area` for new requests. A single `move_to` or `move_to_unit` command covers up to 40 metres. A closed door on the direct approach can block the request. See the [control guide](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) for arguments, cancellation and shutdown.
 
-**Verified in WotR 2.7.0x.** Two save copies reached different dialogue outcomes with Arueshalae. Reconnecting after a choice did not repeat it. The party also travelled between two floors of Drezen Citadel and back, cancelled a camp and completed nine hours of rest. Global map travel is outside this workflow. If the game pauses after loading, resume it before the next action.
+**Verified in WotR 2.7.0x.** Two save copies reached different dialogue outcomes with Arueshalae. Reconnecting after a choice did not repeat it. The party also travelled between two floors of Drezen Citadel and back, cancelled a camp and completed nine hours of rest. Global map travel is outside this workflow. For a loading pause attributed to `TeleportParty`, use `resume_after_transition` with the transition ID. Leave any other pause untouched.
 
 The [Sentry prototype](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/TEST_COMPANION.md) is a separate test mod. Earlier live sessions verified camera restoration, movement cancellation, conversations and blocked destinations. The recruitment tests also covered refusal and a full party. After a restart, the Sentry kept his equipment in the party or reserve.
 
@@ -192,19 +248,35 @@ flowchart LR
 | **Two companions in one game** | `checks/DualCompanion.ps1` | Loads both `PathfinderTestCompanion` (**Дозорная**) and generated `PathfinderScoutCompanion` (**Разведчик**), recruits both, moves only one to reserve (`Sentry=reserve, Scout=party`) and verifies independent states after cold reload. |
 | **Save migration (v0.1.0 → v0.2.0)** | `checks/CompanionMigration.ps1` | Verifies safe blueprint upgrades, stub preservation for retired dialog nodes and zero broken `.zks` loads. |
 
-![Visual dialog editor — node graph, loop indicators and RU/EN inspector](media/dialog-editor.png)
+![Mira’s dialogue and translation fields](media/en/editor.png)
 
 ### Visual build comparison & 3D Model Lab (Stage 16 · 4/4)
 
 Compare two visual builds of a weapon or character mod in WotR across synchronized animation phases (idle, 3-stage attack swings, sheathed on belt) with deterministic camera framing, SHA-256 input manifests and per-pixel RGB difference masks (`checks/BladeCompare.py`, `src/Bridge/BladePoses.cs`).
 
-![SingingBlade visual pose comparison — baseline vs modified texture with pixel-diff highlight](media/visual-comparison.png)
+From left to right, the reference build, the modified texture and the highlighted differences.
+
+![Idle](media/idle.png)
+
+![Attack](media/attack.png)
 
 ### Companion chronicle
 
-![Companion chronicle — character selection, search and filters](media/companion-catalog.png)
+![Companion chronicles](media/en/catalog.png)
 
-The guide is generated from local game sources. You can open a companion's dossier, follow story relationships, or load one or two save archives. Conditions are evaluated against the available evidence. The absence of a record does not prove that a player missed a specific dialogue response. Late Kingmaker saves support [read-only loading through Bridge](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/KINGMAKER.md). Use [MCP](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) to run a read-only Kingmaker session, reconnect or cancel. Use km_dialog_state and km_dialog_select in an open dialogue. [Saving the result](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/26.1.3.md) is next.
+<details>
+<summary>Dossiers on desktop and mobile</summary>
+
+![Story dialogue index](media/en/dossier.png)
+
+![Sentry’s romance guide](media/en/sentry.png)
+
+| ![Catalog](media/en/mobile-catalog.png) | ![Dossier](media/en/mobile-dossier.png) | ![Sentry](media/en/mobile-sentry.png) |
+| --- | --- | --- |
+
+</details>
+
+The guide is generated from local game sources. You can open a companion's dossier, follow story relationships, or load one or two save archives. Conditions are evaluated against the available evidence. The absence of a record does not prove that a player missed a specific dialogue response. Late Kingmaker saves support [read-only loading through Bridge](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/KINGMAKER.md). Use [MCP](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) to run a read-only Kingmaker session, reconnect or cancel. Use km_dialog_state and km_dialog_select in an open dialogue. The [Kingmaker story runner](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/KINGMAKER.md) saves and reloads the two outcomes of Kanerah’s walk.
 
 ### From asset creation to in-game verification
 
@@ -348,6 +420,8 @@ Reports and the package are in `artifacts/scenario/`. If a run fails, check the 
 | WotR 2.7.0x | Live acceptance of v1 and v2 recipes through CLI and MCP, intentional assertion failures, reconnect, cancellation, Token, scene snapshots and cold reload. |
 | External mods (Stage 24) | Live acceptance and negative controls for `KitsunePortrait` (shape/portrait/icon toggle + cold reload) and `AbilityPanelResize` (HUD inspection, UI drag/actionbar checks + runtime `mod_toggle`) with `cleanup=true`. |
 | Kingmaker 2.1.7b | In-game prologue test with a dedicated adapter. v1/v2 recipes target WotR. |
+| WotR companion projects | Mira and Taren together, clean UMM launch, updates and reloads. See the [test matrix](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMPANION_ACCEPTANCE.md) for prepared states and limits. |
+| Combat and classes | [Combat recipes](recipes/combat) check targeting, damage and character profiles on isolated saves. |
 | Stage 08 (v0.8.0) | Seven successful acceptance cases, including the expected refusal and cancellation, across nine separate game processes. |
 | Isolation | Verification of original saves, the cloud manifest and protected files. Temporary test mods were removed on completion. |
 
@@ -360,7 +434,7 @@ Reports and the package are in `artifacts/scenario/`. If a run fails, check the 
 | Guide | Contents |
 | --- | --- |
 | [Recipes](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/RECIPES.md) · [Mod checks](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MODCHECK.md) · [Patch map](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/PATCH_MAP.md) | JSON recipes v1/v2, static UMM checks and Harmony/Owlcat overlap maps |
-| [MCP](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) | 36 agent tools, schema, Story Atlas (`pfkit_story`), snapshots, UI/HUD controls, reconnect and cancellation |
+| [MCP](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) | 57 agent tools, schema, Story Atlas (`pfkit_story`), snapshots, UI/HUD controls, reconnect and cancellation |
 | [Blueprints](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/BLUEPRINTS.md) · [Story Atlas](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/STORY_ATLAS.md) · [Class Lab](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/CLASS_LAB.md) · [Discovery](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DISCOVERY.md) · [Indexes](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/INDEXES.md) | Blueprint browser, Story Atlas, Class Lab & Progressions (WotR/KM), local search and SQLite snapshots |
 | [Companions](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMPANIONS.md) · [Dialog authoring](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DIALOG_AUTHORING.md) | Dossiers, romance, save comparison and declarative JSON dialogs |
 | [Saves](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/SAVES.md) · [Story](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/STORY.md) | Isolated profiles, story conditions and checkpoint ranking |
@@ -381,26 +455,49 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 
 Проект рассчитан на Windows и собственные легально установленные игры. Все игровые данные обрабатываются локально.
 
-### План разработки
-
 [Три быстрые проверки](GUIDE.md) · [Сборка и установка](#быстрый-старт)
 
-**28 этапов · 163 из 213 задач выполнены** · [Полная дорожная карта](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Карточки и зависимости](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
+### Создать спутника для WotR
+
+Запустите `Pathfinder Companion Studio.pyw` и выберите **Новый проект** для своего героя. Чтобы изучить готовый пример, откройте [манифест Миры](recipes/lantern/LanternWarden.companion.json). Слева собраны диалоги, сюжет, ресурсы и постоянные идентификаторы блюпринтов. Переключатель **RU / EN** меняет язык интерфейса независимо от языка реплик.
+
+![Проект Миры в Студии спутников](media/ru/studio.png)
+
+1. У [Тарена](recipes/courier/RainCourier.companion.json) можно посмотреть короткий диалог найма. Для своего проекта задайте уникальный ID и сохраняйте его при обновлениях.
+2. В [истории Миры](recipes/lantern/story.json) есть разговоры на привале, реакции в пути, роман и эпилоги. В [сторожке](recipes/lantern/rooms/watch.json) квест связан с интерактивными объектами и собственными моделями.
+3. Проверьте проект и пройдите варианты диалога в симуляторе. Затем соберите архив для UMM. Игроку нужны WotR и Unity Mod Manager. Готовый спутник работает без Toolkit и Bridge.
+
+[Руководство автора](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMPANION_GUIDE.md) · [Игровые проверки и ограничения](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMPANION_ACCEPTANCE.md) · [Боевые тесты](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMBAT.md)
+
+<details>
+<summary>Создание проекта, маршруты диалога и зависимости</summary>
+
+![Открытие или создание проекта](media/ru/welcome.png)
+
+![Проверка достижимости реплик](media/ru/routes.png)
+
+![Ссылки и требования WotR](media/ru/requirements.png)
+
+</details>
+
+### План разработки
+
+**28 этапов · 202 из 213 задач выполнены** · [Полная дорожная карта](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Карточки и зависимости](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
 
 | Направление | Прогресс | Результат |
 |---|---:|---|
 | Готовые инструменты | 60/60 | Bridge, сохранения, справочник и автоматизация |
 | **Ядро Toolkit** | **7/7** | Поиск блюпринтов, реестр GUID, снимки группы и области |
 | **Лаборатория 3D-моделей (Этап 16)** | **4/4** | Иерархия префаба и точек крепления, съёмка меча в руках/движении/на поясе и HTML-отчёт попиксельного сравнения визуальных сборок (`BladeCompare.py`) |
-| По мере необходимости | 92/142 | [Управление WotR](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md), снимки сцены (`pfkit_snapshot`), **Сюжетный Атлас завершён (11/11)**, **Этап 13 завершён (10/10)**, **Лаборатория классов (24/35)** (контекст и сравнение через MCP, интерактивная шкала развития и архетипы в браузере, калькулятор сборок, `curve`/`dip`, выгрузка в Markdown), **индекс ресурсов Unity** (`resources.py`), **диагностика романов** (WotR и KM), **Редактор диалогов** (`Pathfinder Dialog Editor.pyw`), боевая сцена (`10.1.1`) и рецепты v2. |
+| По мере необходимости | 131/142 | [Управление WotR](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md), снимки сцены (`pfkit_snapshot`), **Сюжетный Атлас завершён (11/11)**, **Этап 13 завершён (10/10)**, **Лаборатория классов (26/35)** (контекст и сравнение через MCP, интерактивная шкала развития и архетипы в браузере, калькулятор сборок, `curve`/`dip`, выгрузка в Markdown), **индекс ресурсов Unity** (`resources.py`), **диагностика романов** (WotR и KM), **Редактор диалогов** (`Pathfinder Dialog Editor.pyw`), [боевые проверки WotR](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMBAT.md) (7/7) и рецепты v2. |
 
 **Спутники WotR.** Этапы [18](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/stages/18-companions.md) и [19](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/stages/19-narrative.md) завершены и входят в строку «По мере необходимости». У Дозорной есть личный квест, реакции на сюжет и отдых, дружба, роман и три исхода эпилога. Слайды проверены на копии шестой главы с подготовленной историей.
 
-В WotR группа [вошла в Караульную](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/ASSETS.md), загрузила сохранение внутри и вернулась. [Декорация](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/17.1.1.md) прошла проверку перезапуска и снятия мода. [Редактор размещения](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/ASSETS.md) позволяет примерить и экспортировать позы за один запуск. Далее — [интерактивный сундук](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/17.2.1.md).
+В WotR группа [вошла в Караульную](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/ASSETS.md), загрузила сохранение внутри и вернулась. [Декорация](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/17.1.1.md) прошла проверку перезапуска и снятия мода. [Редактор размещения](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/ASSETS.md) позволяет примерить и экспортировать позы за один запуск. [Сундук](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/17.2.1.md) и [записка](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/17.2.2.md) работают в квесте Миры.
 
-Для спутников WotR доступны [переносимые проекты и сборка самостоятельного мода UMM](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/TEST_COMPANION.md). Дальше — [редактирование и восстановление проекта](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/27.1.2.md) в [Pathfinder Companion Studio](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/stages/27-companion-studio.md).
+Для проверки ветки [найдите копию до решения и прочтите журнал событий](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/STORY.md). После тайм-аута сначала проверьте [состояние сеанса](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md). Лабораторный сценарий WotR хранит подготовленные копии отдельно и указывает внесённые изменения.
 
-Следующие открытые цели: [мифические синергии](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/23.4.5.md), [выбор между классом и архетипом](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/23.7.2.md), [боевые снимки](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/10.1.2.md) или [проверка достижимости веток](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/20.2.1.md).
+Доступно [сравнение двух игр](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DISCOVERY.md). [Проверка восстановления романов](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/12.2.7.md) в обеих играх отложена. Среди следующих открытых целей — [мифические синергии](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/23.4.5.md), [выбор между классом и архетипом](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/23.7.2.md) или [проверка достижимости веток](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/20.2.1.md).
 
 ### Возможности
 
@@ -408,7 +505,7 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 | --- | --- |
 | Автоматизация WotR | Декларативные рецепты чтения v1 и рецепты v2 для внешних модов (`inspect_unit`, `inspect_ui`, `act`, `ui_act`, `mod_toggle`, `screenshot`, `save_and_reload`, `logcheck.py`). Предварительная проверка, отчёт по шагам, отмена и восстановление. |
 | Проверка модификаций | Статический анализ UMM-пакетов (`modcheck.py`, включая проверку целей Harmony/`AccessTools`/`Traverse`), карта пересечений патчей Harmony и Owlcat (`patch_map.py`), отчёты о последствиях обновлений игры (`update_impact.py`), сравнение блюпринтов в памяти (`blueprint_diff.py`) и живые профили (`PathfinderToken`, `KitsunePortrait`, `AbilityPanelResize`). |
-| Локальный MCP | 36 инструментов: поиск, блюпринты, Сюжетный Атлас (`pfkit_story` с оценкой `.zks` и проверкой конфликтов), снимки сцены (`pfkit_snapshot`), управление WotR, просмотр плана и запуск рецептов, статус, ожидание, отмена и отчёт. CLI и MCP используют один исполнитель; повтор `requestKey` возвращает существующий прогон. |
+| Локальный MCP | 57 инструментов. Поиск, блюпринты, Сюжетный Атлас (`pfkit_story` с оценкой `.zks` и проверкой конфликтов), снимки сцены (`pfkit_snapshot`), управление WotR, просмотр плана и запуск рецептов, статус, ожидание, отмена и отчёт. CLI и MCP используют один исполнитель; повтор `requestKey` возвращает существующий прогон. |
 | Поиск игровых данных | Поиск по локализации, блюпринтам, C# и сигнатурам DLL, сюжетным связям, связям GUID проекта и индексам модов обеих игр. Источники и версии разделены по игре. |
 | Справочник спутников | Локальный HTML и JSON, задания, диалоги, условия реплик, сюжетные ветки, 16 романтических маршрутов и отдельные встречи. |
 | Анализ сохранений | Чтение `.zks`, сопоставление двух копий, подбор сюжетных контрольных точек (`checkpoints.py`), отображение известных состояний романа и условий. Отсутствующие доказательства отмечаются явно. |
@@ -426,31 +523,54 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 2. В Проводнике дважды щёлкните `Pathfinder Blueprints.pyw` в корне проекта.
 3. Нажмите `/` для поиска и при необходимости выберите тип объекта. Клавиши `F3` и `Shift + F3` перемещают между подсвеченными совпадениями.
 
-![Поиск по слову «Благословение» в переводах WotR](media/blueprints-search.png)
+![Браузер блюпринтов и фильтры поиска](media/ru/blueprints.png)
 
 <details>
 <summary>Как найти поле способности, которое накладывает бафф</summary>
 
 Откройте <code>BlindVictimBuff</code> и нажмите <strong>Входящие</strong>. Выберите способность <code>BlindVictim</code>. Браузер раскроет дерево действий и выделит поле <code>m_Buff</code>. Для перехода по истории используйте Alt + ← или →.
 
-![Поле m_Buff в дереве действий способности BlindVictim](media/blueprints-field.png)
+![Поиск BlindVictim](media/ru/search.png)
+
+![Дерево действий BlindVictim](media/ru/field.png)
+
+![Связи способности «Волшебный удар»](media/ru/references.png)
 
 </details>
 
-По умолчанию включена тёмная тема с зелёным акцентом. Светлую тему и фиолетовый акцент можно выбрать независимо. Браузер запоминает настройки. Для завершения работы локального сервера закройте вкладку.
+<details>
+<summary>Лаборатория классов · сравнение воина с архетипом</summary>
+
+![Развитие воина по уровням](media/ru/class.png)
+
+![Добавленные и потерянные особенности](media/ru/archetype.png)
+
+</details>
+
+Blueprints, Story Atlas, Студия спутников и редактор диалогов открываются в тёмной теме и запоминают общий выбор **RU** или **EN**. В браузерных окнах светлую тему можно включить на текущий сеанс. Акцент сохраняется. Для завершения работы локального сервера закройте вкладку.
 
 ### Сюжетный Атлас (WotR и Kingmaker)
 
 Полный офлайн-атлас зависимостей квестов, диалогов, этюдов, флагов и эпилогов в двух форматах — для человека и для ИИ-агентов (работает локально без CDN и без запуска игры).
 
-![Сюжетный Атлас — каталог актов, описание квеста и интерактивная макро-карта связей](media/story-atlas.png)
+![Обзор глав в Сюжетном Атласе](media/ru/atlas.png)
 
 <details>
 <summary>Интерактивный граф диалога, точки врезки для модов и инспектор AST / последствий / .zks</summary>
 
 Откройте любой диалог, чтобы изучить полный граф ветвления с пометками обратных петель, миникартой, режимом линейного скрипта, подсветкой RPG-реактивности, точками врезки для модов (`HOOK · medium`), 3-вкладочным инспектором (**Узел и условия AST**, **Последствия**, **Сырой JSON**) и сравнением двух сохранений `.zks` прямо в браузере.
 
-![Сюжетный Атлас — интерактивный граф диалога, точки врезки и правая панель инспектора](media/story-atlas-dialog.png)
+![Карта квеста](media/ru/quest.png)
+
+![Граф диалога](media/ru/dialog.png)
+
+![Инспектор узла диалога](media/ru/inspector.png)
+
+![Реакции по условиям](media/ru/reactivity.png)
+
+![Сравнение сохранений на графе](media/ru/save.png)
+
+![Изменения между двумя сохранениями](media/ru/changes.png)
 
 </details>
 
@@ -463,9 +583,9 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 
 ### Управление WotR через MCP
 
-**24 инструмента управления** (в составе 36 инструментов MCP вместе с read-only `pfkit_snapshot` и `pfkit_story`) позволяют агенту управлять изолированным сеансом WotR и инспектировать его. Сервер MCP передаёт запросы по локальному именованному каналу в PathfinderBridge, мод для Unity Mod Manager. Bridge вызывает игровые контроллеры в главном потоке Unity и возвращает структурированный JSON. Для штатных действий не нужны распознавание экрана, мышь и клавиатура.
+**47 инструментов управления** (в составе 57 инструментов MCP вместе с read-only `pfkit_snapshot` и `pfkit_story`) позволяют агенту управлять изолированным сеансом WotR и инспектировать его. Сервер MCP передаёт запросы по локальному именованному каналу в PathfinderBridge, мод для Unity Mod Manager. Bridge вызывает игровые контроллеры в главном потоке Unity и возвращает структурированный JSON. Для штатных действий не нужны распознавание экрана, мышь и клавиатура.
 
-Для управления игрой соберите проект из архива исходников v0.13.0 или из актуальной ветки.
+Для управления игрой соберите проект из архива исходников v0.14.0 или из актуальной ветки.
 
 | Задача | Инструменты |
 | --- | --- |
@@ -474,10 +594,20 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 | Навести камеру на персонажа и вернуть исходный ракурс | `camera_focus`, `camera_rotate`, `camera_zoom`, `camera_reset` |
 | Получить один PNG или серию снимков с 12 ракурсов максимум | `screenshot`, `screenshot_turntable` |
 | Дойти до точки или персонажа и начать разговор | `move_to`, `move_to_unit`, `interact` |
-| Найти местный выход, перейти в соседнюю область и вернуться | `area_exits`, `area_enter`, `area_return` |
+| Найти выход, перейти между областями и снять подтверждённую паузу загрузки | `area_exits`, `area_enter`, `area_return`, `resume_after_transition` |
+| Подтвердить переход через диалог, записать путь группы и проверить карту | `area_confirm`, `party_move`, `area_map` |
+| Открыть сохранённую точку, найти доступные пути, двинуться по глобальной карте и записать реплики в lab | `world_prepare`, `world_routes`, `world_travel` |
+| Сверить журнал, флаги отношений, выборы, привал и состав группы | `story_facts` |
+| Читать реплики и выбирать ответы в сцене или на странице книги, включая эпилог WotR | `story_view`, `story_select` |
+| Подготовить финальную сцену на лабораторной копии шестой главы | `finale_prepare` |
+| Осмотреть динамический объект, подойти и забрать добычу из его окна | `object_state`, `object_use`, `object_loot` |
+| Освободить одно место в полном отряде на копии lab | `reserve_slot` |
+| Применить действие «Поговорить» активного спутника в lab | `companion_talk` |
 | Разбить лагерь, отдохнуть или отменить привал до сна | `camp`, `rest`, `cancel_camp` |
 | Проверить доступные ответы, выбрать один и сверить следующую реплику | `dialog_state`, `dialog_select`, `dialog_close`, `dialog_open` (lab) |
 | Переключить активируемую способность с подтверждением баффа | `ability_toggle` |
+| Проверить повышение уровня спутника с одним выбором в режиме lab | `companion_level` |
+| Снять гуманоида с экипировкой в изолированной сцене, в покое или на ходу | `model_preview`, `model_walk` |
 | Проверить иерархию HUD/UI и выполнить безопасные UI-действия (в том числе на паузе и в бою) | `ui_probe`, `ui_act` |
 | Включить или выключить внешний UMM-мод в рантайме без изменения `Params.xml` | `mod_toggle` |
 
@@ -489,7 +619,7 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 
 Передайте в MCP выведенные `session` и `area`. Каждому действию назначайте новый `actionId`. При опросе или переподключении используйте прежний идентификатор. После подтверждённого перехода берите новую `area` из результата. Команды `move_to` и `move_to_unit` ограничены 40 метрами за шаг. Закрытая дверь на прямом пути может заблокировать запрос. Аргументы, отмена и завершение сеанса описаны в [инструкции](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md).
 
-**Проверено в WotR 2.7.0x.** На двух копиях сохранения диалог с Арушалай завершился по-разному. После обрыва связи выбор не повторился. Группа прошла между двумя этажами цитадели Дрезена и вернулась, отменила один привал и отдохнула девять часов на следующем. Переходы по глобальной карте не поддерживаются. Если после загрузки игра встала на паузу, перед следующим действием снимите её вручную.
+**Проверено в WotR 2.7.0x.** На двух копиях сохранения диалог с Арушалай завершился по-разному. После обрыва связи выбор не повторился. Группа прошла между двумя этажами цитадели Дрезена и вернулась, отменила один привал и отдохнула девять часов на следующем. Переходы по глобальной карте не поддерживаются. Для подтверждённой паузы `TeleportParty` вызовите `resume_after_transition` с идентификатором перехода. Другие паузы оставьте без изменений.
 
 [Прототип Дозорного](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/TEST_COMPANION.md) реализован отдельным тестовым модом. В предыдущих сеансах проверены возврат камеры, отмена движения, начало разговора и отказ для недоступных целей. В испытаниях найма также проверены отказ и полная группа. После перезапуска Дозорный сохранил экипировку в отряде и резерве.
 
@@ -523,19 +653,35 @@ flowchart LR
 | **Два спутника в одной игре** | `checks/DualCompanion.ps1` | Загружает одновременно `PathfinderTestCompanion` (**Дозорная**) и сгенерированного `PathfinderScoutCompanion` (**Разведчик**), нанимает обоих, переводит только Дозорную в резерв (`Sentry=reserve, Scout=party`) и подтверждает независимость после холодной перезагрузки. |
 | **Миграция сохранений (v0.1.0 → v0.2.0)** | `checks/CompanionMigration.ps1` | Проверяет безопасное обновление блюпринтов, сохранение заглушек снятых реплик и загрузку `.zks` без сбоев. |
 
-![Визуальный редактор диалогов — граф переходов, циклы и панель RU/EN](media/dialog-editor.png)
+![Диалог Миры и поля перевода](media/ru/editor.png)
 
 ### Сравнение визуальных сборок и лаборатория 3D-моделей (Этап 16 · 4/4)
 
 Автоматическое сравнение двух визуальных сборок оружия или модели в WotR по синхронизированным фазам анимации (стойка, три фазы замаха атаки, ношение на поясе) с фиксированным ракурсом камеры, SHA-256 манифестами входов и оранжевой попиксельной маской отличий (`checks/BladeCompare.py`, `src/Bridge/BladePoses.cs`).
 
-![Сравнение поз SingingBlade — эталон, изменённая текстура и попиксельная карта отличий](media/visual-comparison.png)
+Слева направо — эталонная сборка, изменённая текстура и карта отличий.
+
+![Стойка](media/idle.png)
+
+![Атака](media/attack.png)
 
 ### Летопись спутников
 
-![Летопись спутников — экран выбора персонажа с поиском и фильтрами](media/companion-catalog.png)
+![Летопись спутников](media/ru/catalog.png)
 
-Справочник формируется из локальных игровых источников. Можно открыть одного спутника, пройти по сюжетным связям или загрузить один либо два архива сохранения. Условия оцениваются по доступным данным. Отсутствие записи не доказывает, что игрок пропустил конкретную реплику. Для [Канеры](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/ROMANCE_KM.md) можно сравнить симпатию и обе границы до и после отказа. Позднюю копию можно [загрузить через Bridge без записи](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/KINGMAKER.md). Для [12.2.7](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/12.2.7.md) запланирован [этап 26](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/stages/26-story-runs.md). [Сеансы Kingmaker через MCP](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) доступны для чтения. В открытом диалоге доступны km_dialog_state и km_dialog_select. Следующий шаг — [запись результата](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/26.1.3.md).
+<details>
+<summary>Досье на компьютере и телефоне</summary>
+
+![Указатель сюжетных диалогов](media/ru/dossier.png)
+
+![Роман с Дозорной](media/ru/sentry.png)
+
+| ![Каталог](media/ru/mobile-catalog.png) | ![Досье](media/ru/mobile-dossier.png) | ![Дозорная](media/ru/mobile-sentry.png) |
+| --- | --- | --- |
+
+</details>
+
+Справочник формируется из локальных игровых источников. Можно открыть одного спутника, пройти по сюжетным связям или загрузить один либо два архива сохранения. Условия оцениваются по доступным данным. Отсутствие записи не доказывает, что игрок пропустил конкретную реплику. Для [Канеры](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/ROMANCE_KM.md) можно сравнить симпатию и обе границы до и после отказа. Позднюю копию можно [загрузить через Bridge без записи](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/KINGMAKER.md). [Сеансы Kingmaker через MCP](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) доступны для чтения. В открытом диалоге доступны km_dialog_state и km_dialog_select. [Сценарий Kingmaker](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/KINGMAKER.md) записывает и перезагружает оба исхода прогулки Канеры.
 
 ### От ассета до проверки в игре
 
@@ -679,6 +825,8 @@ $copy = Import-TestCopy (Read-Host 'Full path to a manual WotR .zks')
 | WotR 2.7.0x | Игровая приёмка рецептов v1 и v2 через CLI и MCP, намеренные ошибки, переподключение, отмена, Token, снимки сцены и холодная загрузка. |
 | Внешние моды (Этап 24) | Живая приёмка и отрицательный контроль для `KitsunePortrait` (смена формы/портрета/иконки + холодная загрузка) и `AbilityPanelResize` (инспекция HUD, перетаскивание/панель действий + рантайм `mod_toggle`) с `cleanup=true`. |
 | Kingmaker 2.1.7b | Игровой тест пролога на отдельном адаптере. Рецепты v1/v2 рассчитаны на WotR. |
+| Спутники WotR | Мира и Тарен вместе, запуск через UMM, обновления и повторные загрузки. Подготовленные состояния и ограничения указаны в [матрице проверок](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMPANION_ACCEPTANCE.md). |
+| Бой и классы | [Боевые сценарии](recipes/combat) проверяют выбор цели, урон и параметры персонажей на изолированных копиях. |
 | Этап 08 (v0.8.0) | 7 успешных контрольных случаев, включая ожидаемые отказ и отмену, в 9 отдельных игровых процессах. |
 | Изоляция | Сверка исходных сохранений, облачного манифеста и защищённых файлов. Тестовые моды были удалены после завершения. |
 
@@ -691,7 +839,7 @@ $copy = Import-TestCopy (Read-Host 'Full path to a manual WotR .zks')
 | Руководство | Содержание |
 | --- | --- |
 | [Рецепты](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/RECIPES.md) · [Проверка модов](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MODCHECK.md) · [Карта патчей](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/PATCH_MAP.md) | JSON-рецепты v1/v2, статическая проверка UMM и карта пересечений Harmony/Owlcat |
-| [MCP](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) | 36 инструментов агента, схема, Сюжетный Атлас (`pfkit_story`), снимки, управление UI/HUD, переподключение и отмена |
+| [MCP](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) | 57 инструментов агента, схема, Сюжетный Атлас (`pfkit_story`), снимки, управление UI/HUD, переподключение и отмена |
 | [Блюпринты](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/BLUEPRINTS.md) · [Сюжетный Атлас](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/STORY_ATLAS.md) · [Лаборатория классов](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/CLASS_LAB.md) · [Поиск](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DISCOVERY.md) · [Индексы](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/INDEXES.md) | Браузер блюпринтов, Сюжетный Атлас, Лаборатория классов и прогрессии (WotR/KM), локальный поиск и снимки SQLite |
 | [Спутники](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMPANIONS.md) · [Авторские диалоги](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DIALOG_AUTHORING.md) | Досье, романы, сравнение сохранений и декларативные JSON-диалоги |
 | [Сохранения](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/SAVES.md) · [Сюжет](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/STORY.md) | Изолированные профили, сюжетные условия и контрольные точки |

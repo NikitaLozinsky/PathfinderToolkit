@@ -1,6 +1,9 @@
 using System;
 using System.Linq;
+using Kingmaker;
 using Kingmaker.EntitySystem.Entities;
+using Kingmaker.UnitLogic.Abilities.Blueprints;
+using Kingmaker.UnitLogic.Commands;
 using Kingmaker.UnitLogic.ActivatableAbilities;
 using Kingmaker.UnitLogic.Buffs.Blueprints;
 using UnityEngine;
@@ -9,6 +12,35 @@ namespace PathfinderToolkit;
 
 internal static partial class Control
 {
+    static void TalkCommand(ActionState job)
+    {
+        var game=Game.Instance;
+        var unit=Unit(job.Args);
+        var hero=game.Player.MainCharacter.Value;
+        string id=(string)job.Args["abilityGuid"], expected=(string)job.Args["dialog"];
+        var candidates=unit.Abilities.Enumerable.Where(a=>a.Blueprint.AssetGuid.ToString()==id).ToArray();
+        var skill=candidates.SingleOrDefault()?.Data;
+        if (mode!="lab" || unit==hero || !game.Player.Party.Contains(unit) || !unit.Commands.Empty ||
+            !hero.Commands.Empty || skill==null || !skill.Blueprint.name.EndsWith("_TalkAbility",StringComparison.Ordinal) ||
+            skill.Blueprint.Range!=AbilityRange.Personal || !skill.IsAvailable || !skill.CanTarget(unit))
+            throw new InvalidOperationException("talk_unavailable");
+        var action=UnitUseAbility.CreateCastCommand(skill,unit);
+        action.CreatedByPlayer=true;
+        awaitingDialog=true;
+        Begin(job,()=>{
+            var talk=game.DialogController;
+            if (talk.Dialog==null || talk.CurrentCue==null) return false;
+            var actual=talk.Dialog.AssetGuid.ToString();
+            job.Finish(actual==expected && talk.FirstSpeaker==unit ? "ok" : "conflict",
+                new {instance=unit.UniqueId,abilityGuid=id,count=candidates.Length,icon=skill.Blueprint.Icon?.name,
+                    command=action.Result.ToString(),dialog=actual,cue=talk.CurrentCue.AssetGuid.ToString()});
+            return true;
+        },()=>{
+            if (!action.IsFinished && unit.Commands.Raw.Contains(action)) action.Interrupt();
+        });
+        unit.Commands.Run(action);
+    }
+
     private static object BuildAbilityResult(UnitEntityData unit, ActivatableAbility ability, BlueprintBuff expectedBuff,
         string desiredState, bool targetOn, bool changed, string reason = null)
     {
@@ -20,6 +52,7 @@ internal static partial class Control
         {
             instance = unit.UniqueId,
             abilityGuid = ability.Blueprint?.AssetGuid.ToString(),
+            perception = unit.Stats.SkillPerception.ModifiedValue,
             desiredState,
             targetOn,
             changed,

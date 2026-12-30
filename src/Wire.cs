@@ -12,8 +12,8 @@ public sealed class Wire
     public string hash { get; set; }
     public string build { get; set; }
     public const string Wotr = "WotR", Km = "Kingmaker";
-    public static readonly string[] WotrCommands = {"status","dismiss","load","save","inspect","grant","inventory","filter","capture","dialog_open","dialog_state","dialog_select","dialog_close","asset_probe","area_units","party_state","unit_state","mod_state","ui_probe","blueprint_state","control"};
-    public static readonly string[] KmCommands = {"status","dismiss","load","inspect","quest_complete","auto_check","save","dialog_open","dialog_state","dialog_select"};
+    public static readonly string[] WotrCommands = {"status","dismiss","load","save","inspect","grant","inventory","filter","capture","dialog_open","dialog_state","dialog_select","dialog_close","story_prepare","asset_probe","area_units","party_state","unit_state","mod_state","ui_probe","blueprint_state","control","combat_state","combat_trace","ability.use"};
+    public static readonly string[] KmCommands = {"status","dismiss","load","inspect","quest_complete","auto_check","save","story_move","story_prepare","dialog_open","dialog_state","dialog_select"};
     public string adapter { get; set; }
     public string[] capabilities { get; set; }
     public string objective { get; set; }
@@ -23,6 +23,13 @@ public sealed class Wire
     public string state { get; set; }
     public string reason { get; set; }
     public bool isolated { get; set; }
+    public string mode { get; set; }
+    public bool? paused { get; set; }
+    public bool? inCombat { get; set; }
+    public bool? umm { get; set; }
+    public string loadTag { get; set; }
+    public bool? loadingScreen { get; set; }
+    public bool? saveRequested { get; set; }
     public int slots { get; set; }
     public AreaPage units { get; set; }
     public PartyMember[] roster { get; set; }
@@ -54,6 +61,8 @@ public sealed class Wire
     public bool localeRestored { get; set; }
     public int frame { get; set; }
     public int thread { get; set; }
+    public const int CombatProtocol = 1;
+    public string combat { get; set; }
     public string control { get; set; }
     public string arg { get; set; }
     public bool dialogActive { get; set; }
@@ -83,6 +92,16 @@ public sealed class Wire
         return null;
     }
 
+    public static string ResumeBlock(bool combat,bool dialog,bool cutscene,bool ui,bool paused,string mode,bool confirmed)
+    {
+        if (combat) return "combat";
+        if (dialog) return "dialog";
+        if (cutscene) return "cutscene";
+        if (ui) return "ui";
+        if (!paused) return "not_paused";
+        return mode=="Pause" && confirmed ? null : "unconfirmed_pause";
+    }
+
     public void Validate(string expectedId, int expectedPid, string expectedHash)
     {
         if (version != Protocol) throw new InvalidOperationException("protocol");
@@ -95,6 +114,10 @@ public sealed class Wire
 
 public sealed class PartyMember
 {
+    public int? level { get; set; }
+    public bool? travelling { get; set; }
+    public bool? capital { get; set; }
+    public bool? inGame { get; set; }
     public string originalGuid { get; set; }
     public string instance { get; set; }
     public string guid { get; set; }

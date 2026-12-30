@@ -464,7 +464,7 @@ public sealed class ToolkitEngine
         var snapshot = _store.ReadSnapshot();
         var active = snapshot.runs.LastOrDefault(r => r.status == "running");
         bool gameRunning = GameRunning();
-        object? bridgeInfo = ReadBridgeSession();
+        object? bridgeInfo = ReadBridgeSession(out bool bridgeActive);
 
         object? targetRun = null;
         if (runId is not null)
@@ -478,7 +478,7 @@ public sealed class ToolkitEngine
         return new
         {
             gameRunning,
-            bridgeActive = bridgeInfo is not null,
+            bridgeActive,
             bridgeSession = bridgeInfo,
             activeRun = active is not null ? BuildRunView(active) : null,
             run = targetRun
@@ -614,6 +614,8 @@ public sealed class ToolkitEngine
         if (GetOptionalBool(args, "preview", false))
         {
             var preview = new RecipeCatalog(_repoRoot).Preview(request);
+            if (preview.recipe.mode == "combat" && maxAttempts != 1)
+                throw new ToolkitErrorException("combat_no_retry", "Combat trials require maxAttempts=1.");
             return new { plan = preview, fingerprint = preview.Fingerprint() };
         }
 
@@ -651,6 +653,8 @@ public sealed class ToolkitEngine
             }
 
             var plan = scenario == "recipe" ? new RecipeCatalog(_repoRoot).Preview(request) : null;
+            if (plan?.recipe.mode == "combat" && (maxAttempts != 1 || requestKey == null))
+                throw new ToolkitErrorException("combat_no_retry", "Use one requestKey and maxAttempts=1 for a trial.");
             string savePath = PathGuard.ResolveInside(SavesDir(km), saveId + ".zks");
             if (!File.Exists(savePath))
                 throw new ToolkitErrorException("not_found", $"Save copy not found in selected library: {saveId}");
@@ -875,6 +879,7 @@ public sealed class ToolkitEngine
         JsonNode? build = null;
         JsonNode? negativeNode = null;
         JsonNode? checksNode = null;
+        JsonNode? combat = null;
         string? resultSave = null;
         string? packageHash = null;
         JsonNode? validation = null;
@@ -909,6 +914,14 @@ public sealed class ToolkitEngine
                 negativeNode = JsonNode.Parse(neg.GetRawText());
             if (rep.TryGetProperty("checks", out var chk))
                 checksNode = JsonNode.Parse(chk.GetRawText());
+            if (rep.TryGetProperty("combat", out var trial))
+            {
+                combat = JsonNode.Parse(trial.GetRawText());
+                AddFileIfExists(files, "combat", Path.Combine(attemptDir, "combat.json"));
+                AddFileIfExists(files, "verdict", Path.Combine(attemptDir, "verdict.json"));
+                AddFileIfExists(files, "action", Path.Combine(attemptDir, "action.json"));
+                AddFileIfExists(files, "orders", Path.Combine(attemptDir, "orders.jsonl"));
+            }
             if (rep.TryGetProperty("newExceptions", out var exEl) && exEl.ValueKind == JsonValueKind.Array)
             {
                 newExceptionsCount = exEl.GetArrayLength();
@@ -977,6 +990,7 @@ public sealed class ToolkitEngine
             packageHash,
             negative = negativeNode,
             checks = checksNode,
+            combat,
             newExceptionsCount,
             newExceptions,
             files,
@@ -1123,26 +1137,44 @@ public sealed class ToolkitEngine
         };
     }
 
-    private object? ReadBridgeSession()
+    private object? ReadBridgeSession(out bool active)
     {
+        active = false;
         var path = File.Exists(KmBridge) ? KmBridge : PathGuard.AssertLocalPath(_bridgeRunJson);
         if (!File.Exists(path)) return null;
         try
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(path));
             var r = doc.RootElement;
+            var adapter = GetJsonString(r, "adapter");
+            var key = GetJsonString(r, "key");
+            int process = GetJsonInt(r, "process") ?? 0;
+            string start = GetJsonString(r, "start") ?? "";
+            bool km = path == KmBridge;
+            if (!Guid.TryParseExact(key, "N", out _) || adapter != (km ? "Kingmaker" : "WotR"))
+                return new { phase = "unknown_session" };
+            active = process > 0 && start.Length > 0 &&
+                SceneSnapshot.IsProcessMatching(process, start, km ? "Kingmaker" : "Wrath");
+            string file = PathGuard.ResolveInside(Path.GetDirectoryName(path)!, key!, "last-step.json");
+            JsonElement? step = null;
+            if (File.Exists(file))
+            {
+                using var data = JsonDocument.Parse(File.ReadAllText(file));
+                var x = data.RootElement;
+                if (GetJsonString(x,"session") == key && GetJsonInt(x,"pid") == process && GetJsonString(x,"start") == start)
+                    step = x.Clone();
+            }
             return new
             {
-                adapter = GetJsonString(r, "adapter"),
-                key = GetJsonString(r, "key"),
-                process = GetJsonInt(r, "process"),
-                saveId = GetJsonString(r, "saveId"),
-                ordinary = GetJsonBool(r, "ordinary")
+                adapter, key, process, active, step,
+                phase = !active ? (process > 0 ? "process_exit" : "starting") :
+                    step.HasValue ? GetJsonString(step.Value,"phase") : "waiting_for_bridge",
+                saveId = GetJsonString(r, "saveId"), ordinary = GetJsonBool(r, "ordinary")
             };
         }
         catch
         {
-            return new { active = true };
+            return new { active, phase = "journal_unavailable" };
         }
     }
 

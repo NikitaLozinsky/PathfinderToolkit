@@ -1,0 +1,1240 @@
+{
+  "schema": 1,
+  "roster": {
+    "StandDown": "reserve",
+    "Rejoin": "return",
+    "Farewell": "leave"
+  },
+  "flags": [
+    "Trust",
+    "Bond",
+    "Lens",
+    "BeaconFate",
+    "AskedGolem",
+    "SignalKnown",
+    "HasPrism",
+    "KnowsRoute",
+    "PrismLit",
+    "RoomSeen",
+    "WatchLeverOn",
+    "WatchGateOpen",
+    "MetKeeper",
+    "NearLens"
+  ],
+  "events": {
+    "AskFire": {
+      "node": "AskFire",
+      "when": {
+        "quests": {
+          "KeeperQuest": "None"
+        }
+      }
+    },
+    "AcceptWatch": {
+      "node": "AcceptWatch",
+      "when": {
+        "quests": {
+          "KeeperQuest": "None"
+        }
+      },
+      "actions": [
+        {
+          "give": "ReadMark"
+        },
+        {
+          "add": {
+            "Trust": 1
+          }
+        }
+      ]
+    },
+    "ReadRunes": {
+      "node": "ReadRunes",
+      "when": {
+        "quests": {
+          "KeeperQuest": "Started"
+        },
+        "objectives": {
+          "ReadMark": "Started"
+        }
+      }
+    },
+    "RuneFound": {
+      "node": "RuneFound",
+      "when": {
+        "quests": {
+          "KeeperQuest": "Started"
+        },
+        "objectives": {
+          "ReadMark": "Started"
+        }
+      },
+      "actions": [
+        {
+          "complete": "ReadMark"
+        },
+        {
+          "give": "FindLens"
+        },
+        {
+          "add": {
+            "Trust": 1
+          }
+        }
+      ]
+    },
+    "AskMap": {
+      "node": "AskMap",
+      "when": {
+        "quests": {
+          "KeeperQuest": "Started"
+        },
+        "objectives": {
+          "ReadMark": "Started"
+        }
+      },
+      "actions": [
+        {
+          "complete": "ReadMark"
+        },
+        {
+          "give": "FindLens"
+        }
+      ]
+    },
+    "LendGlass": {
+      "node": "LendGlass",
+      "when": {
+        "quests": {
+          "KeeperQuest": "Started"
+        },
+        "objectives": {
+          "FindLens": "Started"
+        }
+      },
+      "actions": [
+        {
+          "complete": "FindLens"
+        },
+        {
+          "give": "DecideLight"
+        },
+        {
+          "set": {
+            "Lens": 1
+          }
+        }
+      ]
+    },
+    "Decide": {
+      "node": "Decide",
+      "when": {
+        "quests": {
+          "KeeperQuest": "Started"
+        },
+        "objectives": {
+          "DecideLight": "Started"
+        }
+      }
+    },
+    "Guide": {
+      "node": "Guide",
+      "when": {
+        "quests": {
+          "KeeperQuest": "Started"
+        },
+        "objectives": {
+          "DecideLight": "Started"
+        }
+      },
+      "actions": [
+        {
+          "complete": "DecideLight"
+        },
+        {
+          "give": "Refuge"
+        },
+        {
+          "complete": "Refuge"
+        },
+        {
+          "set": {
+            "BeaconFate": 1
+          }
+        },
+        {
+          "add": {
+            "Trust": 1
+          }
+        },
+        {
+          "money": 25
+        }
+      ]
+    },
+    "Watch": {
+      "node": "Watch",
+      "when": {
+        "quests": {
+          "KeeperQuest": "Started"
+        },
+        "objectives": {
+          "DecideLight": "Started"
+        }
+      },
+      "actions": [
+        {
+          "complete": "DecideLight"
+        },
+        {
+          "give": "Signal"
+        },
+        {
+          "complete": "Signal"
+        },
+        {
+          "set": {
+            "BeaconFate": 2
+          }
+        },
+        {
+          "add": {
+            "Trust": 0
+          }
+        },
+        {
+          "money": 25
+        }
+      ]
+    },
+    "Snuff": {
+      "node": "Snuff",
+      "when": {
+        "quests": {
+          "KeeperQuest": "Started"
+        },
+        "objectives": {
+          "DecideLight": "Started"
+        }
+      },
+      "actions": [
+        {
+          "complete": "DecideLight"
+        },
+        {
+          "give": "Ashes"
+        },
+        {
+          "fail": "Ashes"
+        },
+        {
+          "set": {
+            "BeaconFate": 3
+          }
+        },
+        {
+          "add": {
+            "Trust": -2
+          }
+        }
+      ]
+    },
+    "Support": {
+      "node": "Support",
+      "when": {
+        "flags": {
+          "Trust": {
+            "min": -2
+          }
+        },
+        "any": [
+          {
+            "flags": {
+              "Bond": "Unknown"
+            }
+          },
+          {
+            "flags": {
+              "Bond": "Friends"
+            }
+          }
+        ]
+      },
+      "once": true,
+      "actions": [
+        {
+          "add": {
+            "Trust": 1
+          }
+        }
+      ]
+    },
+    "Friendship": {
+      "node": "Friendship",
+      "when": {
+        "flags": {
+          "Trust": {
+            "min": 1
+          },
+          "Bond": "Unknown"
+        }
+      },
+      "once": true,
+      "actions": [
+        {
+          "set": {
+            "Bond": "Friends"
+          }
+        }
+      ]
+    },
+    "Confess": {
+      "node": "Confess",
+      "when": {
+        "flags": {
+          "Trust": {
+            "min": 2
+          }
+        },
+        "any": [
+          {
+            "flags": {
+              "Bond": "Unknown"
+            }
+          },
+          {
+            "flags": {
+              "Bond": "Friends"
+            }
+          }
+        ]
+      },
+      "once": true,
+      "actions": [
+        {
+          "set": {
+            "Bond": "Lovers"
+          }
+        }
+      ]
+    },
+    "RefuseLove": {
+      "node": "RefuseLove",
+      "when": {
+        "flags": {
+          "Trust": {
+            "min": 1
+          }
+        },
+        "any": [
+          {
+            "flags": {
+              "Bond": "Unknown"
+            }
+          },
+          {
+            "flags": {
+              "Bond": "Friends"
+            }
+          }
+        ]
+      },
+      "once": true,
+      "actions": [
+        {
+          "set": {
+            "Bond": "Declined"
+          }
+        }
+      ]
+    },
+    "Blame": {
+      "node": "Blame",
+      "when": {
+        "flags": {
+          "Trust": {
+            "min": -2
+          }
+        },
+        "any": [
+          {
+            "flags": {
+              "Bond": "Unknown"
+            }
+          },
+          {
+            "flags": {
+              "Bond": "Friends"
+            }
+          }
+        ]
+      },
+      "once": true,
+      "actions": [
+        {
+          "set": {
+            "Bond": "Quarrel"
+          }
+        },
+        {
+          "add": {
+            "Trust": -1
+          }
+        }
+      ]
+    },
+    "Forgive": {
+      "node": "Forgive",
+      "when": {
+        "flags": {
+          "Trust": {
+            "min": -3
+          },
+          "Bond": "Quarrel"
+        }
+      },
+      "once": true,
+      "actions": [
+        {
+          "set": {
+            "Bond": "Unknown"
+          }
+        },
+        {
+          "add": {
+            "Trust": 1
+          }
+        }
+      ]
+    },
+    "Part": {
+      "node": "Part",
+      "when": {
+        "flags": {
+          "Trust": {
+            "min": -3
+          },
+          "Bond": "Lovers"
+        }
+      },
+      "once": true,
+      "actions": [
+        {
+          "set": {
+            "Bond": "Separated"
+          }
+        },
+        {
+          "add": {
+            "Trust": -1
+          }
+        }
+      ]
+    },
+    "Reconcile": {
+      "node": "Reconcile",
+      "when": {
+        "flags": {
+          "Trust": {
+            "min": 1
+          },
+          "Bond": "Separated"
+        },
+        "quests": {
+          "KeeperQuest": "Completed"
+        }
+      },
+      "once": true,
+      "actions": [
+        {
+          "set": {
+            "Bond": "Reunited"
+          }
+        },
+        {
+          "add": {
+            "Trust": 1
+          }
+        }
+      ]
+    },
+    "BeaconRoad": {
+      "trigger": {
+        "kind": "travel",
+        "distance": 0.01
+      },
+      "lines": [
+        {
+          "speaker": "Companion",
+          "text": {
+            "ru": "На гребне видишь белый камень? Там поворот к маяку.",
+            "en": "See the white stone on the ridge? The path to the beacon turns there."
+          },
+          "duration": 2
+        },
+        {
+          "speaker": "Hero",
+          "text": {
+            "ru": "Пойдём по твоим меткам.",
+            "en": "We'll follow your marks."
+          },
+          "duration": 2
+        }
+      ],
+      "when": {
+        "roster": {
+          "Companion": "InParty"
+        }
+      }
+    },
+    "BeaconStairs": {
+      "trigger": {
+        "kind": "enter"
+      },
+      "lines": [
+        {
+          "speaker": "Companion",
+          "text": {
+            "ru": "Из этих окон раньше подавали сигналы стенам Дрезена.",
+            "en": "They used to signal the walls of Drezen from these windows."
+          },
+          "duration": 3
+        }
+      ],
+      "when": {
+        "roster": {
+          "Companion": "InParty"
+        },
+        "area": "6369196c9fe31304b8c17bea915d94c9"
+      }
+    },
+    "BeaconOath": {
+      "trigger": {
+        "kind": "dialogEnd",
+        "dialog": "CampDialog"
+      },
+      "lines": [
+        {
+          "speaker": "Companion",
+          "text": {
+            "ru": "Я всё ещё помню наш уговор.",
+            "en": "I still remember our promise."
+          },
+          "duration": 3
+        }
+      ],
+      "when": {
+        "roster": {
+          "Companion": "InParty"
+        },
+        "flags": {
+          "Bond": "Reunited"
+        },
+        "quests": {
+          "KeeperQuest": "Completed"
+        }
+      }
+    },
+    "BeaconCave": {
+      "trigger": {
+        "kind": "near",
+        "area": "bad465e5404604346bdf71ef50b3299a",
+        "position": [
+          118.7,
+          39.81,
+          153.57
+        ],
+        "radius": 5
+      },
+      "lines": [
+        {
+          "speaker": "Companion",
+          "text": {
+            "ru": "Здесь камень помнит старые метки. Смотри под ноги.",
+            "en": "The stone still bears the old markings here. Watch your step."
+          },
+          "duration": 3
+        }
+      ],
+      "when": {
+        "roster": {
+          "Companion": "InParty"
+        },
+        "objectives": {
+          "ReadMark": "Started"
+        }
+      }
+    },
+    "AskLens": {
+      "node": "AskLens",
+      "when": {},
+      "actions": [
+        {
+          "set": {
+            "AskedGolem": 1
+          }
+        }
+      ]
+    },
+    "AskSignal": {
+      "node": "AskSignal",
+      "when": {
+        "area": "bad465e5404604346bdf71ef50b3299a",
+        "roster": {
+          "Companion": "InParty"
+        },
+        "flags": {
+          "SignalKnown": 0
+        }
+      }
+    },
+    "Lesson": {
+      "when": {
+        "area": "bad465e5404604346bdf71ef50b3299a",
+        "selected": [
+          "AskSignal"
+        ],
+        "flags": {
+          "SignalKnown": 0
+        },
+        "roster": {
+          "Companion": "InParty"
+        }
+      },
+      "trigger": {
+        "kind": "dialogEnd",
+        "dialog": "CampDialog"
+      },
+      "scene": {
+        "dialog": "SignalLesson",
+        "moves": [
+          {
+            "actor": "Companion",
+            "position": [
+              120.0,
+              39.8,
+              151.45
+            ],
+            "yaw": 5
+          }
+        ]
+      },
+      "once": false
+    },
+    "EndSignal": {
+      "node": "EndSignal",
+      "when": {},
+      "actions": [
+        {
+          "set": {
+            "SignalKnown": 1
+          }
+        }
+      ]
+    },
+    "AskWings": {
+      "node": "AskWings",
+      "when": {
+        "chapter": 6,
+        "roster": {
+          "54be53f0b35bf3c4592a97ae335fe765": "Present"
+        },
+        "selected": [
+          "Support"
+        ],
+        "alignment": "ChaoticGood",
+        "mythic": "9a3b2c63afa79744cbca46bea0da9a16",
+        "etudes": {
+          "c7f9774c28b345a29073aacd8e1fa0f9": "Started"
+        }
+      },
+      "once": true
+    },
+    "PrismFound": {
+      "trigger": {
+        "kind": "acquire",
+        "item": "OldPrism"
+      },
+      "when": {
+        "items": [
+          "OldPrism"
+        ]
+      },
+      "actions": [
+        {
+          "set": {
+            "HasPrism": 1
+          }
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "Companion",
+          "text": {
+            "ru": "Осторожно, края острые. В караульной есть целая линза.",
+            "en": "Careful, the edges are sharp. There's an intact lens in the watchroom."
+          },
+          "duration": 3
+        }
+      ]
+    },
+    "CopyRoute": {
+      "node": "CopyRoute",
+      "when": {
+        "flags": {
+          "KnowsRoute": 0
+        }
+      },
+      "actions": [
+        {
+          "set": {
+            "KnowsRoute": 1
+          }
+        }
+      ]
+    },
+    "VisitRoom": {
+      "node": "VisitRoom",
+      "when": {},
+      "travel": "enter",
+      "once": false
+    },
+    "BackToCave": {
+      "node": "BackToCave",
+      "when": {},
+      "travel": "return",
+      "once": false
+    },
+    "ClaimBox": {
+      "node": "ClaimBox",
+      "when": {
+        "flags": {
+          "MetKeeper": 0
+        }
+      },
+      "actions": [
+        {
+          "set": {
+            "MetKeeper": 1
+          }
+        }
+      ]
+    },
+    "WatchEntry": {
+      "trigger": {
+        "kind": "enter"
+      },
+      "when": {
+        "area": "RoomArea"
+      },
+      "actions": [
+        {
+          "set": {
+            "RoomSeen": 1
+          }
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "Companion",
+          "text": {
+            "ru": "Рычаг слева от меня. Ив должна быть за решёткой.",
+            "en": "There’s a lever on my left. Eve should be beyond the gate."
+          },
+          "duration": 4
+        }
+      ]
+    },
+    "BeyondGate": {
+      "trigger": {
+        "kind": "near",
+        "area": "RoomArea",
+        "position": [
+          4,
+          0,
+          0
+        ],
+        "radius": 3
+      },
+      "when": {
+        "flags": {
+          "WatchGateOpen": 1
+        }
+      },
+      "actions": [
+        {
+          "set": {
+            "NearLens": 1
+          }
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "Companion",
+          "text": {
+            "ru": "Видишь свет? Ив ещё здесь.",
+            "en": "See the light? Eve’s still here."
+          },
+          "duration": 4
+        }
+      ]
+    },
+    "Recovered": {
+      "trigger": {
+        "kind": "acquire",
+        "item": "ClearLens"
+      },
+      "when": {
+        "objectives": {
+          "FindLens": "Started"
+        },
+        "items": [
+          "ClearLens"
+        ]
+      },
+      "actions": [
+        {
+          "complete": "FindLens"
+        },
+        {
+          "give": "DecideLight"
+        },
+        {
+          "set": {
+            "Lens": 2
+          }
+        },
+        {
+          "add": {
+            "Trust": 1
+          }
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "Companion",
+          "text": {
+            "ru": "Линза цела. Кому зажжём маяк?",
+            "en": "The lens is intact. Who shall we light the beacon for?"
+          },
+          "duration": 4
+        }
+      ]
+    }
+  },
+  "quests": {
+    "KeeperQuest": {
+      "title": {
+        "ru": "Огонь для заблудших",
+        "en": "A Light for the Lost"
+      },
+      "description": {
+        "ru": "Мира знает путь к сигнальному огню. На её фонаре сохранилась метка.",
+        "en": "Mira can lead us to a signal fire. There is a mark on her lantern."
+      },
+      "completion": {
+        "ru": "Судьба маяка решена.",
+        "en": "The fate of the beacon is settled."
+      },
+      "objectives": {
+        "ReadMark": {
+          "title": {
+            "ru": "Разобрать метку на фонаре Миры",
+            "en": "Read the mark on Mira's lantern"
+          },
+          "final": false
+        },
+        "FindLens": {
+          "title": {
+            "ru": "Найти линзу в караульной или отдать Мире запасное стекло",
+            "en": "Find the lens in the watchroom or lend Mira spare glass"
+          },
+          "final": false
+        },
+        "DecideLight": {
+          "title": {
+            "ru": "Решить с Мирой, кому послужит огонь",
+            "en": "Decide with Mira who will use the light"
+          },
+          "final": false
+        },
+        "Refuge": {
+          "title": {
+            "ru": "Осветить дорогу беженцам",
+            "en": "Light the way for refugees"
+          },
+          "final": true
+        },
+        "Signal": {
+          "title": {
+            "ru": "Дать сигнал дозору",
+            "en": "Signal the watch"
+          },
+          "final": true
+        },
+        "Ashes": {
+          "title": {
+            "ru": "Погасить огонь навсегда",
+            "en": "Put out the light for good"
+          },
+          "final": true
+        }
+      }
+    }
+  },
+  "banters": {
+    "BeaconRest": {
+      "speaker": "Companion",
+      "respondent": "1b893f7cf2b150e4f8bc2b3c389ba71d",
+      "weight": 50000,
+      "unique": true,
+      "when": {
+        "roster": {
+          "Companion": "InParty"
+        },
+        "any": [
+          {
+            "selected": [
+              "AskLens"
+            ]
+          },
+          {
+            "selected": [
+              "AcceptWatch"
+            ]
+          }
+        ]
+      },
+      "text": {
+        "ru": "Нэнио, как далеко виден свет такого фонаря?",
+        "en": "Nenio, how far can this lamp be seen?"
+      },
+      "reply": {
+        "ru": "Не двигайся. Сначала я измерю яркость пламени.",
+        "en": "Stay still. I need to measure the flame first."
+      }
+    }
+  },
+  "insertions": {
+    "GolemLens": {
+      "dialog": "b80cf1f7b31345e3b96364c7b4c3943f",
+      "group": "6d4760b7eb7e407ba33928b91a25fde7",
+      "anchor": "669c8cfe40f044798e3ca23a1cc3b85c",
+      "resume": "260f40ffb1564ec4a1fd45377dc30375",
+      "comment": "GolemAside",
+      "choice": "AskLens",
+      "when": {
+        "chapter": {
+          "min": 1
+        }
+      }
+    }
+  },
+  "speakers": {
+    "GolemAside": "Companion",
+    "GolemHint": "Companion",
+    "SeelahOrders": "54be53f0b35bf3c4592a97ae335fe765"
+  },
+  "stages": {
+    "Bond": {
+      "Unknown": {
+        "value": 0,
+        "title": {
+          "ru": "Знакомые",
+          "en": "Acquaintances"
+        },
+        "final": false
+      },
+      "Friends": {
+        "value": 1,
+        "title": {
+          "ru": "Дружба",
+          "en": "Friends"
+        },
+        "final": false
+      },
+      "Lovers": {
+        "value": 2,
+        "title": {
+          "ru": "Роман",
+          "en": "Lovers"
+        },
+        "final": false
+      },
+      "Declined": {
+        "value": 3,
+        "title": {
+          "ru": "Только друзья",
+          "en": "Just friends"
+        },
+        "final": true
+      },
+      "Quarrel": {
+        "value": 4,
+        "title": {
+          "ru": "Ссора",
+          "en": "Quarrel"
+        },
+        "final": false
+      },
+      "Separated": {
+        "value": 5,
+        "title": {
+          "ru": "Расставание",
+          "en": "Separated"
+        },
+        "final": false
+      },
+      "Reunited": {
+        "value": 6,
+        "title": {
+          "ru": "Примирение",
+          "en": "Reunited"
+        },
+        "final": true
+      }
+    }
+  },
+  "animations": {
+    "PointAtLight": "PointForward",
+    "SignalAnswer": "HeadYes",
+    "GolemAside": "Asking",
+    "GolemHint": "HeadNo"
+  },
+  "endings": {
+    "EndingHearth": {
+      "when": {
+        "roster": {
+          "Companion": "Alive"
+        },
+        "quests": {
+          "KeeperQuest": "Completed"
+        },
+        "any": [
+          {
+            "flags": {
+              "Bond": "Lovers"
+            }
+          },
+          {
+            "flags": {
+              "Bond": "Reunited"
+            }
+          }
+        ]
+      },
+      "text": {
+        "ru": "В окнах маяка горят два огня. Вечером Мира и командор зажигают их вместе.",
+        "en": "Two lights shine in the beacon windows. Every evening Mira and the Commander light them together."
+      },
+      "priority": 10
+    },
+    "EndingHome": {
+      "when": {
+        "roster": {
+          "Companion": "Alive"
+        },
+        "quests": {
+          "KeeperQuest": "Completed"
+        },
+        "flags": {
+          "BeaconFate": 1
+        }
+      },
+      "text": {
+        "ru": "Мира оставила маяк открытым для путников. На пороге по-прежнему ждут командора.",
+        "en": "Mira kept the beacon open to travellers. The Commander is always welcome."
+      }
+    },
+    "EndingWatch": {
+      "when": {
+        "roster": {
+          "Companion": "Alive"
+        },
+        "quests": {
+          "KeeperQuest": "Completed"
+        },
+        "flags": {
+          "BeaconFate": 2
+        }
+      },
+      "text": {
+        "ru": "Мира выучила новый отряд дозорных. Ночью с маяка видны их ответные сигналы.",
+        "en": "Mira trained a new guard. By night one can see their answering signals from the beacon."
+      }
+    },
+    "EndingAshes": {
+      "when": {
+        "roster": {
+          "Companion": "Alive"
+        },
+        "quests": {
+          "KeeperQuest": "Failed"
+        },
+        "flags": {
+          "BeaconFate": 3
+        }
+      },
+      "text": {
+        "ru": "Маяк погас. Мира водила караваны в обход выжженной дороги.",
+        "en": "The beacon went dark. Mira guided caravans around the scorched road."
+      }
+    }
+  },
+  "items": {
+    "OldPrism": {
+      "title": {
+        "ru": "Треснувшая призма",
+        "en": "Cracked Prism"
+      },
+      "description": {
+        "ru": "Внутри латунной оправы нацарапан знак Миры.",
+        "en": "Mira's mark is scratched inside the brass rim."
+      },
+      "icon": "b1cae77a29e4503438dc200b6b8a007e"
+    },
+    "ClearLens": {
+      "title": {
+        "ru": "Линза дозора",
+        "en": "Watch lens"
+      },
+      "description": {
+        "ru": "Стекло для маяка Миры.",
+        "en": "A polished lens for Mira’s beacon."
+      },
+      "icon": "b1cae77a29e4503438dc200b6b8a007e"
+    }
+  },
+  "objects": {
+    "KeeperCache": {
+      "kind": "chest",
+      "title": {
+        "ru": "Походный ящик Миры",
+        "en": "Mira's travel chest"
+      },
+      "area": "bad465e5404604346bdf71ef50b3299a",
+      "position": [
+        116.3,
+        39.8,
+        153.57
+      ],
+      "yaw": 145,
+      "when": {
+        "roster": {
+          "Companion": "Alive"
+        }
+      },
+      "loot": {
+        "OldPrism": 1
+      }
+    },
+    "WatchLectern": {
+      "kind": "note",
+      "title": {
+        "ru": "Карта Миры",
+        "en": "Mira's map"
+      },
+      "area": "bad465e5404604346bdf71ef50b3299a",
+      "position": [
+        118.55,
+        39.74,
+        151.4
+      ],
+      "yaw": 130,
+      "when": {
+        "roster": {
+          "Companion": "Alive"
+        }
+      },
+      "dialog": "WatchNote"
+    },
+    "BackArch": {
+      "kind": "exit",
+      "area": "RoomArea",
+      "position": [
+        -8,
+        0,
+        2
+      ],
+      "yaw": 90,
+      "title": {
+        "ru": "Обратно в пещеру",
+        "en": "Return to the cave"
+      },
+      "dialog": "ArchDialog"
+    },
+    "Latch": {
+      "kind": "lever",
+      "area": "RoomArea",
+      "position": [
+        -4,
+        0,
+        -4
+      ],
+      "yaw": 15,
+      "title": {
+        "ru": "Рычаг противовеса",
+        "en": "Counterweight lever"
+      },
+      "state": "WatchLeverOn"
+    },
+    "Grille": {
+      "kind": "door",
+      "area": "RoomArea",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "yaw": 90,
+      "title": {
+        "ru": "Решётка",
+        "en": "Portcullis"
+      },
+      "width": 3,
+      "state": "WatchGateOpen",
+      "requires": "WatchLeverOn"
+    },
+    "LensBox": {
+      "kind": "chest",
+      "area": "RoomArea",
+      "position": [
+        7,
+        0,
+        -1.5
+      ],
+      "yaw": -65,
+      "title": {
+        "ru": "Шкатулка дозора",
+        "en": "Watch coffer"
+      },
+      "loot": {
+        "ClearLens": 1
+      },
+      "when": {
+        "flags": {
+          "MetKeeper": 1
+        }
+      }
+    },
+    "LogStand": {
+      "kind": "note",
+      "area": "RoomArea",
+      "position": [
+        3,
+        0,
+        -2
+      ],
+      "yaw": 160,
+      "title": {
+        "ru": "Вахтенный журнал",
+        "en": "Watch log"
+      },
+      "dialog": "LogDialog"
+    }
+  },
+  "custom": {
+    "PrismLight": "BlueprintActivatableAbility",
+    "PrismBuff": "BlueprintBuff"
+  }
+}

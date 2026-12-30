@@ -1,0 +1,38 @@
+{
+  "version": 2,
+  "id": "combat-mutation",
+  "adapter": "WotR",
+  "mode": "combat",
+  "targetMod": {
+    "modId": "LanternWarden",
+    "expectedVersion": "0.4.6",
+    "allowReview": true
+  },
+  "steps": [
+    {
+      "id": "trial",
+      "op": "level.read",
+      "query": {
+        "actorGuid": "5e87340258ff5dd99b6f6443c8b1ef19"
+      }
+    },
+    {
+      "id": "check",
+      "op": "verify",
+      "expect": {
+        "kind": "level",
+        "classGuid": "48ac8db94d5de7645906c7d0ad3bcfbd",
+        "archetypes": [
+          "758e0061a077e54409a3bf0eb51511e5"
+        ],
+        "prior": [
+          "97e216dbb46ae3c4faef90cf6bbe6fd5"
+        ],
+        "excluded": "3c380607706f209499d951b29d3c44f3",
+        "level": 3,
+        "grant": "20b8ea6975554b347b43c6c5f5e65ca8",
+        "progression": "b50e94b57be32f74892f381ae2a8905a"
+      }
+    }
+  ]
+}

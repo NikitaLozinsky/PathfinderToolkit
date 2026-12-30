@@ -10,6 +10,9 @@ using System.Reflection.Emit;
 using Kingmaker;
 using Kingmaker.EntitySystem.Persistence;
 using Kingmaker.EntitySystem.Persistence.SavesStorage;
+#if !KINGMAKER
+using Kingmaker.EntitySystem.Persistence.Versioning;
+#endif
 
 namespace PathfinderToolkit;
 
@@ -27,13 +30,19 @@ internal static partial class SaveProfile
     private static FileStream input;
     private static string InputPath => Path.Combine(root,"Manual_1_PFKIT.zks");
 
+#if !PLAYER_WITNESS
     internal static void Initialize(string session)
     {
         var arg = Array.Find(Environment.GetCommandLineArgs(), a => a.StartsWith("-pfprofile=",StringComparison.Ordinal));
         if (arg == null) return;
+        Initialize(session, arg.Substring("-pfprofile=".Length));
+    }
+#endif
+    internal static void Initialize(string session, string copyId)
+    {
         try
         {
-            expected=arg.Substring("-pfprofile=".Length);
+            expected=copyId;
             root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "PathfinderToolkit",Entry.Adapter,session);
             CheckDirectory();
@@ -170,7 +179,10 @@ internal static partial class SaveProfile
         {r.state="blocked";r.reason="profile_mismatch";return true;}
         r.isolated=true;
         if (!loading) return false;
+        r.saveRequested=requested;
         r.state=requested ? "saving" : "loading";
+        r.loadTag=LoadingProcess.Instance.CurrentProcessTag.ToString();
+        r.loadingScreen=LoadingProcess.Instance.IsLoadingScreenActive;
 #if KINGMAKER
         if (game.CurrentlyLoadedArea==null || LoadingProcess.Instance.IsLoadingInProcess ||
             manager.CommitInProgress || game.Player?.MainCharacter.Value==null) return true;
@@ -181,6 +193,9 @@ internal static partial class SaveProfile
             manager.CommitInProgress || game.Player?.MainCharacter.Value==null) return true;
 #endif
         var player=game.Player;
+        r.mode=game.CurrentMode.ToString();
+        r.paused=game.IsPaused;
+        r.inCombat=player.IsInCombat;
         r.area=game.CurrentlyLoadedArea.AssetGuid.ToString();
         r.heroId=player.MainCharacter.Value.UniqueId;
         r.hero=player.MainCharacter.Value.CharacterName;
@@ -195,11 +210,26 @@ internal static partial class SaveProfile
             return true;
         }
         r.state="area_ready";
+#if !PLAYER_WITNESS
+        if (r.command=="story_prepare" && arg?.StartsWith("romance|",StringComparison.Ordinal)==true)
+        {
 #if KINGMAKER
+            bool labAllowed=Story && !ReadOnly;
+#else
+            bool labAllowed=StoryProbe.Enabled;
+#endif
+            if (!labAllowed) {r.state="blocked";r.reason="romance_lab_required";}
+            else RomanceLab.Prepare(r,arg,expected);
+            return true;
+        }
+#endif
+#if KINGMAKER
+        if (r.command=="story_prepare") {r.state="blocked";r.reason="invalid_story_request";return true;}
         if (!ObserveQuest(r,arg)) return true;
         if (r.command!="save") return true;
         if (!manager.IsSaveAllowed() ||
 #else
+#if !PLAYER_WITNESS
         if ((RosterMode || ProgressionMode) && r.command == "control")
         {
             try
@@ -231,7 +261,10 @@ internal static partial class SaveProfile
             catch (Exception ex) { r.state = "blocked"; r.reason = ex.GetBaseException().Message; }
             return true;
         }
+        if (CombatLab.InTrial && r.command is "control" or "save" or "grant" or "story_prepare")
+        {r.state="blocked";r.reason="combat_read_only_profile";return true;}
         if (r.command=="control") { Control.Handle(r,arg,expected); return true; }
+        if (r.command is "combat_state" or "combat_trace" or "ability.use") { CombatLab.Handle(r,arg,expected); return true; }
         if (r.command=="area_units") { AreaProbe.Read(r, arg); return true; }
         if (r.command=="party_state") {
             PartyProbe.Read(r);
@@ -250,8 +283,10 @@ internal static partial class SaveProfile
         if (r.command=="blueprint_state") return true;
         TokenProbe.Observe(r, root);
         if (r.state=="blocked") return true;
+        if (r.command=="story_prepare") { StoryProbe.Prepare(r,arg,expected); return true; }
         StoryProbe.Observe(r, arg);
         if (r.state=="blocked") return true;
+#endif
         if (r.command!="save") return true;
         if (!manager.IsSaveAllowed(SaveInfo.SaveType.Manual) || game.IsFullScreenUI ||
 #endif
@@ -259,14 +294,13 @@ internal static partial class SaveProfile
         {r.state="blocked";r.reason="save_unavailable";return true;}
         VerifyInput();
         permit=manager.CreateNewSave("PFKITRESULT");
-#if !KINGMAKER
         // The isolated input can itself be named PFKITRESULT. The game then adds a numeric suffix.
         if (permit.Name=="PFKITRESULT 1") outputSuffix="_PFKITRESULT_1.zks";
         else if (permit.Name!="PFKITRESULT")
         {r.state="blocked";r.reason="unexpected_save_name";permit=null;return true;}
-#endif
         requested=true;
-#if !KINGMAKER
+        r.saveRequested=true;
+#if !KINGMAKER && !PLAYER_WITNESS
         if (!TokenProbe.Enabled && !StoryProbe.Enabled && !RecipeMode && !RosterMode && !ProgressionMode) player.GainMoney(1);
 #endif
         game.SaveGame(permit,()=>callback=true);
@@ -310,16 +344,29 @@ internal static partial class SaveProfile
         {r.state="blocked";r.reason="unexpected_slots";return;}
         if (r.command!="load") return;
 #if KINGMAKER
-        if (input==null || slots[0].CompatibilityVersion!=1 || slots[0].DlcRequired ||
-            slots[0].CampaignDLC.ToString()!="None" || !slots[0].Area ||
-            (!ReadOnly && slots[0].Area.AssetGuid!=Prologue))
+        var problem=input==null ? "empty_or_missing_dlc" : KmLoadProblem(slots[0]);
+        if (problem!=null) {r.state="blocked";r.reason=problem;return;}
 #else
         if (input==null || !slots[0].CheckDlcAvailable())
-#endif
         {r.state="blocked";r.reason="empty_or_missing_dlc";return;}
+#endif
         VerifyInput();
+#if !KINGMAKER
+        // Match ThreadedGameLoader before committing to a load. Modded saves may require extra upgraders.
+        if (slots[0].Versions==null) {r.state="blocked";r.reason="missing_save_versions";return;}
+        try {JsonUpgradeSystem.ShouldPrioritisePlayer(slots[0]);}
+        catch (JsonUpgradeException)
+        {
+            var unknown=slots[0].Versions.Except(JsonUpgradeSystem.KnownVersions);
+            r.state="blocked";r.reason="unknown_save_versions "+string.Join(",",unknown);
+            return;
+        }
+#endif
         var menu=UnityEngine.Object.FindObjectOfType<MainMenu>();
         if (!menu) {r.state="blocked";r.reason="menu_missing";return;}
+#if !PLAYER_WITNESS
+        StoryTimeline.Start(root);
+#endif
         loading=true;
         menu.LoadGame(slots[0]);
         r.state="loading";r.reason="selected_copy";

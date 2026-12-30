@@ -1,5 +1,9 @@
 using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using HarmonyLib;
 using Kingmaker;
 using Kingmaker.Blueprints.Root;
 using Kingmaker.Controllers.Rest;
@@ -8,6 +12,8 @@ using Kingmaker.EntitySystem.Persistence;
 using Kingmaker.GameModes;
 using Kingmaker.PubSubSystem;
 using Kingmaker.UI.MapObjectOvertip;
+using Kingmaker.UI.Overtip;
+using Kingmaker.Localization;
 using Kingmaker.UI.MVVM;
 using Kingmaker.UI.MVVM._VM.Loot;
 using Kingmaker.UnitLogic.Commands;
@@ -28,13 +34,13 @@ internal static partial class Control
         var exits=game.LoadedAreaState.AllEntityData.OfType<MapObjectEntityData>()
             .Where(o=>o.IsInGame && o.View!=null)
             .Select(o=>new {obj=o,part=o.Get<AreaTransitionPart>()})
-            .Where(e=>e.part?.AreaEnterPoint?.Area!=null && !e.part.AreaEnterPoint.Area.IsGlobalMap &&
+            .Where(e=>e.part?.AreaEnterPoint?.Area!=null && (mode=="lab" || !e.part.AreaEnterPoint.Area.IsGlobalMap) &&
                 e.part.AreaEnterPoint.Area!=game.CurrentlyLoadedArea)
             .Select(e=>new {instance=e.obj.UniqueId, destination=e.part.AreaEnterPoint.Area.AssetGuid.ToString(),
                 entry=e.part.AreaEnterPoint.AssetGuid.ToString(),distance=Vector3.Distance(hero.Position,e.obj.Position),
-                e.part}).OrderBy(e=>e.distance).ToArray();
+                world=e.part.AreaEnterPoint.Area.IsGlobalMap,e.part}).OrderBy(e=>e.distance).ToArray();
         if (command=="area_exits") {
-            job.Finish("ok",new {from,returnArea,exits=exits.Select(e=>new {e.instance,e.destination,e.entry,e.distance})});
+            job.Finish("ok",new {from,returnArea,exits=exits.Select(e=>new {e.instance,e.destination,e.entry,e.distance,e.world})});
             return;
         }
         var target=(string)job.Args["destination"];
@@ -48,11 +54,24 @@ internal static partial class Control
             throw new InvalidOperationException("party_busy");
         LootVM Loot() => RootUIContext.Instance.InGameVM?.StaticPartVM?.LootContextVM.LootVM.Value;
         if (Loot()!=null) throw new InvalidOperationException("loot_open");
-        bool leftLoot=false;
+        bool leftLoot=false, acceptedGroup=false;
+        var originalParty=game.Player.PartyCharacters.Select(u=>u.UniqueId).OrderBy(x=>x).ToArray();
+        WatchArrival(job,exit.world?null:target);
         var group=new AreaTransitionGroupCommand(party,exit.part);
         var moves=party.Select(u=>(unit:u,cmd:new UnitAreaTransition(group,point){CreatedByPlayer=true})).ToList();
         job.LongAction=true;
         Begin(job,()=>{
+            if (exit.world && !acceptedGroup &&
+                RootUIContext.Instance.InGameVM?.StaticPartVM?.GroupChangerContextVM?.GroupChangerVM.Value is { } groupVm) {
+                if (!groupVm.AcceptEnabled.Value ||
+                    !originalParty.SequenceEqual(groupVm.PartyCharacter.Select(c=>c.UnitRef.UniqueId).OrderBy(x=>x))) {
+                    job.Finish("conflict",new {from,target,reason="party_selection"});
+                    return true;
+                }
+                acceptedGroup=true;
+                groupVm.Go();
+                return false;
+            }
             if (game.IsLoadingSave || LoadingProcess.Instance.IsLoadingInProcess || game.CurrentlyLoadedArea==null ||
                 game.LoadedAreaState?.Blueprint!=game.CurrentlyLoadedArea || game.Player?.MainCharacter.Value==null) return false;
             var area=game.CurrentlyLoadedArea.AssetGuid.ToString();
@@ -69,9 +88,11 @@ internal static partial class Control
                 return false;
             }
             if (area!=target) {job.Finish("conflict",new {from,target,area});return true;}
+            if (AwaitArrivalPause(game)) return false;
             scene=game.LoadedAreaState;
             returnArea=from;
-            job.Finish("ok",new {from,area,exit.instance,exit.entry,leftLoot,paused=game.IsPaused});
+            job.Finish("ok",new {from,area,exit.instance,exit.entry,leftLoot,acceptedGroup,paused=game.IsPaused,
+                transitionId=job.Id,pauseSource=arrival?.Confirmed==true?"TeleportParty":null});
             return true;
         },()=>{
             if (game.CurrentlyLoadedArea?.AssetGuid.ToString()!=from || LoadingProcess.Instance.IsLoadingInProcess) return;
@@ -85,6 +106,31 @@ internal static partial class Control
     {
         public RestStatus Result;
         public void HandleRestFinished(RestStatus status) => Result=status;
+        public readonly List<object> Lines = new();
+        IBarkHandle last;
+        public string Error;
+        public void Sample(RestController rest, string action)
+        {
+            if (Error!=null || rest.CurrentPhase!=RestPhase.AnimationsAndBarks) return;
+            try {
+                object Field(object target, string key) => AccessTools.Field(target.GetType(), key).GetValue(target);
+                var player=Field(rest,"m_BanterPlayer");
+                if (player==null || !(Field(player,"m_CurrentBark") is IBarkHandle handle) ||
+                    ReferenceEquals(handle,last) || !handle.IsPlayingBark()) return;
+                var index=(int)Field(player,"m_NextEntryIndex")-1;
+                var line=((IList)Field(player,"m_Entries"))[index];
+                var unit=Field(line,"Speaker") as UnitEntityData;
+                var text=(LocalizedString)Field(line,"Text");
+                string image=null;
+                if (mode=="lab") {
+                    image=Path.Combine(Folder,action+"-rest-"+Lines.Count+".png");
+                    ScreenCapture.CaptureScreenshot(image);
+                }
+                Lines.Add(new {phase=rest.CurrentPhase.ToString(), key=text.Key, instance=unit?.UniqueId,
+                    unit=unit?.OriginalBlueprint?.AssetGuid.ToString(), frame=Time.frameCount,image});
+                last=handle;
+            } catch (Exception ex) { Error=ex.GetType().Name+": "+ex.Message; }
+        }
     }
 
     static bool ManagingCamp(Game game) => campId!=null && ReferenceEquals(scene,game.LoadedAreaState) &&
@@ -137,11 +183,13 @@ internal static partial class Control
         job.LongAction=true;
         EventBus.Subscribe(observer);
         Begin(job,()=>{
+            observer.Sample(rest,job.Id);
             if (observer.Result!=null) {
                 var status=observer.Result;
                 var hours=(game.Player.GameTime-before).TotalHours;
                 bool rested=!cancel && status.RestSucceeded && status.Result==RestResult.Success && hours>0;
-                job.Finish(rested?"ok":"interrupted",new {rested,hours,result=status.Result.ToString()});
+                job.Finish(rested?"ok":"interrupted",new {rested,hours,result=status.Result.ToString(),
+                    lines=observer.Lines,observationError=observer.Error});
                 return true;
             }
             if (!ReferenceEquals(scene,game.LoadedAreaState) || game.Player.IsInCombat || game.CurrentMode!=GameModeType.Rest) {

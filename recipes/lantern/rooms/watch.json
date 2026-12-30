@@ -1,0 +1,563 @@
+{
+  "title": {
+    "ru": "Караульная Миры",
+    "en": "Mira’s Watchroom"
+  },
+  "setting": "Underground",
+  "sourceArea": "bad465e5404604346bdf71ef50b3299a",
+  "returnPoint": "c1e6f74927029f846b403b20c7a70d20",
+  "size": [
+    20,
+    14
+  ],
+  "entry": [
+    -5,
+    0,
+    -1
+  ],
+  "floor": "#88877B",
+  "access": {
+    "any": [
+      {
+        "objectives": {
+          "FindLens": "Started"
+        },
+        "roster": {
+          "Companion": "InParty"
+        }
+      },
+      {
+        "flags": {
+          "RoomSeen": 1
+        }
+      }
+    ],
+    "etudes": {
+      "cab903611be84934b8ebb21623db4cfa": "Completed"
+    }
+  },
+  "blocks": [
+    {
+      "position": [
+        0,
+        0.85,
+        -6.75
+      ],
+      "size": [
+        20,
+        1.7,
+        0.5
+      ],
+      "color": "#536271"
+    },
+    {
+      "position": [
+        0,
+        1.76,
+        -6.75
+      ],
+      "size": [
+        19.9,
+        0.12,
+        0.52
+      ],
+      "color": "#D6A459",
+      "obstacle": false
+    },
+    {
+      "position": [
+        0,
+        0.85,
+        6.75
+      ],
+      "size": [
+        20,
+        1.7,
+        0.5
+      ],
+      "color": "#536271"
+    },
+    {
+      "position": [
+        0,
+        1.76,
+        6.75
+      ],
+      "size": [
+        19.9,
+        0.12,
+        0.52
+      ],
+      "color": "#D6A459",
+      "obstacle": false
+    },
+    {
+      "position": [
+        -9.75,
+        0.85,
+        0
+      ],
+      "size": [
+        0.5,
+        1.7,
+        13
+      ],
+      "color": "#536271"
+    },
+    {
+      "position": [
+        9.75,
+        0.85,
+        0
+      ],
+      "size": [
+        0.5,
+        1.7,
+        13
+      ],
+      "color": "#536271"
+    },
+    {
+      "position": [
+        0,
+        1.05,
+        -4
+      ],
+      "size": [
+        0.5,
+        2.1,
+        5
+      ],
+      "color": "#536271"
+    },
+    {
+      "position": [
+        0,
+        1.05,
+        4
+      ],
+      "size": [
+        0.5,
+        2.1,
+        5
+      ],
+      "color": "#536271"
+    },
+    {
+      "position": [
+        0,
+        1.25,
+        -1.8
+      ],
+      "size": [
+        0.8,
+        2.5,
+        0.6
+      ],
+      "color": "#364352"
+    },
+    {
+      "position": [
+        0,
+        2.54,
+        -1.8
+      ],
+      "size": [
+        1,
+        0.18,
+        0.8
+      ],
+      "color": "#D6A459",
+      "obstacle": false
+    },
+    {
+      "position": [
+        0,
+        1.25,
+        1.8
+      ],
+      "size": [
+        0.8,
+        2.5,
+        0.6
+      ],
+      "color": "#364352"
+    },
+    {
+      "position": [
+        0,
+        2.54,
+        1.8
+      ],
+      "size": [
+        1,
+        0.18,
+        0.8
+      ],
+      "color": "#D6A459",
+      "obstacle": false
+    },
+    {
+      "position": [
+        -4,
+        0.45,
+        4.5
+      ],
+      "size": [
+        3,
+        0.9,
+        1.4
+      ],
+      "color": "#824F2C"
+    },
+    {
+      "position": [
+        -4,
+        0.94,
+        4.5
+      ],
+      "size": [
+        3.1,
+        0.08,
+        1.5
+      ],
+      "color": "#D6A459",
+      "obstacle": false
+    },
+    {
+      "position": [
+        -4,
+        0.25,
+        3.1
+      ],
+      "size": [
+        2.5,
+        0.5,
+        0.55
+      ],
+      "color": "#824F2C"
+    },
+    {
+      "position": [
+        -4,
+        0.54,
+        3.1
+      ],
+      "size": [
+        2.6,
+        0.08,
+        0.65
+      ],
+      "color": "#D6A459",
+      "obstacle": false
+    },
+    {
+      "position": [
+        5,
+        0.43,
+        -4
+      ],
+      "size": [
+        3,
+        0.86,
+        1
+      ],
+      "color": "#824F2C"
+    },
+    {
+      "position": [
+        5,
+        0.9,
+        -4
+      ],
+      "size": [
+        3.1,
+        0.08,
+        1.1
+      ],
+      "color": "#D6A459",
+      "obstacle": false
+    },
+    {
+      "position": [
+        7.5,
+        0.4,
+        5
+      ],
+      "size": [
+        1,
+        0.8,
+        1
+      ],
+      "color": "#824F2C"
+    },
+    {
+      "position": [
+        7.5,
+        0.84,
+        5
+      ],
+      "size": [
+        1.1,
+        0.08,
+        1.1
+      ],
+      "color": "#D6A459",
+      "obstacle": false
+    },
+    {
+      "position": [
+        6.3,
+        0.6,
+        5
+      ],
+      "size": [
+        1,
+        1.2,
+        1
+      ],
+      "color": "#824F2C"
+    },
+    {
+      "position": [
+        6.3,
+        1.24,
+        5
+      ],
+      "size": [
+        1.1,
+        0.08,
+        1.1
+      ],
+      "color": "#D6A459",
+      "obstacle": false
+    },
+    {
+      "position": [
+        -7.5,
+        0.007,
+        0
+      ],
+      "size": [
+        2.45,
+        0.015,
+        2.5
+      ],
+      "color": "#17515B",
+      "obstacle": false
+    },
+    {
+      "position": [
+        -5,
+        0.007,
+        0
+      ],
+      "size": [
+        2.45,
+        0.015,
+        2.5
+      ],
+      "color": "#17515B",
+      "obstacle": false
+    },
+    {
+      "position": [
+        -2.5,
+        0.007,
+        0
+      ],
+      "size": [
+        2.45,
+        0.015,
+        2.5
+      ],
+      "color": "#17515B",
+      "obstacle": false
+    },
+    {
+      "position": [
+        0,
+        0.007,
+        0
+      ],
+      "size": [
+        2.45,
+        0.015,
+        2.5
+      ],
+      "color": "#17515B",
+      "obstacle": false
+    },
+    {
+      "position": [
+        2.5,
+        0.007,
+        0
+      ],
+      "size": [
+        2.45,
+        0.015,
+        2.5
+      ],
+      "color": "#17515B",
+      "obstacle": false
+    },
+    {
+      "position": [
+        5,
+        0.007,
+        0
+      ],
+      "size": [
+        2.45,
+        0.015,
+        2.5
+      ],
+      "color": "#17515B",
+      "obstacle": false
+    },
+    {
+      "position": [
+        7.5,
+        0.007,
+        0
+      ],
+      "size": [
+        2.45,
+        0.015,
+        2.5
+      ],
+      "color": "#17515B",
+      "obstacle": false
+    },
+    {
+      "position": [
+        0,
+        0.02,
+        -1.12
+      ],
+      "size": [
+        17.3,
+        0.01,
+        0.07
+      ],
+      "color": "#D6A459",
+      "obstacle": false
+    },
+    {
+      "position": [
+        0,
+        0.02,
+        1.12
+      ],
+      "size": [
+        17.3,
+        0.01,
+        0.07
+      ],
+      "color": "#D6A459",
+      "obstacle": false
+    }
+  ],
+  "lights": [
+    {
+      "position": [
+        -2.5,
+        2.05,
+        -4
+      ],
+      "color": "#FFC164",
+      "intensity": 3.5,
+      "range": 6
+    },
+    {
+      "position": [
+        6,
+        2.05,
+        2.5
+      ],
+      "color": "#40F9F0",
+      "intensity": 3.5,
+      "range": 6
+    },
+    {
+      "position": [
+        -7,
+        2.05,
+        5
+      ],
+      "color": "#FFC164",
+      "intensity": 3.5,
+      "range": 6
+    }
+  ],
+  "decor": [
+    {
+      "model": "Waylight",
+      "position": [
+        -2.5,
+        0,
+        -4
+      ],
+      "footprint": [
+        0.65,
+        0.65
+      ]
+    },
+    {
+      "model": "Waylight",
+      "position": [
+        6,
+        0,
+        2.5
+      ],
+      "footprint": [
+        0.65,
+        0.65
+      ]
+    },
+    {
+      "model": "Waylight",
+      "position": [
+        -7,
+        0,
+        5
+      ],
+      "footprint": [
+        0.65,
+        0.65
+      ]
+    }
+  ],
+  "npcs": {
+    "OldKeeper": {
+      "template": "156cbf90c929bc549ae5fae6f4db9d21",
+      "position": [
+        4,
+        0,
+        2.5
+      ],
+      "yaw": -105,
+      "title": {
+        "ru": "Дозорная Ив",
+        "en": "Watchwoman Eve"
+      },
+      "dialog": "KeeperDialog"
+    }
+  },
+  "effects": [
+    {
+      "template": "6d3ac1f9f0056a34899fea71c6138700",
+      "position": [
+        5.5,
+        0.05,
+        2
+      ],
+      "when": {
+        "flags": {
+          "WatchGateOpen": 1
+        }
+      }
+    }
+  ]
+}

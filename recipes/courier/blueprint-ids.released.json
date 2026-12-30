@@ -1,0 +1,226 @@
+{
+  "schema": 1,
+  "owner": "RainCourier",
+  "release": "0.1.4",
+  "objects": [
+    {
+      "key": "MeetingNpc",
+      "guid": "4acf4cfbc4c452a9a3057fd8bc979352",
+      "names": [
+        "RainCourier_MeetingNpc"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Companion",
+      "guid": "40e019caa69d592cb16e63a5631958d8",
+      "names": [
+        "RainCourier_Companion"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Dialog",
+      "guid": "b41b8f4e38b85c06b920bb9c5d57acc7",
+      "names": [
+        "RainCourier_Dialog"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Greeting",
+      "guid": "77fb69ca42c05068a6d23cf24631cb43",
+      "names": [
+        "RainCourier_Greeting"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Join",
+      "guid": "80755fa2f9995986a56be76cea8926b9",
+      "names": [
+        "RainCourier_Join"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Decline",
+      "guid": "8dde891cd4065c4b9e48cc1dc3450919",
+      "names": [
+        "RainCourier_Decline"
+      ],
+      "retired": false
+    },
+    {
+      "key": "CampDialog",
+      "guid": "baea8f3765a8579ea8693b867a624383",
+      "names": [
+        "RainCourier_CampDialog"
+      ],
+      "retired": false
+    },
+    {
+      "key": "CampCue",
+      "guid": "b470d0c29573567d93a9696c0c222993",
+      "names": [
+        "RainCourier_CampCue"
+      ],
+      "retired": false
+    },
+    {
+      "key": "StandDown",
+      "guid": "cc18354210185ee1835beef58da23268",
+      "names": [
+        "RainCourier_StandDown"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Rejoin",
+      "guid": "87410805aa6d5bbdaace432b0dbdeb62",
+      "names": [
+        "RainCourier_Rejoin"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Farewell",
+      "guid": "8e73fafca9ab5eda89eecf79d38c8fde",
+      "names": [
+        "RainCourier_Farewell"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Later",
+      "guid": "8bad2cf5cdb85ffeba0d63a371221607",
+      "names": [
+        "RainCourier_Later"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Biography",
+      "guid": "5f43ace5864d581aab4e12e238737d07",
+      "names": [
+        "RainCourier_Biography"
+      ],
+      "retired": false
+    },
+    {
+      "key": "CustomPortrait",
+      "guid": "15944c6976305d80823a1ae38ca74550",
+      "names": [
+        "RainCourier_CustomPortrait"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Support",
+      "guid": "23a015a3c862528ab88aee5e5e70bd14",
+      "names": [
+        "RainCourier_Support"
+      ],
+      "retired": false
+    },
+    {
+      "key": "DeliveryPromise",
+      "guid": "82201085eeef535897933430826394c6",
+      "names": [
+        "RainCourier_DeliveryPromise"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Confide",
+      "guid": "a56ecef216ff564bb81235cc17228d4f",
+      "names": [
+        "RainCourier_Confide"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Recipient",
+      "guid": "9c4f9b9bae37561caffe3b4c6b484731",
+      "names": [
+        "RainCourier_Recipient"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Trust",
+      "guid": "d058e80721c958d396729616a7e9512b",
+      "names": [
+        "RainCourier_Trust"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Delivery",
+      "guid": "2001a13c7c8c5ec7b7b5b636cca32206",
+      "names": [
+        "RainCourier_Delivery"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_Support",
+      "guid": "e1a63b683f8d5f25b7c43eb450697f54",
+      "names": [
+        "RainCourier_Played_Support"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_DeliveryPromise",
+      "guid": "d2648bd2feea547aa21aa95aed2ffbf3",
+      "names": [
+        "RainCourier_Played_DeliveryPromise"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_Confide",
+      "guid": "76f42eac4072575386d975a38ee86938",
+      "names": [
+        "RainCourier_Played_Confide"
+      ],
+      "retired": false
+    },
+    {
+      "key": "TalkAbility",
+      "guid": "6814ae6df79d5ad9952ed24bf6a232a0",
+      "names": [
+        "RainCourier_TalkAbility"
+      ],
+      "retired": false
+    }
+  ],
+  "kinds": {
+    "MeetingNpc": "character",
+    "Companion": "character",
+    "Dialog": "dialog",
+    "Greeting": "cue",
+    "Join": "answer",
+    "Decline": "answer",
+    "CampDialog": "dialog",
+    "CampCue": "cue",
+    "Biography": "character",
+    "CustomPortrait": "character",
+    "StandDown": "answer",
+    "Rejoin": "answer",
+    "Farewell": "answer",
+    "Later": "answer",
+    "Support": "answer",
+    "DeliveryPromise": "answer",
+    "Confide": "answer",
+    "Recipient": "cue",
+    "TalkAbility": "ability",
+    "Trust": "flag",
+    "Delivery": "flag",
+    "Played_Support": "flag",
+    "Played_DeliveryPromise": "flag",
+    "Played_Confide": "flag"
+  },
+  "stages": {}
+}

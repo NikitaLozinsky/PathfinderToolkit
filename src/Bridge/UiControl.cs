@@ -22,6 +22,13 @@ internal static partial class Control
 
     internal static void RestoreOnQuit()
     {
+        pauseEvents?.Dispose();
+        pauseHook?.UnpatchAll(pauseHook.Id);
+        if (book != null)
+        {
+            Kingmaker.PubSubSystem.EventBus.Unsubscribe(book);
+            book = null;
+        }
         if (baselineResolution is { } res)
         {
             try

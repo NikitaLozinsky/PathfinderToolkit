@@ -346,7 +346,7 @@ def dossier(game, query):
                     continue
                 if isinstance(value,dict) and (value.get("Conditions") or value.get("Actions") or value.get("ExtraConditions")):
                     details[field] = value
-                if field in ("ShowOnce","ShowOnceCurrentDialog","Once","AlignmentRequirement","MythicRequirement","DC","CheckType") and value:
+                if field in ("ShowOnce","ShowOnceCurrentDialog","RequireValidCue","Once","AlignmentRequirement","MythicRequirement","DC","CheckType") and value:
                     details[field] = value
                 if field == "Components" and k in ("BlueprintEtude","BlueprintQuestObjective","BlueprintQuest","BlueprintGlobalMapPoint","BlueprintLocation"):
                     details[field] = value
@@ -427,6 +427,9 @@ def romance_meta(game):
         if token in ("Lann","Tristian","MaegarVarn"):
             item["gender"]="Female"
         if game=="KM":
+            item["campaign"]="Varnhold" if token=="MaegarVarn" else "None"
+            if token=="MaegarVarn":
+                item["dlcEnding"]="e423d5fc60c5eb34bafc3fd3406473d5"
             uid,file = rows[base+"Counter"]
             raw = json.loads((Path(os.environ["KM_BLUEPRINTS"])/file).read_bytes())
             if raw["m_AssetGuid"]!=uid:
@@ -439,20 +442,44 @@ def romance_meta(game):
             item["active"]=rows[base+("_Start" if token=="Camelia" else "_Active")][0]
             if token=="Camelia":
                 item["pre"]=rows[base+"_PreStart"][0]
-            if base+"_Fail" in rows:
-                item["fail"]=rows[base+"_Fail"][0]
+            if token=="Arueshalae":
+                # First risky response. Only a second one while Playing completes the root.
+                item["warning"]=rows[base+"_Fail"][0]
             item["final"]=[uid for n,(uid,_) in rows.items() if n.startswith(base+"_Finished")]
+            if token=="Camelia":
+                item["final"]=[rows[base+"_"+end][0] for end in ("CamRomDefault","CamRomTrue")]
     return out
 
 
 def template(name):
     root=Path(__file__).parent
     html=(root/name).read_text(encoding="utf8")
+    html=html.replace("/*dossier_style*/",(root/"dossier.css").read_text(encoding="utf8"))
     for script in ("save","save_panel","progress"):
         marker="/*"+script+"*/"
         if marker in html:
             html=html.replace(marker,(root/(script+".js")).read_text(encoding="utf8"))
     return html
+
+
+def english_texts(data):
+    """Only ship indexed translations for this page and the same game revision."""
+    paths, revision = snapshot(data["game"])
+    if data["revision"] != revision:
+        return {}
+    keys = {key for row in data["records"].values() for _, _, key in row.get("texts", ()) if key}
+    with closing(sqlite3.connect(paths["localization"].as_uri()+"?mode=ro", uri=True)) as db:
+        return dict(db.execute("select key,en from translations where en <> '' "
+                               "and key in (select value from json_each(?))", (json.dumps(sorted(keys)),)))
+
+
+def step_titles(data):
+    names = {step["title"] for step in data["guide"]}
+    names.update(pair.get("step") for pair in data["decisions"])
+    if not names:
+        return {}
+    titles = json.loads(Path(__file__).with_name("dossier_titles.json").read_bytes())
+    return {name: text for name, text in titles.items() if name in names}
 
 
 def render(data):
@@ -462,7 +489,7 @@ def render(data):
     output = DIRECTORY / game / (token+".html")
     html = template("companion.html")
     data["progress"]=romance_meta(game).get(token)
-    payload = json.dumps(data,ensure_ascii=False,separators=(",",":")).replace("<", "\\u003c")
+    payload = json.dumps(dict(data, english=english_texts(data), stepTitles=step_titles(data)),ensure_ascii=False,separators=(",",":")).replace("<", "\\u003c")
     save(output, html.replace("/*DATA*/",payload))
     return output
 

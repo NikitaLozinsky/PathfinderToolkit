@@ -1,0 +1,69 @@
+{
+  "version": 2,
+  "id": "combat-cinder",
+  "adapter": "WotR",
+  "mode": "combat",
+  "targetMod": {
+    "modId": "PfKitCinder",
+    "expectedVersion": "1.0.0",
+    "allowReview": true
+  },
+  "steps": [
+    {
+      "id": "trial",
+      "op": "ability.use",
+      "query": {
+        "actor": "19AA2",
+        "actorGuid": "2779754eecffd044fbd4842dba55312c",
+        "target": "345210",
+        "targetGuid": "a1b06220efb4f0545a870ce52fadd678",
+        "neighbor": "67906",
+        "ability": "5b1d251e975e47a8b4d3a02f737a7cb9",
+        "meta": "None",
+        "book": "b897fe0947e4b804082b1a687c21e6e2",
+        "fromAbility": "2d81362af43aeac4387a3d4fced489c3"
+      }
+    },
+    {
+      "id": "check",
+      "op": "verify",
+      "expect": {
+        "kind": "fire",
+        "difficulty": 1,
+        "spellResistance": false,
+        "saveType": "None",
+        "casterLevel": 15,
+        "requireDamage": true,
+        "parts": [
+          {
+            "rolls": 3,
+            "bonus": 2,
+            "extra": 0,
+            "percent": 0,
+            "resistance": 0,
+            "immune": false,
+            "bypass": true
+          },
+          {
+            "rolls": 1,
+            "bonus": 5,
+            "extra": 0,
+            "percent": 0,
+            "resistance": 0,
+            "immune": false,
+            "bypass": true,
+            "source": "3789253d5e8af5c42a22cd97ef4d9e65"
+          }
+        ],
+        "resource": {
+          "kind": "spontaneous",
+          "id": "b897fe0947e4b804082b1a687c21e6e2",
+          "level": 3,
+          "cost": 1,
+          "count": 12
+        },
+        "tempBuff": "3513326cd64f475781799685c57fa452"
+      }
+    }
+  ]
+}

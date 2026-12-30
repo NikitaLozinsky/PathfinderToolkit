@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "game": "WOTR",
+  "id": "SeelahLantern",
+  "displayName": "Seelah · Watch detail",
+  "version": "0.1.0",
+  "targetGuid": "54be53f0b35bf3c4592a97ae335fe765",
+  "changes": {
+    "name": {"ru": "Сиила · Дозор", "en": "Seelah · Watch"},
+    "portraitGuid": "634bf54ac7805504586ff10f8b1f16ec"
+  }
+}

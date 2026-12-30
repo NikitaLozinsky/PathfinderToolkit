@@ -1,0 +1,187 @@
+{
+  "schema": 1,
+  "game": "WOTR",
+  "id": "LanternWarden",
+  "displayName": "Mira — Keeper of the Lantern",
+  "version": "0.4.6",
+  "prefix": "LanternWarden.",
+  "identity": {
+    "name": {
+      "ru": "Мира",
+      "en": "Mira"
+    },
+    "gender": "Female",
+    "raceGuid": "0a5d473ead98b0646b94495af250fdc4",
+    "portraitGuid": "634bf54ac7805504586ff10f8b1f16ec",
+    "prefabAssetId": "1088cee2dc6a9144fbc95e84efa273b2",
+    "alignment": "NeutralGood",
+    "voiceGuid": "4fd6c458b8cab284d82f8db530bac7a3",
+    "description": {
+      "ru": "Хранительница маяка",
+      "en": "Keeper of the Lantern"
+    },
+    "biography": {
+      "ru": "Мира проводила беженцев через подземные ходы. Теперь ей нужно вернуть сигнальный огонь в караульную.",
+      "en": "Mira guided refugees through the tunnels. Now she must restore the signal fire in the watchroom."
+    }
+  },
+  "stats": {
+    "strength": 12,
+    "dexterity": 15,
+    "constitution": 14,
+    "intelligence": 10,
+    "wisdom": 13,
+    "charisma": 8,
+    "raceStat": "Dexterity",
+    "levelsStat": "Dexterity"
+  },
+  "classBuild": {
+    "classGuid": "48ac8db94d5de7645906c7d0ad3bcfbd",
+    "levels": 1,
+    "selections": [
+      {
+        "selectionGuid": "247a4068296e8be42890143f451b4b45",
+        "featureGuids": [
+          "0da0c194d6e1d43419eb8d990b28e0ab",
+          "d09b20029e9abfe4480b356c92095623"
+        ]
+      },
+      {
+        "selectionGuid": "41c8486641f7d6d4283ca9dae4147a9f",
+        "featureGuids": [
+          "8f3d1e6b4be006f4d896081f2f889665"
+        ]
+      }
+    ],
+    "archetypeGuid": "758e0061a077e54409a3bf0eb51511e5",
+    "skills": [
+      "Perception",
+      "Athletics",
+      "Mobility"
+    ],
+    "featureGuids": [
+      "1c04fe9a13a22bc499ffac03e6f79153"
+    ],
+    "abilityGuids": [
+      "f0f8e5b9808f44e4eadd22b138131d52"
+    ]
+  },
+  "equipment": {
+    "emptyHandGuid": "20375b5a0c9243d45966bd72c690ab74",
+    "primaryHandGuid": "201f6150321e09048bd59e9b7f558cb0",
+    "armorGuid": "afbe88d27a0eb544583e00fa78ffb2c7"
+  },
+  "meeting": {
+    "areaGuid": "bad465e5404604346bdf71ef50b3299a",
+    "when": {
+      "chapter": {
+        "max": 1
+      },
+      "not": {
+        "etudes": {
+          "cab903611be84934b8ebb21623db4cfa": "Completed"
+        }
+      }
+    },
+    "position": [
+      118.7,
+      39.81,
+      153.57
+    ],
+    "greeting": {
+      "ru": "Я Мира. Поможешь зажечь маяк? Тогда я покажу дорогу.",
+      "en": "I am Mira. Help me light the beacon and I will show you the way."
+    },
+    "joinText": {
+      "ru": "Пойдём с нами",
+      "en": "Come with us"
+    },
+    "declineText": {
+      "ru": "Оставайся здесь",
+      "en": "Stay here"
+    },
+    "campCue": {
+      "ru": "Огонь ещё теплится. О чём ты хочешь поговорить?",
+      "en": "The flame is still alive. What is on your mind?"
+    },
+    "yaw": 140
+  },
+  "posts": [
+    {
+      "areaGuid": "bad465e5404604346bdf71ef50b3299a",
+      "when": {
+        "chapter": {
+          "max": 1
+        },
+        "etudes": {
+          "cab903611be84934b8ebb21623db4cfa": "Completed"
+        }
+      },
+      "role": "both",
+      "position": [
+        72,
+        35.9,
+        154.1
+      ],
+      "yaw": 230
+    },
+    {
+      "areaGuid": "019995543cfe2314793bb2898d8fe66f",
+      "role": "both",
+      "position": [
+        24,
+        34.28,
+        65.9
+      ],
+      "yaw": 90
+    },
+    {
+      "areaGuid": "6369196c9fe31304b8c17bea915d94c9",
+      "role": "camp",
+      "position": [
+        11.8,
+        56.01,
+        -71.66
+      ],
+      "yaw": 90
+    },
+    {
+      "areaGuid": "8217b05e37078414981d994151f0ffb1",
+      "role": "both",
+      "position": [
+        -155.91,
+        93.26,
+        161.98
+      ],
+      "yaw": 270
+    },
+    {
+      "areaGuid": "7a25c101fe6f7aa46b192db13373d03b",
+      "when": {
+        "chapter": {
+          "min": 1
+        }
+      },
+      "role": "both",
+      "position": [
+        30.0,
+        40,
+        -112.54
+      ],
+      "yaw": 90
+    },
+    {
+      "areaGuid": "3ffcc27e3b3ccbe41973bc0edb0ecdc4",
+      "role": "both",
+      "position": [
+        5.5,
+        -21.3,
+        -81.52
+      ],
+      "yaw": 175,
+      "when": {
+        "chapter": 6
+      }
+    }
+  ]
+}

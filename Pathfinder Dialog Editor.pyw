@@ -5,6 +5,9 @@ import sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src/Metadata"))
-import dialog_editor
-
-dialog_editor.main()
+try:
+    import dialog_editor
+    dialog_editor.main()
+except Exception as error:
+    from ui_language import show_launch_error
+    show_launch_error("Не удалось открыть редактор диалогов.", "Could not open Dialogue Editor.", error)

@@ -1,5 +1,6 @@
 param([Parameter(Mandatory)][ValidatePattern('^[A-F0-9]{64}$')][string]$SaveId,
       [switch]$Dialog,
+      [ValidateSet('First','Second')][string]$Farewell,
       [string]$McpDll="$PSScriptRoot/../src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll")
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot
@@ -26,7 +27,8 @@ try {
     if ((Call-Tool $client pfkit_cancel @{runId=$id;owner='other'}).error.code -ne 'forbidden') {throw 'Foreign cancellation accepted'}
     $end=[datetime]::UtcNow.AddMinutes(15)
     do {
-        $run=(Call-Tool $client pfkit_status @{runId=$id}).data.run
+        $status=(Call-Tool $client pfkit_status @{runId=$id}).data
+        $run=$status.run
         if ($run.status -ne 'running' -or [datetime]::UtcNow -gt $end) {throw "Unexpected status $($run.status) $($run.error)"}
         if ($run.session.phase -eq 'area_ready') {break}
         Start-Sleep -Seconds 3
@@ -34,8 +36,12 @@ try {
     $s=$run.session
     if (!$s.verified -or $s.area -ne $slot.area -or $s.game -ne 'Kingmaker' -or $s.writeDenied -ne 'read_only' -or
         $s.capabilities -contains 'save' -or (Get-Process -Id $s.process).ProcessName -ne 'Kingmaker') {throw 'Wrong live state'}
-    'PASS Kingmaker MCP reconnect, loaded state and write refusal'
-    if ($Dialog) { & "$PSScriptRoot/KingmakerDialogLive.ps1" }
+    if (!$status.bridgeActive -or $status.bridgeSession.step.session -ne $s.key -or
+        $status.bridgeSession.step.lastConfirmed.area -ne $s.area -or $status.bridgeSession.step.writePending) {
+        throw "Invalid live diagnostics for $($s.key)"
+    }
+    'PASS Kingmaker MCP reconnect, loaded state, verified diagnostics and write refusal'
+    if ($Dialog -or $Farewell) { & "$PSScriptRoot/KingmakerDialogLive.ps1" -Farewell $Farewell }
 } finally {
     try {
         if ($id) {
@@ -48,6 +54,9 @@ try {
                 (Get-Process Kingmaker -ErrorAction Ignore)) {throw "Check cleanup: $($final.status) $($final.error)"}
             $report=(Call-Tool $client pfkit_report @{runId=$id}).data
             if (!$report.cleanup -or !$report.checks.verified -or $report.checks.key -ne $s.key) {throw 'Missing verified report'}
+            $closed=(Call-Tool $client pfkit_status @{runId=$id}).data
+            if ($closed.bridgeActive -or $closed.activeRun -or $closed.run.runnerAlive -or
+                (Test-Path "$repo/artifacts/kingmaker/bridge/$($s.key)/ready.json")) {throw 'Stale activity after cleanup'}
             'PASS Kingmaker cancellation and restore'
         }
     } finally {Close-Mcp $client}

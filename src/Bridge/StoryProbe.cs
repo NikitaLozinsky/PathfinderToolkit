@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Kingmaker;
 using Kingmaker.AreaLogic.Etudes;
+using Kingmaker.Assets.Designers.EventConditionActionSystem.Conditions;
 using Kingmaker.Blueprints;
 using Kingmaker.DialogSystem.Blueprints;
 
@@ -20,6 +21,44 @@ internal static class StoryProbe
     internal static bool Available(BlueprintAnswer a) =>
         a != null && a.CanShow() && a.CanSelect() &&
         a.CharacterSelection.SelectionType != Kingmaker.DialogSystem.CharacterSelection.Type.Manual;
+
+    private static bool prepared;
+
+    // This lab step supplies one missing DialogSeen prerequisite without executing unrelated FinishActions.
+    internal static void Prepare(Wire r, string arg, string profile)
+    {
+        void Block(string reason) { r.state="blocked"; r.reason=reason; }
+        if (!Enabled || !r.isolated || !Environment.GetCommandLineArgs().Contains("-pfdrive=lab") ||
+            !Environment.GetCommandLineArgs().Contains("-pfstorylab"))
+        { Block("lab_required"); return; }
+        if (prepared) { Block("lab_already_attempted"); return; }
+        var p=(arg??"").Split('|');
+        if (p.Length!=7 || p[1]!=profile || p.Where((_,i)=>i!=1).Any(s=>!Guid.TryParseExact(s,"N",out _)))
+        { Block("invalid_lab_context"); return; }
+        var game=Game.Instance;
+        var dc=game.DialogController;
+        if (r.area!=p[2] || dc.Dialog?.AssetGuid.ToString()!=p[3] || dc.CurrentCue?.AssetGuid.ToString()!=p[4] ||
+            game.Player.IsInCombat || game.IsPaused || game.CurrentMode!=Kingmaker.GameModes.GameModeType.Dialog)
+        { Block("lab_scene_changed"); return; }
+        var answer=ResourcesLibrary.TryGetBlueprint<BlueprintAnswer>(p[5]);
+        var prerequisite=ResourcesLibrary.TryGetBlueprint<BlueprintDialog>(p[6]);
+        if (answer==null || prerequisite==null || !dc.CurrentCue.Answers.Any(item=>
+            item.Get() is BlueprintAnswersList list && dc.LocalShownAnswerLists.Contains(list) &&
+            list.Answers.Any(a=>a.Get()==answer)) || dc.Answers.Contains(answer) ||
+            game.Player.Dialog.SelectedAnswers.Contains(answer) || game.Player.Dialog.ShownDialogs.Contains(prerequisite))
+        { Block("lab_precondition"); return; }
+        var conditions=answer.ShowConditions;
+        var missing=conditions?.Conditions?.Where(c=>!c.Check()).ToArray();
+        if (conditions?.Operation!=Kingmaker.ElementsSystem.Operation.And || missing?.Length!=1 ||
+            !(missing[0] is DialogSeen seen) || seen.Not || seen.Dialog!=prerequisite)
+        { Block("lab_other_requirements"); return; }
+        prepared=true;
+        StoryTimeline.Fixture(p[6],new {actionId=p[0],kind="mark_dialog_seen",target=p[5]});
+        if (!game.Player.Dialog.ShownDialogs.Add(prerequisite) || !conditions.Check())
+        { Block("lab_unconfirmed"); return; }
+        r.control=Newtonsoft.Json.JsonConvert.SerializeObject(new {actionId=p[0],kind="mark_dialog_seen",
+            guid=p[6],before=false,after=true,target=p[5],mode="lab"});
+    }
 
     internal static void Observe(Wire r, string arg)
     {

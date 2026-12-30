@@ -50,6 +50,7 @@ public static class Entry
         SaveProfile.Initialize(session);
 #if !KINGMAKER
         Control.Initialize(session);
+        CombatLab.Initialize(session);
 #endif
         var dll = typeof(Entry).Assembly;
         string hash;
@@ -69,7 +70,9 @@ public static class Entry
     {
         stopped = true;
         Application.quitting -= Stop;
+        StoryTimeline.Stop();
 #if !KINGMAKER
+        CombatLab.Stop();
         Control.RestoreOnQuit();
 #endif
         Interlocked.Exchange(ref pending,null)?.Done.TrySetResult(false);
@@ -92,7 +95,7 @@ public static class Entry
                 }
                 using var reader = new StreamReader(pipe,Encoding.UTF8,false,1024,true);
                 string line = reader.ReadLine();
-                if (line == null) continue;
+                if (line == null) { StoryTimeline.Disconnect("transport_closed"); continue; }
                 // Kingmaker sets an opt-in resolver for saves. Keep the wire format independent.
                 var json = new JsonSerializer();
                 using var input = new JsonTextReader(new StringReader(line));
@@ -106,6 +109,7 @@ public static class Entry
                 Interlocked.Exchange(ref pending,job);
                 if (!job.Done.Task.Wait(3500))
                 {
+                    StoryTimeline.Disconnect("frame_timeout");
                     Interlocked.CompareExchange(ref pending,null,job);
                     reply = new Wire { adapter=Adapter, capabilities=Commands, version=Wire.Protocol, pid=pid, hash=hash, id=request.id, state="timeout", reason="frame" };
                 }
@@ -116,17 +120,19 @@ public static class Entry
                 pipe.Write(bytes,0,bytes.Length);
             }
             catch (TimeoutException) { }
-            catch (IOException) { Thread.Sleep(100); }
+            catch (IOException) { StoryTimeline.Disconnect("transport_lost"); Thread.Sleep(100); }
             catch (Exception e) { Interlocked.CompareExchange(ref error,e.ToString(),null); Thread.Sleep(1000); }
         }
     }
 
     private static void Tick(UnityModManager.ModEntry mod,float dt)
     {
+        StoryTimeline.Tick();
         string failure = Interlocked.Exchange(ref error,null);
         if (failure != null) mod.Logger.Error(failure);
 #if !KINGMAKER
         Control.Tick();
+        CombatLab.Tick();
 #endif
         var job = Interlocked.Exchange(ref pending,null);
         if (job == null) return;
@@ -140,6 +146,7 @@ public static class Entry
 #endif
             r.frame = Time.frameCount;
             r.thread = Thread.CurrentThread.ManagedThreadId;
+            r.umm = UnityModManager.UI.Instance?.Opened;
             if (!SaveProfile.Observe(r, job.Arg)) {
                 Observe(r);
                 if (r.state=="menu_ready") SaveProfile.AtMenu(r);

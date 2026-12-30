@@ -2,6 +2,8 @@
 (() => {
   "use strict";
 
+  const { tr } = window.AtlasLanguage;
+
   const root = document.documentElement;
   const $ = (id) => document.getElementById(id);
 
@@ -12,6 +14,7 @@
     trees: { WOTR: null, KM: null },
     actCache: new Map(),
     openActs: new Set(),
+    actCategories: new Map(),
     view: { type: "overview" },
     history: [],
     histIdx: -1,
@@ -22,6 +25,7 @@
     mapShowAll: false,
     sidebarCollapsed: false,
     saves: { A: null, B: null },
+    saveFailure: null,
   };
 
   const DENSITY_SPECS = {
@@ -55,12 +59,11 @@
   function applyTheme(theme) {
     const val = theme === "light" ? "light" : "dark";
     root.dataset.theme = val;
-    writeCookie("pfkit_theme", val);
-    $("themeToggle").textContent = val === "dark" ? "☼ Светлая" : "☾ Тёмная";
+    $("themeToggle").textContent = val === "dark" ? tr("☼ Светлая", "☼ Light") : tr("☾ Тёмная", "☾ Dark");
   }
 
   function applyAccent(accent) {
-    const val = ["green", "gold", "purple"].includes(accent) ? accent : "green";
+    const val = ["green", "gold", "purple"].includes(accent) ? accent : "gold";
     root.dataset.accent = val;
     writeCookie("pfkit_accent", val);
     for (const [id, key] of [["accentGreen", "green"], ["accentGold", "gold"], ["accentPurple", "purple"]]) {
@@ -68,16 +71,36 @@
     }
   }
 
+  let languageWrite = Promise.resolve();
   function applyLang(lang, rerender = true) {
     const val = lang === "en" ? "en" : "ru";
+    if (rerender && state.lang === val) return;
     state.lang = val;
-    writeCookie("pfkit_lang", val);
+    window.AtlasLanguage.apply(val);
     $("langRU").setAttribute("aria-pressed", String(val === "ru"));
     $("langEN").setAttribute("aria-pressed", String(val === "en"));
-    if (rerender) {
+    if (!rerender) return;
+
+    $("toast").hidden = true;
+    applyTheme(root.dataset.theme);
+    applySidebar(state.sidebarCollapsed);
+    if (state.status[state.game]) {
+      updateGameBadge(state.game);
+      updateSaveBarUi(true);
+      const top = $("catalogPane").scrollTop;
       renderActTree();
-      renderCurrentView();
+      $("catalogPane").scrollTop = top;
+      if (state.search.query) {
+        const scroll = $("searchPane").scrollTop;
+        renderSearchResults();
+        $("searchPane").scrollTop = scroll;
+      }
+      renderCurrentView(true);
     }
+    // Serialize writes so a slow response can't put a previous language back on disk.
+    languageWrite = languageWrite.then(() => api({ action: "ui_language", locale: val })).catch(() => {
+      showToast(tr("Не удалось сохранить язык. Выбор действует до закрытия.", "Could not save the language. It applies to this session only."));
+    });
   }
 
   function applySidebar(collapsed) {
@@ -85,7 +108,7 @@
     writeCookie("pfkit_sidebar", state.sidebarCollapsed ? "1" : "0");
     $("workspace").classList.toggle("sidebar-collapsed", state.sidebarCollapsed);
     $("sidebarToggle").setAttribute("aria-pressed", String(state.sidebarCollapsed));
-    $("sidebarToggle").textContent = state.sidebarCollapsed ? "◧ Показать каталог" : "◧ Каталог";
+    $("sidebarToggle").textContent = state.sidebarCollapsed ? tr("◧ Показать каталог", "◧ Show contents") : tr("◧ Каталог", "◧ Contents");
   }
 
   function applyDensity(density) {
@@ -139,12 +162,12 @@
     toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
   }
 
-  async function copyText(text, label = "Скопировано") {
+  async function copyText(text, label = tr("Скопировано", "Copied")) {
     try {
       await navigator.clipboard.writeText(text);
       showToast(`${label}: ${text.slice(0, 48)}${text.length > 48 ? "…" : ""}`);
     } catch {
-      showToast("Не удалось скопировать в буфер обмена");
+      showToast(tr("Не удалось скопировать в буфер обмена", "Could not copy to the clipboard"));
     }
   }
 
@@ -229,11 +252,12 @@
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
+      keepalive: payload.action === "ui_language",
     });
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const body = await resp.json();
     if (!body.ok) {
-      const err = new Error(body.message || body.error || "Ошибка запроса");
+      const err = new Error(body.message || body.error || tr("Ошибка запроса", "Request failed"));
       err.code = body.error;
       throw err;
     }
@@ -251,8 +275,9 @@
     } catch {}
   }
 
-  setInterval(() => sendLifecycle("ping"), 30000);
-  window.addEventListener("pagehide", () => sendLifecycle("leave"));
+  const heartbeat = setInterval(() => sendLifecycle("ping"), 30000);
+  const leave = () => sendLifecycle("leave");
+  window.addEventListener("pagehide", leave);
 
   /* ---------- Navigation History ---------- */
   function navigate(view, push = true) {
@@ -260,6 +285,10 @@
       state.history = state.history.slice(0, state.histIdx + 1);
       state.history.push(view);
       state.histIdx = state.history.length - 1;
+    }
+    if (view.game && view.game !== state.game) {
+      setCurrentGame(view.game);
+      renderActTree();
     }
     state.view = view;
     state.selectedGuid = view.guid || null;
@@ -315,8 +344,10 @@
     await selectGame(state.game, true);
   }
 
-  async function selectGame(game, initial = false) {
+  let searchSeq = 0;
+  function setCurrentGame(game) {
     state.game = game;
+    searchSeq++;
     $("gameWOTR").setAttribute("aria-pressed", String(game === "WOTR"));
     $("gameKM").setAttribute("aria-pressed", String(game === "KM"));
 
@@ -328,18 +359,15 @@
     $("searchMore").hidden = true;
     switchSidebarTab("catalog");
 
-    const st = state.status[game];
-    const badge = $("statusBadge");
-    badge.textContent = st?.available
-      ? `${game} · rev ${(st.revision || "").slice(0, 8)} · стат. дамп`
-      : `${game} · снимок не собран`;
-    badge.title = st?.available
-      ? "Данные построены по локальному статическому дампу; версия дампа не доказывает версию установленной игры и не включает динамические патчи модов."
-      : "";
+    updateGameBadge(game);
     updateSaveBarUi();
+  }
 
+  async function selectGame(game, initial = false) {
+    setCurrentGame(game);
+    const st = state.status[game];
     if (!st?.available) {
-      $("actTree").replaceChildren(el("p", { class: "pane-meta", text: `Снимок ${game} отсутствует.` }));
+      renderActTree();
       navigate({ type: "missing", game }, !initial || state.history.length === 0);
       return;
     }
@@ -347,8 +375,20 @@
     if (!state.trees[game]) {
       state.trees[game] = await api({ action: "tree", game });
     }
+    if (state.game !== game) return;
     renderActTree();
     navigate({ type: "overview", game }, !initial || state.history.length === 0);
+  }
+
+  function updateGameBadge(game) {
+    const st = state.status[game];
+    const badge = $("statusBadge");
+    badge.textContent = st?.available
+      ? `${game} · rev ${(st.revision || "").slice(0, 8)} · ${tr("стат. дамп", "static index")}`
+      : `${game} · ${tr("снимок не собран", "index missing")}`;
+    badge.title = st?.available
+      ? tr("Атлас показывает локальный индекс. Его версия может отличаться от версии игры. Изменения модов во время игры сюда не входят.", "Atlas uses the local blueprint index. Its version may differ from the game. Runtime mod patches are excluded.")
+      : "";
   }
 
   /* ---------- Left Sidebar: Act Tree ---------- */
@@ -364,7 +404,12 @@
     const container = $("actTree");
     container.replaceChildren();
     const tree = state.trees[state.game];
-    if (!tree) return;
+    if (!tree) {
+      if (!state.status[state.game]?.available) {
+        container.append(el("p", { class: "pane-meta", text: tr(`Снимок ${state.game} отсутствует.`, `The ${state.game} index is missing.`) }));
+      }
+      return;
+    }
 
     const filterText = ($("treeFilter").value || "").trim().toLowerCase();
     for (const act of tree.acts) {
@@ -373,7 +418,9 @@
       const total = (counts.quests || 0) + (counts.books || 0) + (counts.dialogs || 0) + (counts.etudes || 0);
       if (total === 0) continue;
 
-      if (filterText && !label.toLowerCase().includes(filterText) && !act.id.toLowerCase().includes(filterText)) {
+      const chapterMatches = [act.id, act.label?.ru, act.label?.en]
+        .some((name) => name?.toLowerCase().includes(filterText));
+      if (filterText && !chapterMatches) {
         // Still allow if cached items match filter
         const anyCachedMatch = ["quest", "book", "dialog", "etude"].some((cat) => {
           const cached = state.actCache.get(`${state.game}:${act.id}:${cat}`);
@@ -387,13 +434,13 @@
       }
 
       const countsStr = [];
-      if (counts.quests) countsStr.push(`${counts.quests} кв`);
-      if (counts.books) countsStr.push(`${counts.books} кн`);
-      if (counts.dialogs) countsStr.push(`${counts.dialogs} д`);
+      if (counts.quests) countsStr.push(`${counts.quests} ${tr("кв", "Q")}`);
+      if (counts.books) countsStr.push(`${counts.books} ${tr("кн", "B")}`);
+      if (counts.dialogs) countsStr.push(`${counts.dialogs} ${tr("д", "D")}`);
 
       const summary = el("summary", {},
         el("span", { text: label }),
-        el("span", { class: "act-counts", text: countsStr.join(" · ") || `${counts.etudes} эт` })
+        el("span", { class: "act-counts", text: countsStr.join(" · ") || `${counts.etudes} ${tr("эт", "E")}` })
       );
       const body = el("div", { class: "act-body" });
       const actKey = `${state.game}:${act.id}`;
@@ -401,11 +448,12 @@
 
       const defaultCat = counts.quests ? "quest" : (counts.books ? "book" : (counts.dialogs ? "dialog" : "etude"));
       details.addEventListener("toggle", () => {
+        if (!details.isConnected) return;
         if (details.open) {
           state.openActs.add(actKey);
           if (!body.dataset.loaded) {
             body.dataset.loaded = "1";
-            loadActCategory(body, act, defaultCat);
+            loadActCategory(body, act, state.actCategories.get(actKey) || defaultCat);
           }
         } else {
           state.openActs.delete(actKey);
@@ -414,6 +462,8 @@
 
       if (state.openActs.has(actKey)) {
         details.open = true;
+        body.dataset.loaded = "1";
+        loadActCategory(body, act, state.actCategories.get(actKey) || defaultCat);
       }
 
       container.append(details);
@@ -421,12 +471,13 @@
   }
 
   async function loadActCategory(body, act, category) {
+    state.actCategories.set(`${state.game}:${act.id}`, category);
     body.replaceChildren();
     const cats = [
-      ["quest", "Квесты", act.counts.quests],
-      ["book", "Книжные", act.counts.books],
-      ["dialog", "Диалоги", act.counts.dialogs],
-      ["etude", "Этюды", act.counts.etudes],
+      ["quest", tr("Квесты", "Quests"), act.counts.quests],
+      ["book", tr("Книжные", "Books"), act.counts.books],
+      ["dialog", tr("Диалоги", "Dialogues"), act.counts.dialogs],
+      ["etude", tr("Этюды", "Etudes"), act.counts.etudes],
     ].filter(([, , n]) => n > 0);
 
     const catRow = el("div", { class: "cat-row" });
@@ -438,7 +489,7 @@
         onclick: () => loadActCategory(body, act, key),
       }));
     }
-    const listWrap = el("div", {}, el("div", { class: "pane-meta", text: "Загрузка..." }));
+    const listWrap = el("div", {}, el("div", { class: "pane-meta", text: tr("Загрузка…", "Loading…") }));
     body.append(catRow, listWrap);
 
     const cacheKey = `${state.game}:${act.id}:${category}`;
@@ -448,19 +499,21 @@
         data = await api({ action: "act_items", game: state.game, act: act.id, category, limit: 400 });
         state.actCache.set(cacheKey, data);
       } catch (err) {
-        listWrap.replaceChildren(el("div", { class: "pane-meta", text: `Ошибка: ${err.message}` }));
+        listWrap.replaceChildren(el("div", { class: "pane-meta", text: `${tr("Ошибка", "Error")}: ${err.message}` }));
         return;
       }
     }
 
-    renderActItems(listWrap, data, category);
+    renderActItems(listWrap, data, category, act);
   }
 
-  function renderActItems(container, data, category) {
+  function renderActItems(container, data, category, act) {
     container.replaceChildren();
     const filter = ($("treeFilter").value || "").trim().toLowerCase();
+    const chapterMatches = [act.id, act.label?.ru, act.label?.en]
+      .some((name) => name?.toLowerCase().includes(filter));
     const items = data.items.filter((it) => {
-      if (!filter) return true;
+      if (!filter || chapterMatches) return true;
       return it.name.toLowerCase().includes(filter)
         || (it.title?.ru || "").toLowerCase().includes(filter)
         || (it.title?.en || "").toLowerCase().includes(filter)
@@ -468,7 +521,7 @@
     });
 
     if (!items.length) {
-      container.append(el("div", { class: "pane-meta", text: "Нет совпадений в этом разделе." }));
+      container.append(el("div", { class: "pane-meta", text: tr("Нет совпадений в этом разделе.", "No matches in this section.") }));
       return;
     }
 
@@ -477,7 +530,7 @@
     if (useGroups) {
       const grouped = new Map();
       for (const it of items) {
-        const key = it.subgroup || "Общее";
+        const key = it.subgroup || tr("Общее", "General");
         if (!grouped.has(key)) grouped.set(key, []);
         grouped.get(key).push(it);
       }
@@ -490,7 +543,7 @@
     }
 
     if (data.truncated) {
-      container.append(el("div", { class: "pane-meta", text: `Показаны первые ${data.items.length} из ${data.total}. Уточните через поиск.` }));
+      container.append(el("div", { class: "pane-meta", text: `${tr("Показаны первые", "Showing the first")} ${data.items.length} ${tr("из", "of")} ${data.total}. ${tr("Уточните через поиск.", "Narrow the results using search.")}` }));
     }
   }
 
@@ -527,6 +580,7 @@
 
   /* ---------- Search ---------- */
   async function runSearch(append = false) {
+    const seq = ++searchSeq;
     const query = ($("searchInput").value || "").trim();
     const kind = $("searchKind").value || "";
     $("searchClear").hidden = !query;
@@ -534,13 +588,13 @@
 
     const st = state.status[state.game];
     if (!st?.available) {
-      showToast(`Сначала соберите снимок ${state.game}`);
+      showToast(`${tr("Сначала соберите снимок", "Build the index first for")} ${state.game}`);
       return;
     }
 
     switchSidebarTab("search");
     if (!append) {
-      $("searchResults").replaceChildren(el("div", { class: "pane-meta", text: "Идёт поиск..." }));
+      $("searchResults").replaceChildren(el("div", { class: "pane-meta", text: tr("Идёт поиск…", "Searching…") }));
       $("searchMore").hidden = true;
     }
 
@@ -551,6 +605,7 @@
         payload.revision = state.search.revision;
       }
       const data = await api(payload);
+      if (seq !== searchSeq) return;
       if (!append) {
         state.search = { query, kind, items: data.items, total: data.total, cursor: data.next_cursor, revision: data.revision };
       } else {
@@ -559,7 +614,8 @@
       }
       renderSearchResults();
     } catch (err) {
-      $("searchResults").replaceChildren(el("div", { class: "pane-meta", text: `Ошибка поиска: ${err.message}` }));
+      if (seq !== searchSeq) return;
+      $("searchResults").replaceChildren(el("div", { class: "pane-meta", text: `${tr("Ошибка поиска", "Search failed")}: ${err.message}` }));
     }
   }
 
@@ -569,17 +625,23 @@
     const { items, total, cursor, query } = state.search;
     $("searchBadge").textContent = String(total);
     $("searchBadge").hidden = false;
-    $("searchMeta").textContent = `«${query}» — найдено ${total} (показано ${items.length})`;
+    $("searchMeta").textContent = `«${query}${tr("» — найдено", "» — matches:")} ${total} (${tr("показано", "shown:")} ${items.length})`;
 
     if (!items.length) {
-      box.append(el("div", { class: "pane-meta", text: "Ничего не найдено. Попробуйте другой запрос или уберите фильтр типа." }));
+      box.append(el("div", { class: "pane-meta", text: tr("Ничего не найдено. Попробуйте другой запрос или уберите фильтр типа.", "No results. Change the query or clear the type filter.") }));
       $("searchMore").hidden = true;
       return;
     }
 
     for (const it of items) {
       const snippet = pickLocalized(it.snippet, "");
-      const kindShort = it.kind;
+      const kindShort = {
+        Quest: tr("Квест", "Quest"), QuestObjective: tr("Цель", "Objective"),
+        Dialog: tr("Диалог", "Dialogue"), Cue: tr("Реплика", "Cue"),
+        Answer: tr("Ответ", "Answer"), BookPage: tr("Страница", "Book page"),
+        Check: tr("Проверка", "Check"), Etude: tr("Этюд", "Etude"),
+        UnlockableFlag: tr("Флаг", "Flag"),
+      }[it.kind] || it.kind;
       const card = el("button", {
         type: "button",
         class: "search-card",
@@ -614,10 +676,26 @@
 
   /* ---------- Main View Router ---------- */
   let renderSeq = 0;
-  async function renderCurrentView() {
+  async function renderCurrentView(preserve = false) {
     const seq = ++renderSeq;
-    const view = state.view;
     const main = $("mainView");
+    const positions = [];
+    if (preserve) {
+      for (const selector of ["#mainView", ".macro-canvas", ".dg-viewport", ".insp-body"]) {
+        const node = document.querySelector(selector);
+        if (node) positions.push([selector, node.scrollLeft, node.scrollTop]);
+      }
+    }
+    await drawView(main, seq, preserve);
+    if (seq !== renderSeq) return;
+    for (const [selector, x, y] of positions) document.querySelector(selector)?.scrollTo(x, y);
+  }
+
+  async function drawView(main, seq, preserve) {
+    const view = state.view;
+    const previous = preserve && activeDialogGraph ? activeDialogGraph.snapshot() : null;
+    activeDialogGraph?.destroy();
+    activeDialogGraph = null;
 
     if (view.type === "missing") {
       renderMissingSnapshot(main, view.game);
@@ -632,7 +710,7 @@
       return;
     }
     if (view.type === "dialog") {
-      await renderDialogView(main, view.guid, view.focusGuid || null, view.rootNode || null, seq);
+      await renderDialogView(main, view.guid, view.focusGuid || null, view.rootNode || null, seq, previous);
       return;
     }
     if (view.type === "impact") {
@@ -642,6 +720,7 @@
     if (view.type === "reactivity") {
       if (window.StoryAtlasInspector) {
         await window.StoryAtlasInspector.renderReactivityView(main, {
+          filters: view.filters ??= {},
           game: state.game,
           api,
           setBreadcrumbs,
@@ -662,22 +741,22 @@
     const other = game === "WOTR" ? "KM" : "WOTR";
     const otherAvail = state.status[other]?.available;
 
-    setBreadcrumbs([{ label: game }, { label: "Снимок не собран" }]);
+    setBreadcrumbs([{ label: game }, { label: tr("Снимок не собран", "Index missing") }]);
     main.replaceChildren(
       el("section", { class: "missing-panel" },
-        el("h1", { class: "page-title", text: `Снимок ${game} ещё не собран` }),
+        el("h1", { class: "page-title", text: `${tr("Снимок", "The")} ${game} ${tr("ещё не собран", "index has not been built")}` }),
         el("p", {
           class: "lead-desc",
-          text: `Локальная база artifacts/story-atlas/${game}.sqlite отсутствует или несовместима. Соберите её одной командой из корня репозитория (игра и Steam могут быть закрыты):`,
+          text: `${tr("База artifacts/story-atlas/", "The local file artifacts/story-atlas/")}${game}.${tr("sqlite отсутствует или несовместима. Выполните команду из папки проекта. Игру и Steam запускать не нужно.", "sqlite is missing or incompatible. Run this command from the project folder. The game and Steam can stay closed.")}`,
         }),
         el("div", { class: "code-box" },
           el("code", { text: st.buildCommand }),
-          el("button", { class: "btn-primary", type: "button", text: "Копировать", onclick: () => copyText(st.buildCommand, "Команда скопирована") })
+          el("button", { class: "btn-primary", type: "button", text: tr("Копировать", "Copy"), onclick: () => copyText(st.buildCommand, tr("Команда скопирована", "Command copied")) })
         ),
         otherAvail ? el("button", {
           class: "btn-outline",
           type: "button",
-          text: `Переключиться на ${other === "WOTR" ? "Wrath of the Righteous" : "Kingmaker"}`,
+          text: `${tr("Переключиться на", "Switch to")} ${other === "WOTR" ? "Wrath of the Righteous" : "Kingmaker"}`,
           onclick: () => selectGame(other),
         }) : null
       )
@@ -689,14 +768,14 @@
     if (!st?.available) return renderMissingSnapshot(main, state.game);
     const sum = st.summary || {};
     const gameLabel = state.game === "WOTR" ? "Pathfinder: Wrath of the Righteous" : "Pathfinder: Kingmaker";
-    setBreadcrumbs([{ label: gameLabel }, { label: "Обзор" }]);
+    setBreadcrumbs([{ label: gameLabel }, { label: tr("Обзор", "Overview") }]);
 
     const stats = [
-      [sum.quests ?? 0, "Квестов"],
-      [sum.dialogs ?? 0, "Диалогов"],
-      [sum.books ?? 0, "Книжных эпизодов"],
-      [sum.etudes ?? 0, "Этюдов"],
-      [sum.flags ?? 0, "Флагов"],
+      [sum.quests ?? 0, tr("Квесты", "Quests")],
+      [sum.dialogs ?? 0, tr("Диалоги", "Dialogues")],
+      [sum.books ?? 0, tr("Книжные эпизоды", "Book events")],
+      [sum.etudes ?? 0, tr("Этюды", "Etudes")],
+      [sum.flags ?? 0, tr("Флаги", "Flags")],
     ];
 
     const featured = st.featured || { quests: [], dialogs: [] };
@@ -710,7 +789,7 @@
           el("span", { class: "title", text: pickLocalized(q.title, q.name) }),
           el("span", { class: "sub", text: `${q.name} · ${q.act || "other"}` })
         ),
-        el("span", { class: "badge quest", text: "Макро-карта" })
+        el("span", { class: "badge quest", text: tr("Карта квеста", "Quest map") })
       )
     );
 
@@ -724,30 +803,35 @@
           el("span", { class: "title", text: d.name }),
           el("span", { class: "sub", text: `${d.dialogType} · ${d.act || "other"}` })
         ),
-        el("span", { class: "badge dialog", text: "Диалог" })
+        el("span", { class: "badge dialog", text: d.dialogType === "Book" ? tr("Книжный эпизод", "Book event") : tr("Диалог", "Dialogue") })
       )
     );
 
     main.replaceChildren(
-      el("h1", { class: "page-title", text: gameLabel }),
-      el("p", {
-        class: "lead-desc",
-        text: "Выберите главу в каталоге слева, найдите любую фразу или GUID через поиск (клавиша «/»), либо откройте одну из контрольных макро-карт ниже.",
-      }),
+      el("div", { class: "atlas-intro" },
+        el("div", {},
+          el("h1", { class: "page-title", text: gameLabel }),
+          el("p", {
+            class: "lead-desc",
+            text: tr("Выберите главу, откройте карту квеста или нажмите /, чтобы найти реплику или GUID.", "Browse a chapter, choose a quest map or press / to find a line of dialogue or a GUID."),
+          })
+        ),
+        $("atlasRoute").content.cloneNode(true)
+      ),
       el("div", { class: "overview-grid" },
         stats.map(([val, lbl]) => el("div", { class: "stat-box" },
-          el("strong", { text: Number(val).toLocaleString("ru-RU") }),
+          el("strong", { text: Number(val).toLocaleString(state.lang) }),
           el("span", { text: lbl })
         ))
       ),
       el("div", { class: "featured-cols" },
         el("section", { class: "panel-card" },
-          el("h2", { class: "section-title mt-0", text: "Контрольные макро-карты квестов" }),
-          el("div", { class: "link-list" }, questLinks.length ? questLinks : el("p", { class: "pane-meta", text: "Раскройте любой акт в каталоге слева." }))
+          el("h2", { class: "section-title mt-0", text: tr("Карты квестов", "Quest maps") }),
+          el("div", { class: "link-list" }, questLinks.length ? questLinks : el("p", { class: "pane-meta", text: tr("Раскройте любой акт в каталоге слева.", "Open a chapter in the sidebar.") }))
         ),
         el("section", { class: "panel-card" },
-          el("h2", { class: "section-title mt-0", text: "Знаковые диалоги и книжные эпизоды" }),
-          el("div", { class: "link-list" }, dialogLinks.length ? dialogLinks : el("p", { class: "pane-meta", text: "Раскройте любой акт в каталоге слева." }))
+          el("h2", { class: "section-title mt-0", text: tr("Диалоги и книжные эпизоды", "Dialogues and book events") }),
+          el("div", { class: "link-list" }, dialogLinks.length ? dialogLinks : el("p", { class: "pane-meta", text: tr("Раскройте любой акт в каталоге слева.", "Open a chapter in the sidebar.") }))
         )
       )
     );
@@ -755,13 +839,13 @@
 
   /* ---------- Quest Macro-Map View ---------- */
   async function renderQuestView(main, guid, seq = renderSeq) {
-    main.replaceChildren(el("div", { class: "pane-meta", text: "Загрузка макро-карты квеста..." }));
+    main.replaceChildren(el("div", { class: "pane-meta", text: tr("Загрузка карты квеста…", "Loading quest map…") }));
     let data;
     try {
       data = await api({ action: "quest_map", game: state.game, guid });
     } catch (err) {
       if (seq !== renderSeq) return;
-      main.replaceChildren(el("div", { class: "panel-card", text: `Не удалось загрузить квест: ${err.message}` }));
+      main.replaceChildren(el("div", { class: "panel-card", text: `${tr("Не удалось загрузить квест", "Could not load the quest")}: ${err.message}` }));
       return;
     }
     if (seq !== renderSeq) return;
@@ -785,13 +869,13 @@
     const head = el("section", {},
       el("h1", { class: "page-title", text: title }),
       el("div", { class: "meta-strip" },
-        el("span", { class: "badge quest", text: "Квест" }),
-        qSaveSt ? el("span", { class: `badge sv-q-${qSaveSt.toLowerCase()}`, text: qSaveASt && qSaveASt !== qSaveSt ? `Сейв: ${qSaveASt} → ${qSaveSt}` : `Сейв: ${qSaveSt}` }) : null,
+        el("span", { class: "badge quest", text: tr("Квест", "Quest") }),
+        qSaveSt ? el("span", { class: `badge sv-q-${qSaveSt.toLowerCase()}`, text: qSaveASt && qSaveASt !== qSaveSt ? `${tr("Сейв", "Save")}: ${qSaveASt} → ${qSaveSt}` : `${tr("Сейв", "Save")}: ${qSaveSt}` }) : null,
         q.act && (q.act !== "other" || !q.group) ? el("span", { class: "badge", text: q.act }) : null,
         q.group ? el("span", { class: "badge", text: q.group }) : null,
         q.type ? el("span", { class: "badge", text: q.type }) : null,
-        el("button", { class: "guid-chip", type: "button", text: q.name, title: "Скопировать техническое имя", onclick: () => copyText(q.name, "Имя") }),
-        el("button", { class: "guid-chip", type: "button", text: q.guid, title: "Скопировать GUID", onclick: () => copyText(q.guid, "GUID") })
+        el("button", { class: "guid-chip", type: "button", text: q.name, title: tr("Скопировать техническое имя", "Copy internal name"), onclick: () => copyText(q.name, tr("Имя", "Name")) }),
+        el("button", { class: "guid-chip", type: "button", text: q.guid, title: tr("Скопировать GUID", "Copy GUID"), onclick: () => copyText(q.guid, "GUID") })
       ),
       desc ? el("p", { class: "lead-desc", text: desc }) : null
     );
@@ -805,18 +889,18 @@
       const addNodes = (obj.addendums || []).map((a) => {
         const aText = pickFieldText(a.text, ["Description", "Title"]) || a.name;
         return el("div", { class: "addendum-item" },
-          el("strong", { text: `Дополнение (${a.name}): ` }),
+          el("strong", { text: `${tr("Дополнение", "Addendum")} (${a.name}): ` }),
           el("span", { text: aText })
         );
       });
 
       const touchPills = (obj.touches || []).map((t) => {
         const isWriter = t.role === "writer";
-        const label = `${t.op}${t.conditional ? " (усл.)" : ""}: ${t.dialogName || t.actorName}`;
+        const label = `${t.op}${t.conditional ? tr(" (усл.)", " (conditional)") : ""}: ${t.dialogName || t.actorName}`;
         return el("button", {
           type: "button",
           class: `touch-pill ${isWriter ? "writer" : "reader"}`,
-          title: t.dialogGuid ? "Открыть диалог" : "Открыть влияние",
+          title: t.dialogGuid ? tr("Открыть диалог", "Open dialogue") : tr("Открыть влияние", "View impact"),
           onclick: () => {
             if (t.dialogGuid) navigate({ type: "dialog", game: state.game, guid: t.dialogGuid, focusGuid: t.actorGuid });
             else navigate({ type: "impact", game: state.game, guid: t.actorGuid, name: t.actorName });
@@ -830,7 +914,7 @@
         el("div", { class: "obj-head" },
           el("span", { class: "obj-title", text: `${idx + 1}. ${oTitle}` }),
           oSaveSt ? el("span", { class: `badge sv-q-${oSaveSt.toLowerCase()}`, text: oSaveASt && oSaveASt !== oSaveSt ? `${oSaveASt} → ${oSaveSt}` : oSaveSt }) : null,
-          el("button", { class: "guid-chip", type: "button", text: `${obj.name} · ${obj.guid.slice(0, 8)}`, onclick: () => copyText(obj.guid, "GUID цели") })
+          el("button", { class: "guid-chip", type: "button", text: `${obj.name} · ${obj.guid.slice(0, 8)}`, onclick: () => copyText(obj.guid, tr("GUID цели", "Objective GUID")) })
         ),
         oDesc ? el("p", { class: "obj-desc", text: oDesc }) : null,
         addNodes.length ? el("div", { class: "addendum-list" }, addNodes) : null,
@@ -840,7 +924,7 @@
 
     // Related Dialogs & States lists
     const dlgList = el("section", { class: "panel-card" },
-      el("h3", { class: "sub-title mt-0", text: `Участвующие диалоги (${data.dialogs.length})` }),
+      el("h3", { class: "sub-title mt-0", text: `${tr("Участвующие диалоги", "Related dialogues")} (${data.dialogs.length})` }),
       el("div", { class: "link-list" },
         data.dialogs.length
           ? data.dialogs.map((d) => el("button", {
@@ -852,14 +936,14 @@
                 el("span", { class: "title", text: d.name }),
                 el("span", { class: "sub", text: `${d.dialogType} · ${d.act || "other"}` })
               ),
-              el("span", { class: "badge dialog", text: "Открыть →" })
+              el("span", { class: "badge dialog", text: tr("Открыть →", "Open →") })
             ))
-          : el("p", { class: "pane-meta", text: "Прямых диалогов не найдено." })
+          : el("p", { class: "pane-meta", text: tr("Прямых диалогов не найдено.", "No direct links to dialogues.") })
       )
     );
 
     const stateList = el("section", { class: "panel-card" },
-      el("h3", { class: "sub-title mt-0", text: `Затрагиваемые этюды и флаги (${data.states.length})` }),
+      el("h3", { class: "sub-title mt-0", text: `${tr("Затрагиваемые этюды и флаги", "Affected etudes and flags")} (${data.states.length})` }),
       el("div", { class: "link-list" },
         data.states.length
           ? data.states.map((s) => el("button", {
@@ -873,15 +957,15 @@
               ),
               el("span", { class: "badge " + (s.kind === "BlueprintEtude" ? "etude" : "flag"), text: s.kind.replace("Blueprint", "") })
             ))
-          : el("p", { class: "pane-meta", text: "Связанных этюдов/флагов не найдено." })
+          : el("p", { class: "pane-meta", text: tr("Связанных этюдов/флагов не найдено.", "No related etudes or flags.") })
       )
     );
 
     main.replaceChildren(
       head,
       macroSection,
-      el("h2", { class: "section-title", text: `Цели и дополнения (${data.objectives.length})` }),
-      el("div", { class: "obj-list" }, objCards.length ? objCards : el("p", { class: "pane-meta", text: "У этого квеста нет отдельных целей в индексе." })),
+      el("h2", { class: "section-title", text: `${tr("Цели и дополнения", "Objectives and addenda")} (${data.objectives.length})` }),
+      el("div", { class: "obj-list" }, objCards.length ? objCards : el("p", { class: "pane-meta", text: tr("У этого квеста нет отдельных целей в индексе.", "There are no indexed objectives for this quest.") })),
       el("div", { class: "two-col" }, dlgList, stateList)
     );
   }
@@ -900,12 +984,12 @@
 
     const setInfoDefault = () => {
       infoBar.replaceChildren(
-        el("span", { text: "Наведите на плитку для подсветки связей · Клик — открыть · Перетаскивание — прокрутка · Ctrl + колесо — масштаб" }),
+        el("span", { text: tr("Наведите на узел для подсветки связей. Щелчок открывает узел, перетаскивание двигает карту. Масштаб — Ctrl + колесо.", "Hover to trace links, click to open, drag to pan. Zoom with Ctrl + wheel.") }),
         el("div", { class: "macro-legend" },
-          el("span", { class: "legend-dot l-source", text: "Диалоги / источники" }),
-          el("span", { class: "legend-dot l-quest", text: "Квест и цели" }),
-          el("span", { class: "legend-dot l-state", text: "Этюды / флаги" }),
-          el("span", { class: "legend-dot l-down", text: "Зависимые / эпилоги" })
+          el("span", { class: "legend-dot l-source", text: tr("Диалоги / источники", "Dialogues / sources") }),
+          el("span", { class: "legend-dot l-quest", text: tr("Квест и цели", "Quest and objectives") }),
+          el("span", { class: "legend-dot l-state", text: tr("Этюды / флаги", "Etudes / flags") }),
+          el("span", { class: "legend-dot l-down", text: tr("Зависимые / эпилоги", "Dependencies / epilogues") })
         )
       );
     };
@@ -926,8 +1010,8 @@
 
     const renderToolbar = () => {
       toolbar.replaceChildren();
-      const densityGroup = el("div", { class: "seg-group", role: "group", "aria-label": "Размер плиток" },
-        [["compact", "Компактно"], ["normal", "Стандарт"], ["large", "Крупно"]].map(([k, lbl]) =>
+      const densityGroup = el("div", { class: "seg-group", role: "group", "aria-label": tr("Размер плиток", "Tile size") },
+        [["compact", tr("Компактно", "Compact")], ["normal", tr("Стандарт", "Standard")], ["large", tr("Крупно", "Large")]].map(([k, lbl]) =>
           el("button", {
             type: "button",
             text: lbl,
@@ -940,19 +1024,19 @@
       zoomReadout = el("button", {
         type: "button",
         class: "zoom-readout",
-        title: "Сбросить масштаб до 100%",
+        title: tr("Сбросить масштаб до 100%", "Reset zoom to 100%"),
         text: `${Math.round(state.mapZoom * 100)}%`,
         onclick: () => { applyZoom(1.0); updateSvgScale(); },
       });
 
-      const zoomGroup = el("div", { class: "seg-group", role: "group", "aria-label": "Масштаб карты" },
-        el("button", { type: "button", text: "−", title: "Уменьшить плитки", onclick: () => { applyZoom(state.mapZoom - 0.15); updateSvgScale(); } }),
+      const zoomGroup = el("div", { class: "seg-group", role: "group", "aria-label": tr("Масштаб карты", "Map zoom") },
+        el("button", { type: "button", text: "−", title: tr("Уменьшить плитки", "Smaller tiles"), onclick: () => { applyZoom(state.mapZoom - 0.15); updateSvgScale(); } }),
         zoomReadout,
-        el("button", { type: "button", text: "+", title: "Увеличить плитки", onclick: () => { applyZoom(state.mapZoom + 0.15); updateSvgScale(); } }),
+        el("button", { type: "button", text: "+", title: tr("Увеличить плитки", "Larger tiles"), onclick: () => { applyZoom(state.mapZoom + 0.15); updateSvgScale(); } }),
         el("button", {
           type: "button",
-          text: "Вместить",
-          title: "Подогнать по ширине панели (без раздувания >105%)",
+          text: tr("Вместить", "Fit"),
+          title: tr("Подогнать по ширине панели (без раздувания >105%)", "Fit to panel width (up to 105%)"),
           onclick: () => {
             const avail = Math.max(360, canvas.clientWidth - 36);
             applyZoom(Math.min(1.05, avail / currentBaseW));
@@ -965,13 +1049,13 @@
         ? el("button", {
             type: "button",
             class: "btn-outline nav-compact",
-            text: state.mapShowAll ? "Свернуть до топ-14" : `Показать все (${mm.sources.length + data.objectives.length + mm.states.length + mm.downstream.length})`,
+            text: state.mapShowAll ? tr("Первые 14", "Show top 14") : `${tr("Показать все", "Show all")} (${mm.sources.length + data.objectives.length + mm.states.length + mm.downstream.length})`,
             onclick: () => { state.mapShowAll = !state.mapShowAll; renderMapBody(); renderToolbar(); },
           })
         : null;
 
       toolbar.append(
-        el("strong", { text: "Макро-карта связей квеста" }),
+        el("strong", { text: tr("Связи квеста", "Quest connections") }),
         el("div", { class: "macro-controls" }, densityGroup, zoomGroup, showAllBtn)
       );
     };
@@ -994,14 +1078,14 @@
 
       const qFullTitle = pickFieldText(q.text, ["Title", "DisplayName"]) || q.name;
       const colQuest = [
-        { id: q.guid, fullTitle: qFullTitle, title: truncate(qFullTitle, spec.titleMax), sub: "Квест", isRoot: true, raw: q },
+        { id: q.guid, fullTitle: qFullTitle, title: truncate(qFullTitle, spec.titleMax), sub: tr("Квест", "Quest"), isRoot: true, raw: q },
         ...data.objectives.slice(0, limitObj).map((o, i) => {
           const ot = `${i + 1}. ${pickFieldText(o.text, ["Title", "DisplayName"]) || o.name}`;
           return {
             id: o.guid,
             fullTitle: ot,
             title: truncate(ot, spec.titleMax),
-            sub: o.addendums?.length ? `Цель · +${o.addendums.length} доп.` : "Цель",
+            sub: o.addendums?.length ? `${tr("Цель", "Objective")} · +${o.addendums.length} ${tr("доп.", "extra")}` : tr("Цель", "Objective"),
             isRoot: false,
             raw: o,
           };
@@ -1023,7 +1107,7 @@
           id: d.guid,
           fullTitle: dt,
           title: truncate(dt, spec.titleMax),
-          sub: d.kind === "epilogue" ? `Эпилог · ${d.op || ""}` : "Зависимый квест",
+          sub: d.kind === "epilogue" ? `${tr("Эпилог", "Epilogue")} · ${d.op || ""}` : tr("Зависимый квест", "Dependent quest"),
           isEpilogue: d.kind === "epilogue",
           raw: d,
         };
@@ -1032,10 +1116,10 @@
       const padX = 14;
       const stepX = spec.nodeW + spec.colGap;
       const cols = [
-        { key: "sources", label: `Источники и диалоги (${colSources.length}/${mm.sources.length})`, items: colSources, x: padX },
-        { key: "quest", label: `Квест и цели (${Math.max(0, colQuest.length - 1)}/${data.objectives.length})`, items: colQuest, x: padX + stepX },
-        { key: "states", label: `Этюды и флаги (${colStates.length}/${mm.states.length})`, items: colStates, x: padX + stepX * 2 },
-        { key: "downstream", label: `Дальше и эпилоги (${colDown.length}/${mm.downstream.length})`, items: colDown, x: padX + stepX * 3 },
+        { key: "sources", label: `${tr("Источники и диалоги", "Sources and dialogues")} (${colSources.length}/${mm.sources.length})`, items: colSources, x: padX },
+        { key: "quest", label: `${tr("Квест и цели", "Quest and objectives")} (${Math.max(0, colQuest.length - 1)}/${data.objectives.length})`, items: colQuest, x: padX + stepX },
+        { key: "states", label: `${tr("Этюды и флаги", "Etudes and flags")} (${colStates.length}/${mm.states.length})`, items: colStates, x: padX + stepX * 2 },
+        { key: "downstream", label: `${tr("Дальше и эпилоги", "Outcomes and epilogues")} (${colDown.length}/${mm.downstream.length})`, items: colDown, x: padX + stepX * 3 },
       ];
 
       const topY = 34;
@@ -1058,7 +1142,7 @@
         class: `macro-svg density-${state.mapDensity}`,
         viewBox: `0 0 ${currentBaseW} ${currentBaseH}`,
         role: "img",
-        "aria-label": "Макро-карта связей квеста",
+        "aria-label": tr("Связи квеста", "Quest connections"),
       });
       const edgeGroup = svgEl("g");
       const nodeGroup = svgEl("g");
@@ -1121,7 +1205,7 @@
             infoBar.replaceChildren(
               el("span", {},
                 el("strong", { text: item.fullTitle }),
-                el("span", { text: ` · ${item.sub} · связей на карте: ${linkCount}` })
+                el("span", { text: ` · ${item.sub} · ${tr("связей на карте", "map links")}: ${linkCount}` })
               ),
               el("span", { class: "guid-chip", text: item.id })
             );
@@ -1197,15 +1281,11 @@
   /* ---------- Dialog Branch Graph View (25.3.2) ---------- */
   let activeDialogGraph = null;
 
-  async function renderDialogView(main, guid, focusGuid = null, rootNode = null, seq = renderSeq) {
-    if (activeDialogGraph) {
-      activeDialogGraph.destroy();
-      activeDialogGraph = null;
-    }
-    main.replaceChildren(el("div", { class: "pane-meta", text: "Загрузка графа диалога..." }));
+  async function renderDialogView(main, guid, focusGuid, rootNode, seq, previous) {
+    main.replaceChildren(el("div", { class: "pane-meta", text: tr("Загрузка графа диалога...", "Loading dialogue graph…") }));
     let data;
     try {
-      data = await api({
+      data = previous?.data || await api({
         action: "dialog_graph",
         game: state.game,
         guid,
@@ -1214,7 +1294,7 @@
       });
     } catch (err) {
       if (seq !== renderSeq) return;
-      main.replaceChildren(el("div", { class: "panel-card", text: `Не удалось загрузить диалог: ${err.message}` }));
+      main.replaceChildren(el("div", { class: "panel-card", text: `${tr("Не удалось загрузить диалог", "Could not load the dialogue")}: ${err.message}` }));
       return;
     }
     if (seq !== renderSeq) return;
@@ -1227,7 +1307,7 @@
         ? { label: d.name, onClick: () => navigate({ type: "dialog", game: state.game, guid: d.guid, name: d.name }) }
         : { label: d.name },
     ];
-    if (data.focusNode) crumbs.push({ label: `Фокус: ${data.focusNode.name}` });
+    if (data.focusNode) crumbs.push({ label: `${tr("Фокус", "Focus")}: ${data.focusNode.name}` });
     setBreadcrumbs(crumbs);
 
     let entriesBlock = null;
@@ -1236,14 +1316,14 @@
       const rest = data.entries.slice(4);
       const makeEntryChip = (e) => el("span", {
         class: "badge" + (e.conditional ? " warn" : " dialog"),
-        text: `${e.kind}: ${e.sourceName}${e.conditional ? " (усл.)" : ""}`,
+        text: `${e.kind}: ${e.sourceName}${e.conditional ? tr(" (усл.)", " (conditional)") : ""}`,
       });
       entriesBlock = el("div", { class: "entry-list" },
-        el("span", { class: "pane-meta", text: `Точки входа (${data.entries.length}):` }),
+        el("span", { class: "pane-meta", text: `${tr("Точки входа", "Entry points")} (${data.entries.length}):` }),
         shown.map(makeEntryChip),
         rest.length
           ? el("details", { class: "inline-more" },
-              el("summary", { text: `+ ещё ${rest.length}` }),
+              el("summary", { text: `${tr("+ ещё", "+ more:")} ${rest.length}` }),
               el("div", { class: "entry-list" }, rest.map(makeEntryChip))
             )
           : null
@@ -1252,12 +1332,12 @@
 
     const questsBlock = data.relatedQuests?.length
       ? el("div", { class: "related-quests-row" },
-          el("span", { class: "pane-meta", text: "Связанные квесты:" }),
+          el("span", { class: "pane-meta", text: tr("Связанные квесты:", "Related quests:") }),
           data.relatedQuests.map((rq) => el("button", {
             type: "button",
             class: "touch-pill writer",
             text: pickLocalized(rq.title, rq.name),
-            title: `Открыть макро-карту квеста ${rq.name}`,
+            title: `${tr("Открыть карту квеста", "Open quest map for")} ${rq.name}`,
             onclick: () => navigate({ type: "quest", game: state.game, guid: rq.guid, name: rq.name }),
           }))
         )
@@ -1268,12 +1348,12 @@
     main.replaceChildren(...[
       el("h1", { class: "page-title", text: d.name }),
       el("div", { class: "meta-strip" },
-        el("span", { class: "badge dialog", text: d.dialogType === "Book" ? "Книжный эпизод" : "Диалог" }),
+        el("span", { class: "badge dialog", text: d.dialogType === "Book" ? tr("Книжный эпизод", "Book event") : tr("Диалог", "Dialogue") }),
         el("span", { class: "badge", text: d.act || "other" }),
-        el("span", { class: "badge", text: `Узлов: ${data.totalNodes}${data.truncated ? "+" : ""}` }),
-        el("button", { class: "guid-chip", type: "button", text: d.guid, title: "Скопировать GUID диалога", onclick: () => copyText(d.guid, "GUID диалога") }),
-        el("button", { class: "guid-chip", type: "button", text: "Копировать имя", onclick: () => copyText(d.name, "Имя диалога") }),
-        d.file ? el("button", { class: "guid-chip", type: "button", text: "Копировать путь", title: d.file, onclick: () => copyText(d.file, "Путь файла") }) : null
+        el("span", { class: "badge", text: `${tr("Узлов", "Nodes")}: ${data.totalNodes}${data.truncated ? "+" : ""}` }),
+        el("button", { class: "guid-chip", type: "button", text: d.guid, title: tr("Скопировать GUID диалога", "Copy dialogue GUID"), onclick: () => copyText(d.guid, tr("GUID диалога", "Dialogue GUID")) }),
+        el("button", { class: "guid-chip", type: "button", text: tr("Копировать имя", "Copy name"), onclick: () => copyText(d.name, tr("Имя диалога", "Dialogue name")) }),
+        d.file ? el("button", { class: "guid-chip", type: "button", text: tr("Копировать путь", "Copy path"), title: d.file, onclick: () => copyText(d.file, tr("Путь файла", "File path")) }) : null
       ),
       entriesBlock,
       questsBlock,
@@ -1282,6 +1362,7 @@
 
     if (window.StoryAtlasGraph) {
       activeDialogGraph = window.StoryAtlasGraph.mountDialogGraph(graphHost, data, {
+        previous,
         getText: (node) => pickFieldText(node.text, ["Text", "Title", "Description"]),
         copyText,
         density: state.mapDensity,
@@ -1292,6 +1373,7 @@
         onResetFocus: () => navigate({ type: "dialog", game: state.game, guid: d.guid, name: d.name }),
         mountInspector: window.StoryAtlasInspector
           ? (inspEl, hooksApi) => window.StoryAtlasInspector.createInspector(inspEl, data, {
+              previous: previous?.inspector,
               game: state.game,
               api,
               cleanText: cleanGameText,
@@ -1312,13 +1394,13 @@
 
   /* ---------- Impact View (Etudes / Flags / Objectives) ---------- */
   async function renderImpactView(main, guid, seq = renderSeq) {
-    main.replaceChildren(el("div", { class: "pane-meta", text: "Загрузка карты влияния..." }));
+    main.replaceChildren(el("div", { class: "pane-meta", text: tr("Загрузка карты влияния...", "Loading impact map…") }));
     let data;
     try {
       data = await api({ action: "impact", game: state.game, guid, limit: 60 });
     } catch (err) {
       if (seq !== renderSeq) return;
-      main.replaceChildren(el("div", { class: "panel-card", text: `Не удалось загрузить влияние: ${err.message}` }));
+      main.replaceChildren(el("div", { class: "panel-card", text: `${tr("Не удалось загрузить влияние", "Could not load the impact map")}: ${err.message}` }));
       return;
     }
     if (seq !== renderSeq) return;
@@ -1343,18 +1425,18 @@
               },
             },
               el("span", {},
-                el("span", { class: "title", text: `${it.op_type}${it.negated ? " (NOT)" : ""}${it.conditional ? " (усл.)" : ""}` }),
+                el("span", { class: "title", text: `${it.op_type}${it.negated ? " (NOT)" : ""}${it.conditional ? tr(" (усл.)", " (conditional)") : ""}` }),
                 el("span", { class: "sub", text: `${it.actor_name} · ${it.act_tag || "other"}` })
               ),
-              el("span", { class: "badge", text: it.dialog_guid ? "Диалог →" : it.actor_kind.replace("Blueprint", "") })
+              el("span", { class: "badge", text: it.dialog_guid ? tr("Диалог →", "Dialogue →") : it.actor_kind.replace("Blueprint", "") })
             ))
-          : el("p", { class: "pane-meta", text: "Записей нет." })
+          : el("p", { class: "pane-meta", text: tr("Записей нет.", "No entries.") })
       )
     );
 
     const conflictsCard = data.conflicting_etudes?.length
       ? el("section", { class: "panel-card" },
-          el("h3", { class: "sub-title mt-0", text: `Конфликтующие этюды (${data.conflicting_etudes.length})` }),
+          el("h3", { class: "sub-title mt-0", text: `${tr("Конфликтующие этюды", "Conflicting etudes")} (${data.conflicting_etudes.length})` }),
           el("div", { class: "link-list" },
             data.conflicting_etudes.map((c) => el("button", {
               type: "button",
@@ -1363,9 +1445,9 @@
             },
               el("span", {},
                 el("span", { class: "title", text: c.etude_name }),
-                el("span", { class: "sub", text: `Группа: ${c.group_name}` })
+                el("span", { class: "sub", text: `${tr("Группа", "Group")}: ${c.group_name}` })
               ),
-              el("span", { class: "badge warn", text: "Конфликт" })
+              el("span", { class: "badge warn", text: tr("Конфликт", "Conflict") })
             ))
           )
         )
@@ -1375,16 +1457,16 @@
       el("h1", { class: "page-title", text: t.name }),
       el("div", { class: "meta-strip" },
         el("span", { class: "badge etude", text: t.kind.replace("Blueprint", "") }),
-        el("span", { class: "badge", text: `Писателей: ${data.counts.writers}` }),
-        el("span", { class: "badge", text: `Читателей: ${data.counts.readers}` }),
-        el("span", { class: "badge epilogue", text: `Эпилогов: ${data.counts.epilogues}` }),
+        el("span", { class: "badge", text: `${tr("Изменяют", "Writers")}: ${data.counts.writers}` }),
+        el("span", { class: "badge", text: `${tr("Проверяют", "Readers")}: ${data.counts.readers}` }),
+        el("span", { class: "badge epilogue", text: `${tr("Эпилогов", "Epilogues")}: ${data.counts.epilogues}` }),
         el("button", { class: "guid-chip", type: "button", text: t.guid, onclick: () => copyText(t.guid, "GUID") })
       ),
       el("div", { class: "two-col" },
-        makeActorList("Кто изменяет (Writers)", data.writers || []),
-        makeActorList("Кто проверяет (Readers)", data.readers || []),
+        makeActorList(tr("Кто изменяет", "Writers"), data.writers || []),
+        makeActorList(tr("Кто проверяет", "Readers"), data.readers || []),
         conflictsCard,
-        data.epilogues?.length ? makeActorList("Влияние на эпилоги", data.epilogues) : null
+        data.epilogues?.length ? makeActorList(tr("Влияние на эпилоги", "Impact on epilogues"), data.epilogues) : null
       )
     );
   }
@@ -1398,14 +1480,22 @@
     } else {
       box.hidden = false;
       box.textContent = msg;
+      if (state.saveFailure) {
+        box.append(el("button", {
+          type: "button", class: "btn-ghost nav-compact", text: "✕",
+          "aria-label": tr("Закрыть предупреждение", "Dismiss warning"),
+          onclick: () => updateSaveBarUi(),
+        }));
+      }
     }
   }
 
-  function updateSaveBarUi() {
+  function updateSaveBarUi(preserveFailure = false) {
+    if (!preserveFailure) state.saveFailure = null;
     const a = state.saves.A;
     const b = state.saves.B;
-    $("saveLabelA").textContent = a ? `A: ${a.label} (${a.game}, гл. ${a.chapter})` : "Сейв A · перетащите .zks или выберите";
-    $("saveLabelB").textContent = b ? `B: ${b.label} (${b.game}, гл. ${b.chapter})` : "+ Сейв B (для сравнения)";
+    $("saveLabelA").textContent = a ? `A: ${a.label} (${a.game}, ${tr("гл.", "ch.")} ${a.chapter})` : tr("Сейв A · выберите .zks или перетащите", "Save A · drop a .zks or browse");
+    $("saveLabelB").textContent = b ? `B: ${b.label} (${b.game}, ${tr("гл.", "ch.")} ${b.chapter})` : tr("+ Сейв B для сравнения", "+ Save B to compare");
     $("saveDropA").classList.toggle("loaded", Boolean(a));
     $("saveDropB").classList.toggle("loaded", Boolean(b));
     $("saveClearA").hidden = !a;
@@ -1415,10 +1505,15 @@
     $("saveResetAll").hidden = !(a || b);
 
     const mismatch = [];
-    if (a && a.game !== state.game) mismatch.push(`Сейв A принадлежит ${a.game}`);
-    if (b && b.game !== state.game) mismatch.push(`Сейв B принадлежит ${b.game}`);
-    if (mismatch.length) {
-      showSaveWarn(`${mismatch.join("; ")}, а открыт Атлас ${state.game}. Оверлей отключён до переключения игры или сброса.`);
+    if (a && a.game !== state.game) mismatch.push(`${tr("Сейв A принадлежит", "Save A belongs to")} ${a.game}`);
+    if (b && b.game !== state.game) mismatch.push(`${tr("Сейв B принадлежит", "Save B belongs to")} ${b.game}`);
+    if (state.saveFailure) {
+      const { name, message } = state.saveFailure;
+      showSaveWarn(`${tr("Не удалось загрузить", "Could not load")} ${name}: ${window.AtlasLanguage.saveError(message)}`);
+    } else if (mismatch.length) {
+      showSaveWarn(`${mismatch.join("; ")}, ${tr("а открыт Атлас", "but this atlas shows")} ${state.game}. ${tr("Оверлей отключён до переключения игры или сброса.", "Switch games or clear the saves to enable the overlay.")}`);
+    } else if (a && b && a.campaign !== b.campaign) {
+      showSaveWarn(tr("Сейвы A и B из разных кампаний. Сравнение может быть неточным.", "A and B belong to different campaigns. Some differences may be misleading."));
     } else {
       showSaveWarn("");
     }
@@ -1429,17 +1524,13 @@
     showSaveWarn("");
     try {
       const parsed = await StorySave.read(file, state.game);
-      if (slot === "B" && state.saves.A && state.saves.A.game === parsed.game) {
-        if (state.saves.A.campaign !== parsed.campaign) {
-          showSaveWarn("Внимание: у Сейва A и Сейва B разные кампании — сравнение может быть некорректным.");
-        }
-      }
       state.saves[slot] = parsed;
       updateSaveBarUi();
-      showToast(`Загружен Сейв ${slot}: ${parsed.label} (${parsed.game})`);
-      renderCurrentView();
+      showToast(`${tr("Загружен Сейв", "Loaded save")} ${slot}: ${parsed.label} (${parsed.game})`);
+      renderCurrentView(true);
     } catch (err) {
-      showSaveWarn(`Не удалось загрузить ${file.name}: ${err.message}`);
+      state.saveFailure = { name: file.name, message: err.message };
+      updateSaveBarUi(true);
     }
   }
 
@@ -1448,28 +1539,28 @@
     const b = state.saves.B;
     setBreadcrumbs([
       { label: state.game, onClick: () => navigate({ type: "overview", game: state.game }) },
-      { label: "Сводка отличий сохранений" },
+      { label: tr("Сводка отличий сохранений", "Save comparison") },
     ]);
     if (!a || !b) {
-      main.replaceChildren(el("div", { class: "panel-card", text: "Загрузите оба сохранения (Сейв A и Сейв B) в панели выше, чтобы увидеть отличия." }));
+      main.replaceChildren(el("div", { class: "panel-card", text: tr("Загрузите оба сохранения, чтобы сравнить их.", "Load saves A and B above to compare them.") }));
       return;
     }
     let changes;
     try {
       changes = StorySave.compare(a, b);
     } catch (err) {
-      main.replaceChildren(el("div", { class: "panel-card", text: `Сравнение невозможно: ${err.message}` }));
+      main.replaceChildren(el("div", { class: "panel-card", text: `${tr("Сравнение невозможно", "Could not compare")}: ${window.AtlasLanguage.saveError(err.message)}` }));
       return;
     }
 
     const groupLabels = {
-      etudes: "Этюды",
-      flags: "Флаги",
-      quests: "Квесты",
-      objectives: "Цели квестов",
-      answers: "Выбранные ответы",
-      cues: "Показанные реплики",
-      dialogs: "Пройденные диалоги",
+      etudes: tr("Этюды", "Etudes"),
+      flags: tr("Флаги", "Flags"),
+      quests: tr("Квесты", "Quests"),
+      objectives: tr("Цели квестов", "Quest objectives"),
+      answers: tr("Выбранные ответы", "Selected answers"),
+      cues: tr("Показанные реплики", "Viewed cues"),
+      dialogs: tr("Пройденные диалоги", "Completed dialogues"),
     };
     const grouped = new Map();
     for (const ch of changes) {
@@ -1495,7 +1586,7 @@
                 el("span", { class: "title", text: ch.id }),
                 el("span", { class: "sub", text: `${String(ch.before ?? "—")} → ${String(ch.after ?? "—")}` })
               ),
-              el("span", { class: "badge", text: "Открыть →" })
+              el("span", { class: "badge", text: tr("Открыть →", "Open →") })
             )
           )
         )
@@ -1503,16 +1594,22 @@
     );
 
     main.replaceChildren(
-      el("h1", { class: "page-title", text: `Сводка отличий: ${a.label} → ${b.label}` }),
+      el("h1", { class: "page-title", text: `${tr("Сводка отличий", "Changes")}: ${a.label} → ${b.label}` }),
       el("div", { class: "meta-strip" },
-        el("span", { class: "badge", text: `Игра: ${a.game}` }),
-        el("span", { class: "badge", text: `Всего изменений: ${changes.length}` })
+        el("span", { class: "badge", text: `${tr("Игра", "Game")}: ${a.game}` }),
+        el("span", { class: "badge", text: `${tr("Всего изменений", "Changes")}: ${changes.length}` })
       ),
-      sections.length ? el("div", { class: "two-col" }, sections) : el("div", { class: "panel-card mt-12", text: "Значимых отличий в сюжетных полях не обнаружено." })
+      sections.length ? el("div", { class: "two-col save-changes" }, sections) : el("div", { class: "panel-card mt-12", text: tr("Значимых отличий в сюжетных полях не обнаружено.", "No story changes found.") })
     );
   }
 
   function wireSaveDrop(slot, dropEl, inputEl, clearBtn) {
+    dropEl.addEventListener("keydown", (ev) => {
+      if (ev.key === " " || ev.key === "Enter") {
+        ev.preventDefault();
+        inputEl.click();
+      }
+    });
     inputEl.addEventListener("change", () => {
       if (inputEl.files?.[0]) loadSaveFile(slot, inputEl.files[0]);
       inputEl.value = "";
@@ -1528,7 +1625,7 @@
     clearBtn.addEventListener("click", () => {
       state.saves[slot] = null;
       updateSaveBarUi();
-      renderCurrentView();
+      renderCurrentView(true);
     });
   }
 
@@ -1539,13 +1636,13 @@
     state.saves.A = state.saves.B;
     state.saves.B = tmp;
     updateSaveBarUi();
-    renderCurrentView();
+    renderCurrentView(true);
   });
   $("saveDiffBtn").addEventListener("click", () => navigate({ type: "save_diff", game: state.game }));
   $("saveResetAll").addEventListener("click", () => {
     state.saves = { A: null, B: null };
     updateSaveBarUi();
-    renderCurrentView();
+    renderCurrentView(true);
   });
 
   /* ---------- Event Wiring & Hotkeys ---------- */
@@ -1561,17 +1658,35 @@
   $("langRU").addEventListener("click", () => applyLang("ru"));
   $("langEN").addEventListener("click", () => applyLang("en"));
 
+  const prefs = document.querySelector(".prefs-menu");
+  document.addEventListener("click", (ev) => {
+    if (!prefs.contains(ev.target)) prefs.open = false;
+  });
+  prefs.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") {
+      prefs.open = false;
+      prefs.querySelector("summary").focus();
+      ev.stopPropagation();
+    }
+  });
   $("themeToggle").addEventListener("click", () => applyTheme(root.dataset.theme === "dark" ? "light" : "dark"));
   $("accentGreen").addEventListener("click", () => applyAccent("green"));
   $("accentGold").addEventListener("click", () => applyAccent("gold"));
   $("accentPurple").addEventListener("click", () => applyAccent("purple"));
 
   $("quitBtn").addEventListener("click", async () => {
+    $("quitBtn").disabled = $("langRU").disabled = $("langEN").disabled = true;
+    await languageWrite;
+    clearInterval(heartbeat);
+    clearTimeout(toastTimer);
+    window.removeEventListener("pagehide", leave);
+    activeDialogGraph?.destroy();
+    ++renderSeq;
     sendLifecycle("quit");
     document.body.replaceChildren(
       el("main", { class: "shutdown-view" },
-        el("h1", { class: "page-title", text: "Сеанс Сюжетного Атласа завершён" }),
-        el("p", { class: "lead-desc", text: "Локальный сервер остановлен. Эту вкладку можно закрыть." })
+        el("h1", { class: "page-title", text: tr("Сеанс Сюжетного Атласа завершён", "Story Atlas closed") }),
+        el("p", { class: "lead-desc", text: tr("Локальный сервер остановлен. Эту вкладку можно закрыть.", "The local server has stopped. You can close this tab.") })
       )
     );
   });
@@ -1595,6 +1710,7 @@
   $("treeFilter").addEventListener("input", () => renderActTree());
 
   document.addEventListener("keydown", (ev) => {
+    if (!$("workspace")) return;
     const tag = (ev.target?.tagName || "").toUpperCase();
     const editing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
     if (ev.key === "/" && !editing && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
@@ -1621,14 +1737,14 @@
   });
 
   /* ---------- Bootstrap ---------- */
-  applyTheme(readCookie("pfkit_theme") || "dark");
-  applyAccent(readCookie("pfkit_accent") || "green");
-  applyLang(readCookie("pfkit_lang") || "ru", false);
+  applyLang(root.lang, false);
+  applyTheme("dark");
+  applyAccent(readCookie("pfkit_accent") || "gold");
   applyDensity(readCookie("pfkit_density") || "normal");
   const savedZoom = parseFloat(readCookie("pfkit_zoom") || "1");
   applyZoom(Number.isFinite(savedZoom) ? savedZoom : 1.0);
   applySidebar(readCookie("pfkit_sidebar") === "1");
   loadStatus().catch((err) => {
-    $("mainView").replaceChildren(el("div", { class: "panel-card", text: `Ошибка подключения к серверу: ${err.message}` }));
+    $("mainView").replaceChildren(el("div", { class: "panel-card", text: `${tr("Ошибка подключения к серверу", "Could not connect to the server")}: ${err.message}` }));
   });
 })();

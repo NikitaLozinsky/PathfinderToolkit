@@ -3,6 +3,8 @@
 (() => {
   "use strict";
 
+  const { tr } = window.AtlasLanguage;
+
   function flip(v) {
     if (v === "true") return "false";
     if (v === "false") return "true";
@@ -31,7 +33,7 @@
           || (actual === "CompletionInProgress" && wanted.has("CompletionInProgress"));
       }
       raw = matched ? "true" : "false";
-      reason = `EtudeStatus(${label}): факт=${actual}, нужно=${[...wanted].join("|")}`;
+      reason = `EtudeStatus(${label}): ${tr("факт", "actual")}=${actual}, ${tr("нужно", "required")}=${[...wanted].join("|")}`;
     } else if (ctype === "FlagUnlocked" && target) {
       if (save.flags?.[target] === undefined) {
         raw = "false";
@@ -42,7 +44,7 @@
         const exc = Boolean(params.exceptValues);
         const matched = vals?.length ? (vals.includes(val) !== exc) : true;
         raw = matched ? "true" : "false";
-        reason = `FlagUnlocked(${label}): значение=${val}`;
+        reason = `FlagUnlocked(${label}): ${tr("значение", "value")}=${val}`;
       }
     } else if ((ctype === "FlagInRange" || ctype === "FlagValue") && target) {
       if (save.flags?.[target] === undefined) {
@@ -53,41 +55,41 @@
         const lo = params.min ?? 0;
         const hi = params.max ?? 0;
         raw = (val >= lo && val <= hi) ? "true" : "false";
-        reason = `${ctype}(${label}): ${val} vs ${lo}..${hi}`;
+        reason = `${ctype}(${label}): ${val} · ${tr("диапазон", "range")} ${lo}..${hi}`;
       }
     } else if ((ctype === "QuestStatus" || ctype === "ObjectiveStatus") && target) {
       const bucket = ctype === "QuestStatus" ? save.quests : save.objectives;
       const actual = bucket?.[target] || "None";
       if (params.state !== undefined) {
         raw = actual === params.state ? "true" : "false";
-        reason = `${ctype}(${label}): факт=${actual}, нужно=${params.state}`;
+        reason = `${ctype}(${label}): ${tr("факт", "actual")}=${actual}, ${tr("нужно", "required")}=${params.state}`;
       } else {
-        return { verdict: "unknown", reason: `${ctype}(${label}): не указан State` };
+        return { verdict: "unknown", reason: `${ctype}(${label}): ${tr("не указан State", "State missing")}` };
       }
     } else if ((ctype === "AnswerSelected" || ctype === "CueSeen" || ctype === "DialogSeen") && target) {
       if (params.currentDialog) {
-        return { verdict: "unknown", reason: `${ctype}(${label}): CurrentDialog=true (только в активной сцене)` };
+        return { verdict: "unknown", reason: `${ctype}(${label}): ${tr("CurrentDialog=true (только в активной сцене", "CurrentDialog=true (active scene only")})` };
       }
       const bKey = ctype === "AnswerSelected" ? "answers" : (ctype === "CueSeen" ? "cues" : "dialogs");
       const bucket = save[bKey];
-      if (!bucket) return { verdict: "unknown", reason: `${ctype}(${label}): список истории отсутствует в .zks` };
+      if (!bucket) return { verdict: "unknown", reason: `${ctype}(${label}): ${tr("список истории отсутствует в .zks", "save contains no history list")}` };
       const matched = Boolean(bucket[target]);
       raw = matched ? "true" : "false";
-      reason = `${ctype}(${label}): в истории=${matched ? "да" : "нет"}`;
+      reason = `${ctype}(${label}): ${tr("в истории", "in history")}=${matched ? tr("да", "yes") : tr("нет", "no")}`;
     } else if ((ctype === "PcMale" || ctype === "PcFemale") && (save.gender === "Male" || save.gender === "Female")) {
       const matched = save.gender === ctype.slice(2);
       raw = matched ? "true" : "false";
-      reason = `${ctype}: пол=${save.gender}`;
+      reason = `${ctype}: ${tr("пол", "gender")}=${save.gender}`;
     } else if (ctype === "CurrentChapter" && params.chapter !== undefined && Number.isInteger(save.chapter)) {
       raw = save.chapter === params.chapter ? "true" : "false";
-      reason = `CurrentChapter: факт=${save.chapter}, нужно=${params.chapter}`;
+      reason = `${tr("CurrentChapter: факт", "CurrentChapter: actual")}=${save.chapter}, ${tr("нужно", "required")}=${params.chapter}`;
     } else if (ctype === "IsCampaign" && target && save.campaign) {
       raw = save.campaign.toLowerCase() === target ? "true" : "false";
-      reason = `IsCampaign(${label}): факт=${save.campaign.slice(0, 8)}`;
+      reason = `IsCampaign(${label}): ${tr("факт", "actual")}=${save.campaign.slice(0, 8)}`;
     } else {
       return {
         verdict: "unknown",
-        reason: label ? `${ctype}(${label}): не вычисляется по .zks` : `${ctype}: не вычисляется по .zks`,
+        reason: label ? `${ctype}(${label}): ${tr("не вычисляется по .zks", "unavailable from .zks")}` : `${ctype}: ${tr("не вычисляется по .zks", "unavailable from .zks")}`,
       };
     }
 
@@ -111,8 +113,8 @@
       if (node.node === "not") {
         const sub = walk(node.child);
         const fv = flip(sub.v);
-        atomResults.set(node, { verdict: fv, reason: fv === "false" ? "NOT(внутренняя группа истинна)" : "" });
-        if (fv === "false") return { v: "false", fr: ["NOT(внутренняя группа истинна)"], ur: [] };
+        atomResults.set(node, { verdict: fv, reason: fv === "false" ? tr("NOT(внутренняя группа истинна)", "NOT(inner group is true)") : "" });
+        if (fv === "false") return { v: "false", fr: [tr("NOT(внутренняя группа истинна)", "NOT(inner group is true)")], ur: [] };
         if (fv === "unknown") return { v: "unknown", fr: [], ur: sub.ur };
         return { v: "true", fr: [], ur: [] };
       }
@@ -138,7 +140,7 @@
         atomResults.set(node, { verdict: v, reason: "" });
         return { v, fr: v === "false" ? fr : [], ur: v === "unknown" ? ur : [] };
       }
-      return { v: "unknown", fr: [], ur: ["неизвестный узел AST"] };
+      return { v: "unknown", fr: [], ur: [tr("неизвестный узел AST", "unknown AST node")] };
     }
 
     const res = walk(ast);
@@ -159,13 +161,13 @@
     const condEvals = new Map();
 
     if (node.showOnceCurrentDialog) {
-      unknownReasons.push("ShowOnceCurrentDialog (зависит от текущей сессии диалога)");
+      unknownReasons.push(tr("ShowOnceCurrentDialog (зависит от текущей сессии диалога)", "ShowOnceCurrentDialog (depends on this dialogue session)"));
     }
     if (node.mythicReq) {
-      unknownReasons.push(`MythicRequirement(${node.mythicReq}): не вычисляется по .zks`);
+      unknownReasons.push(`MythicRequirement(${node.mythicReq}): ${tr("не вычисляется по .zks", "unavailable from .zks")}`);
     }
     if (node.alignmentReq) {
-      unknownReasons.push(`AlignmentRequirement(${node.alignmentReq}): не вычисляется по .zks`);
+      unknownReasons.push(`AlignmentRequirement(${node.alignmentReq}): ${tr("не вычисляется по .zks", "unavailable from .zks")}`);
     }
 
     for (const c of node.conditions || []) {
@@ -206,16 +208,16 @@
     let diffLabel = null;
     if (!a.seen && b.seen) {
       diff = "completed";
-      diffLabel = "✓ пройдено";
+      diffLabel = tr("✓ пройдено", "✓ seen");
     } else if ((a.status === "blocked" || a.status === "unselectable") && b.status === "available") {
       diff = "opened";
-      diffLabel = "+ открылось";
+      diffLabel = tr("+ открылось", "+ unlocked");
     } else if (a.status === "available" && (b.status === "blocked" || b.status === "unselectable")) {
       diff = "closed";
-      diffLabel = "− закрылось";
+      diffLabel = tr("− закрылось", "− locked");
     } else if (a.status !== b.status) {
       diff = "changed";
-      diffLabel = `${a.status} → ${b.status}`;
+      diffLabel = `${STATUS_LABELS[a.status]} → ${STATUS_LABELS[b.status]}`;
     }
     return { primary: b, a, b, diff, diffLabel };
   }
@@ -232,11 +234,11 @@
   }
 
   const STATUS_LABELS = {
-    available: "Доступно сейчас",
-    seen: "Пройдено (ShowOnce)",
-    blocked: "Заблокировано",
-    unselectable: "Недоступно для выбора",
-    unknown: "Неизвестно (?)",
+    get available() { return tr("Доступно сейчас", "Available now"); },
+    get seen() { return tr("Пройдено (ShowOnce)", "Seen (ShowOnce)"); },
+    get blocked() { return tr("Заблокировано", "Blocked"); },
+    get unselectable() { return tr("Недоступно для выбора", "Not selectable"); },
+    get unknown() { return tr("Неизвестно (?)", "Unknown (?)"); },
   };
 
   window.StoryAtlasSave = {

@@ -1,0 +1,50 @@
+{
+  "unitGuid": "5e87340258ff5dd99b6f6443c8b1ef19",
+  "classGuid": "48ac8db94d5de7645906c7d0ad3bcfbd",
+  "archetypeGuid": "758e0061a077e54409a3bf0eb51511e5",
+  "excluded": "3c380607706f209499d951b29d3c44f3",
+  "prior": [
+    "97e216dbb46ae3c4faef90cf6bbe6fd5"
+  ],
+  "steps": [
+    {
+      "level": 3,
+      "attribute": "none",
+      "choices": [
+        "175d1577bb6c9a04baf88eec99c66334"
+      ],
+      "grant": "20b8ea6975554b347b43c6c5f5e65ca8"
+    },
+    {
+      "level": 4,
+      "attribute": "Dexterity",
+      "choices": [
+        "0f8939ae6f220984e8fb568abbdfba95"
+      ]
+    },
+    {
+      "level": 5,
+      "attribute": "none",
+      "choices": [
+        "e0401ecade57d4144978dbd714c4069f",
+        "79042cb55f030614ea29956177977c52"
+      ]
+    },
+    {
+      "level": 6,
+      "attribute": "none",
+      "choices": [
+        "4e219f5894ad0ea4daa0699e28c37b1d"
+      ]
+    },
+    {
+      "level": 7,
+      "attribute": "none",
+      "choices": [
+        "15e7da6645a7f3d41bdad7c8c4b9de1e",
+        "fd5f7b37ab4301c48a88cc196ee5f0ce"
+      ],
+      "grant": "fd5f7b37ab4301c48a88cc196ee5f0ce"
+    }
+  ]
+}

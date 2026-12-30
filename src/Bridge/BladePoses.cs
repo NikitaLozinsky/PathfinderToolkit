@@ -130,7 +130,48 @@ internal static class BladePoses
     }
 
 
-    static bool Capture(string file, UnitEntityData unit, string pose, string clip, float phase, int elevation)
+    internal static void Preview(string file, UnitEntityData unit, float angle, string clip = null, float phase = 0)
+    {
+        if (unit.View?.Pelvis == null || unit.View.HandsEquipment == null)
+            throw new InvalidOperationException("missing_humanoid_view");
+        if (!Capture(file, unit, "model", clip, phase, 18, angle) && !Capture(file, unit, "model", clip, phase, 6, angle))
+            throw new InvalidOperationException("no_visible_geometry");
+    }
+
+    // Compare the stock bind pose to the live pose in the same unit-local frame.
+    static object SkinInfo(Transform root, SkinnedMeshRenderer skin, Mesh baked)
+    {
+        float[] Point(Vector3 p) => new[] { p.x, p.y, p.z };
+        var bind = skin.sharedMesh.bindposes;
+        var local = root.worldToLocalMatrix * skin.transform.localToWorldMatrix;
+        var bones = skin.bones.Select((t,i) => new {
+            name = t?.name, parent = t?.parent?.name,
+            rest = i < bind.Length ? Point((local * bind[i].inverse).MultiplyPoint3x4(Vector3.zero)) : null,
+            live = t ? Point(root.InverseTransformPoint(t.position)) : null
+        }).ToArray();
+        if (baked) baked.RecalculateBounds();
+        else baked = skin.sharedMesh;
+        return new {
+            name = skin.name, mesh = skin.sharedMesh.name, vertices = baked.vertexCount, bones,
+            root = skin.rootBone?.name, min = Point(baked.bounds.min), max = Point(baked.bounds.max)
+        };
+    }
+
+    static object ModelInfo(Transform root, Renderer part, Mesh mesh)
+    {
+        float[] Vec(Vector3 p) => new[] { p.x, p.y, p.z };
+        var local = root.worldToLocalMatrix * part.transform.localToWorldMatrix;
+        var box = mesh.bounds;
+        return new {
+            part.name, center = Vec(local.MultiplyPoint3x4(box.center)),
+            x = Vec(local.MultiplyVector(Vector3.right * box.size.x)),
+            y = Vec(local.MultiplyVector(Vector3.up * box.size.y)),
+            z = Vec(local.MultiplyVector(Vector3.forward * box.size.z)),
+            materials = part.sharedMaterials.Select(m => m ? new { m.name, shader = m.shader?.name, supported = m.shader && m.shader.isSupported } : null).ToArray()
+        };
+    }
+
+    static bool Capture(string file, UnitEntityData unit, string pose, string clip, float phase, int elevation, float? angle = null)
     {
         var hand = unit.View.HandsEquipment.GetSelectedWeaponSet().MainHand;
         var model = hand.VisualModel;
@@ -147,6 +188,8 @@ internal static class BladePoses
         // Keep XZ inside the explored area to avoid the game's fog of war.
         var offset = Vector3.up * elevation;
         var baked = new System.Collections.Generic.List<Mesh>();
+        var rigs = new System.Collections.Generic.List<object>();
+        var geometry = new System.Collections.Generic.List<object>();
         var weapons = new System.Collections.Generic.List<Renderer>();
         var stage = new GameObject("PfKit_Pose");
         var lights = UnityEngine.Object.FindObjectsOfType<Light>().ToDictionary(l => l, l => l.cullingMask);
@@ -167,9 +210,25 @@ internal static class BladePoses
             camera.fieldOfView = 42;
             camera.useOcclusionCulling = false;
             camera.cullingMask = 1 << layer;
+            if (angle.HasValue)
+            {
+                // The stock renderer otherwise applies the current area's depth of field even to a new camera.
+                var features = studio.AddComponent<Owlcat.Runtime.Visual.RenderPipeline.OwlcatAdditionalCameraData>();
+                features.RenderPostProcessing = false;
+                features.AllowDistortion = false;
+                features.AllowDecals = false;
+                features.AllowIndirectRendering = false;
+                features.AllowFog = false;
+                features.AllowLighting = true;
+                features.Dithering = false;
+                features.AllowVfxPreparation = false;
+                features.DisableAllFeatures();
+            }
             var root = unit.View.transform;
-            var center = offset + Vector3.MoveTowards(world, unit.View.Pelvis.position, .65f);
-            studio.transform.position = center + root.right * 2.5f + root.forward * 3.1f + Vector3.up * .8f;
+            var center = offset + (angle.HasValue ? unit.View.Pelvis.position : Vector3.MoveTowards(world, unit.View.Pelvis.position, .65f));
+            studio.transform.position = angle.HasValue
+                ? center + Quaternion.AngleAxis(angle.Value, Vector3.up) * root.forward * 3.4f + Vector3.up * .22f
+                : center + root.right * 2.5f + root.forward * 3.1f + Vector3.up * .8f;
             studio.transform.LookAt(center);
             // Freeze only geometry, never clone unit logic, colliders or effect scripts.
             foreach (var source in parts)
@@ -181,9 +240,11 @@ internal static class BladePoses
                     shape = new Mesh();
                     baked.Add(shape);
                     skin.BakeMesh(shape);
+                    if (angle.HasValue) rigs.Add(SkinInfo(unit.View.transform, skin, shape));
                 }
                 else shape = source.GetComponent<MeshFilter>()?.sharedMesh;
                 if (!shape) continue;
+                if (angle.HasValue) geometry.Add(ModelInfo(root, source, shape));
                 var copy = new GameObject(source.name) { layer = layer };
                 copy.transform.SetParent(stage.transform, false);
                 copy.transform.SetPositionAndRotation(source.transform.position + offset, source.transform.rotation);
@@ -196,7 +257,7 @@ internal static class BladePoses
             foreach (var l in lights.Keys) l.cullingMask &= ~camera.cullingMask;
             var key = studio.AddComponent<Light>();
             key.type = LightType.Directional;
-            key.intensity = 2.5f;
+            key.intensity = angle.HasValue ? 1.15f : 2.5f;
             key.cullingMask = camera.cullingMask;
             rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
             camera.targetTexture = rt;
@@ -208,6 +269,25 @@ internal static class BladePoses
             // Verify that hiding this weapon changes the rendered image (it is not fully occluded).
             var pixels = image.GetPixels32();
             var png = image.EncodeToPNG();
+            if (angle.HasValue)
+            {
+                stage.SetActive(false);
+                camera.Render();
+                RenderTexture.active = rt;
+                image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                int visible = Difference(pixels, image.GetPixels32());
+                if (visible < 1000) return false;
+                File.WriteAllBytes(file + ".png", png);
+                File.WriteAllText(file + ".json", JsonConvert.SerializeObject(new {
+                    instance = unit.UniqueId, studio = true, angle, visible, elevation, frame = Time.frameCount, clip, phase,
+                    model = unit.View.name, meshes = parts.Select(p => p.name), skinned = baked.Count, rigs, geometry,
+                    hiddenRigs = unit.View.GetComponentsInChildren<SkinnedMeshRenderer>()
+                        .Where(s => s.forceRenderingOff && s.sharedMesh)
+                        .Select(s => SkinInfo(unit.View.transform, s, null)).ToArray(),
+                    voice = unit.OriginalBlueprint.Visual.Barks?.AssetGuid.ToString(), level = unit.Progression.CharacterLevel
+                }));
+                return true;
+            }
             foreach (var renderer in weapons) renderer.enabled = false;
             camera.Render();
             RenderTexture.active = rt;
