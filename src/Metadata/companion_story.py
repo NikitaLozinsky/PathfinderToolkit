@@ -67,6 +67,10 @@ def declarations(story):
         names[key] = kind
     for key in sequence(story.get("flags", []), "story.flags"):
         register(key, "flag")
+    if "ambush" in story:
+        register("RoadEncounter", "encounter")
+        register("RoadWitness", "unit")
+        register("RoadBattle", "flag")
     if "room" in story:
         if not isinstance(story["room"], dict):
             raise ValueError("room: expected object")
@@ -174,21 +178,30 @@ def find_anchors(index, term):
                          for name, g, path, node, caption in hits]
 
 
-def insertion_exits(inserts, nodes, transitions):
+def dialog_children(transitions):
     children = defaultdict(set)
     for edge in transitions:
         children[edge["fromKey"]].add(edge["toKey"])
+    return children
+
+
+def branch_nodes(children, roots):
+    stack = list(roots)
+    branch = set()
+    while stack:
+        node = stack.pop()
+        if node not in branch:
+            branch.add(node)
+            stack.extend(children[node])
+    return branch
+
+
+def insertion_exits(inserts, nodes, children):
     claimed = set()
     result = {}
     for name, spec in inserts.items():
         start = [spec[k] for k in ("comment", "choice") if k in spec]
-        stack = list(start)
-        branch = set()
-        while stack:
-            node = stack.pop()
-            if node not in branch:
-                branch.add(node)
-                stack.extend(children[node])
+        branch = branch_nodes(children, start)
         incoming = {n for parent, dest in children.items() if parent not in branch for n in dest & branch}
         if incoming or claimed & branch:
             raise ValueError(f"insertions.{name}: shared dialogue nodes {sorted(incoming | (claimed & branch))}")
@@ -206,9 +219,9 @@ def insertion_exits(inserts, nodes, transitions):
     return result
 
 
-def validate(story, nodes, posts, index):
+def validate(story, nodes, posts, index, children):
     fields(story, ("schema", "roster", "events", "flags", "quests", "banters", "insertions", "speakers",
-                   "stages", "animations", "endings", "epilogue", "items", "objects", "custom", "room"), "story")
+                   "stages", "animations", "endings", "epilogue", "items", "objects", "custom", "room", "ambush"), "story")
     declared = declarations(story)
     stages = story.get("stages", {})
     for flag, group in mapping(stages, "story.stages"):
@@ -262,7 +275,7 @@ def validate(story, nodes, posts, index):
                 row = db.execute("SELECT kind FROM objects WHERE guid=?", (value,)).fetchone()
                 expected = {"unit": "BlueprintUnit", "etude": "BlueprintEtude", "quest": "BlueprintQuest",
                             "objective": "BlueprintQuestObjective", "item": "BlueprintItem",
-                            "mythic": "BlueprintCharacterClass", "area": "BlueprintArea", "flag": "BlueprintUnlockableFlag",
+                            "map": "BlueprintGlobalMap", "edge": "BlueprintGlobalMapEdge", "mythic": "BlueprintCharacterClass", "area": "BlueprintArea", "flag": "BlueprintUnlockableFlag",
                             "entry": "BlueprintAreaEnterPoint", "areaEffect": "BlueprintAbilityAreaEffect",
                             "book": "BlueprintBookPage", "sequence": "BlueprintCueSequence",
                             "answer": "BlueprintAnswer", "cue": "BlueprintCue", "dialog": "BlueprintDialog"}.get(kind)
@@ -438,18 +451,26 @@ def validate(story, nodes, posts, index):
             if not isinstance(spec, dict):
                 raise ValueError(f"{path}: expected trigger")
             kind = spec.get("kind")
-            options = {"enter": (), "condition": (), "travel": ("distance",), "dialogEnd": ("dialog",),
+            options = {"enter": (), "condition": (), "travel": ("distance",),
+                       "zone": ("map", "xz", "radius"), "dialogEnd": ("dialog",),
                        "acquire": ("item",), "near": ("area", "position", "radius")}
             if kind not in options:
                 raise ValueError(f"{path}.kind: unknown trigger {kind}")
             fields(spec, ("kind", *options[kind]), path)
-            for key in ("area", "dialog", "item"):
+            for key in ("area", "dialog", "item", "map"):
                 if key in options[kind]:
                     ref(spec.get(key), key, path + "." + key)
             if kind == "near":
                 vector(spec.get("position"), path + ".position")
-            if kind in ("travel", "near"):
-                key = "radius" if kind == "near" else "distance"
+            if kind == "zone":
+                xz = spec.get("xz")
+                if not isinstance(xz, list) or len(xz) != 2 or any(
+                        type(v) not in (int, float) or not -100000 <= v <= 100000 for v in xz):
+                    raise ValueError(f"{path}.xz: expected finite [x, z]")
+                if "radius" not in spec:
+                    raise ValueError(f"{path}.radius: expected positive distance")
+            if kind in ("travel", "near", "zone"):
+                key = "distance" if kind == "travel" else "radius"
                 value = spec.get(key, 2 if kind == "near" else 0.01)
                 if type(value) not in (int, float) or not 0 < value <= 10000:
                     raise ValueError(f"{path}.{key}: expected positive distance")
@@ -457,20 +478,20 @@ def validate(story, nodes, posts, index):
         bound = set()
         for name, event in story.get("events", {}).items():
             path = "story.events." + name
-            fields(event, ("node", "when", "actions", "once", "trigger", "lines", "scene", "travel"), path)
+            fields(event, ("node", "when", "actions", "once", "trigger", "lines", "scene", "travel", "roadDialog", "marker"), path)
             if "travel" in event:
                 if ("room" not in story or event["travel"] not in ("enter", "return")
                         or nodes.get(event.get("node")) != "answer" or event.get("once") is not False
                         or event.get("actions") or (event["travel"] == "return" and event.get("when"))):
                     raise ValueError(f"{path}.travel: expected repeatable enter/return answer, unconditional for return")
             if "trigger" in event:
-                if "node" in event or not (event.get("actions") or event.get("lines") or event.get("scene")):
+                if "node" in event or not (event.get("actions") or event.get("lines") or event.get("scene") or "roadDialog" in event):
                     raise ValueError(f"{path}.trigger: expected autonomous event with lines or actions")
                 trigger(event["trigger"], path + ".trigger")
             if "scene" in event:
                 loc = path + ".scene"
                 scene = fields(event["scene"], ("dialog", "speaker", "moves"), loc)
-                if "trigger" not in event or event["trigger"]["kind"] == "travel":
+                if "trigger" not in event or event["trigger"]["kind"] in ("travel", "zone"):
                     raise ValueError(f"{loc}: expected a local trigger")
                 ref(scene.get("dialog"), "dialog", loc + ".dialog", own=True)
                 ref(scene.get("speaker", "Companion"), "unit", loc + ".speaker")
@@ -505,6 +526,32 @@ def validate(story, nodes, posts, index):
             if type(event.get("once", False)) is not bool:
                 raise ValueError(f"{path}.once: expected boolean")
             when(event.get("when", {}), path + ".when")
+            if "marker" in event:
+                loc = path + ".marker"
+                mark = fields(event["marker"], ("edge", "objective", "title", "icon", "when"), loc)
+                if event.get("trigger", {}).get("kind") != "zone":
+                    raise ValueError(f"{loc}: expected a zone")
+                ref(mark.get("edge"), "edge", loc + ".edge")
+                if db:
+                    maps = db.execute("""SELECT m.target FROM objects e JOIN links l ON l.source=e.id
+                        JOIN objects p ON p.guid=l.target JOIN links m ON m.source=p.id
+                        WHERE e.guid=? AND l.field IN ('Data.m_Point1','Data.m_Point2')
+                        AND m.field='Data.m_GlobalMap'""", (mark["edge"],)).fetchall()
+                    if len(maps) != 2 or any(guid != event["trigger"]["map"] for guid, in maps):
+                        raise ValueError(f"{loc}.edge: both endpoints must be on the zone map")
+                ref(mark.get("objective"), "objective", loc + ".objective", own=True)
+                text(mark.get("title"), loc + ".title")
+                when(mark.get("when", {}), loc + ".when")
+                if "icon" in mark and (not isinstance(mark["icon"], str) or not mark["icon"].lower().endswith(".png")):
+                    raise ValueError(f"{loc}.icon: expected relative PNG path")
+            if "roadDialog" in event:
+                loc = path + ".roadDialog"
+                if (event.get("trigger", {}).get("kind") != "zone" or event.get("once") is not False
+                        or any(k in event for k in ("node", "actions", "lines", "scene", "travel"))):
+                    raise ValueError(f"{loc}: use zone, once=false and put consequences on answers")
+                if event.get("when", {}).get("roster", {}).get("Companion") not in ("Absent", "InParty"):
+                    raise ValueError(f"{loc}: specify when.roster.Companion as Absent or InParty")
+                ref(event["roadDialog"], "dialog", loc, own=True)
             for i, action in enumerate(sequence(event.get("actions", []), path + ".actions")):
                 loc = f"{path}.actions[{i}]"
                 fields(action, ("give", "complete", "fail", "set", "add", "money"), loc)
@@ -524,4 +571,41 @@ def validate(story, nodes, posts, index):
                             check_stage(flag, val, loc)
                         else:
                             integer(val, f"{loc}.{flag}")
+        if "ambush" in story:
+            spec = fields(story["ambush"], ("zone", "intervene", "entry", "enemy", "witness", "cover",
+                                            "rush", "saved", "lost", "title", "description", "openingDamage"), "ambush")
+            integer(spec.get("openingDamage"), "ambush.openingDamage", 1, 1000)
+            for k in ("title", "description"):
+                text(spec.get(k), "ambush." + k)
+            witness = fields(spec.get("witness"), ("title", "template", "dialog"), "ambush.witness")
+            text(witness.get("title"), "ambush.witness.title")
+            ref(witness.get("dialog"), "dialog", "ambush.witness.dialog", own=True)
+            for k, value, kind in (("entry", spec.get("entry"), "entry"), ("enemy", spec.get("enemy"), "unit"),
+                                   ("witness.template", witness.get("template"), "unit")):
+                if not isinstance(value, str) or not scaffold.GUID_RE.fullmatch(value):
+                    raise ValueError(f"ambush.{k}: expected WotR GUID")
+                ref(value, kind, "ambush." + k)
+            if db:
+                row = db.execute("SELECT path FROM objects WHERE guid=?", (spec["entry"],)).fetchone()
+                if not row or "/Random_Encounters/RE_" not in row[0]:
+                    raise ValueError("ambush.entry: expected a stock random encounter battlefield")
+            events = story["events"]
+            zone = events.get(spec.get("zone")) if isinstance(spec.get("zone"), str) else None
+            if (not zone or not zone.get("roadDialog") or zone["when"]["roster"]["Companion"] != "InParty"
+                    or "Started" not in zone["when"].get("objectives", {}).values()):
+                raise ValueError("ambush.zone: expected a roadDialog with an active companion and objective")
+            for k in ("intervene", "cover", "rush"):
+                ref(spec.get(k), "answer", "ambush." + k, own=True)
+                root = zone["roadDialog"] if k == "intervene" else witness["dialog"]
+                if spec[k] not in branch_nodes(children, [root]) or children[spec[k]]:
+                    raise ValueError(f"ambush.{k}: expected a final answer in {root}")
+                if spec[k] in bound or spec[k] in story.get("roster", {}):
+                    raise ValueError(f"ambush.{k}: use an unbound answer")
+                bound.add(spec[k])
+            for k in ("saved", "lost"):
+                result = events.get(spec.get(k)) if isinstance(spec.get(k), str) else None
+                if not result or not result.get("actions") or set(result) - {"actions", "once"} or not result.get("once", True):
+                    raise ValueError(f"ambush.{k}: expected one-shot outcome with actions only")
+            if spec["saved"] == spec["lost"]:
+                raise ValueError("ambush: outcomes must differ")
     return [key for key, kind in declared.items() if kind == "flag"]

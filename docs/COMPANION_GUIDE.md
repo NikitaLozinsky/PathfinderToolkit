@@ -92,8 +92,70 @@ py -3.13 -X utf8 -B $cli $m --anchors b80cf1f7b31345e3b96364c7b4c3943f
 
 - `banters.BeaconRest` содержит участников, первую фразу, ответ, `weight`, `when` и `unique`. Для повтора используйте `unique: false` и `interval` в привалах. Вес влияет на штатный выбор среди кандидатов. Вторая сторона должна присутствовать. В `rest` проверьте обе фразы во время `AnimationsAndBarks` и изменение записи `PlayedBanters`. Отмена до начала не должна расходовать диалог.
 - `BeaconRoad` запускается по `travel` с минимальным пройденным расстоянием. Укажите `lines` с говорящими и длительностью. На коротком маршруте или при прерывании движения вторая фраза может не успеть прозвучать. Сцену с перемещением в этот момент запускать нельзя.
+- Привяжите событие к месту через `"trigger": {"kind":"zone","map":"38ef391d8b3ee9742ad713ada0b62bed","xz":[-75.31,-33.68],"radius":0.12}`. Возьмите `mapGuid` из `world_routes` и две координаты из `world_travel.samples[].xz`. Нужен GUID BlueprintGlobalMap, а для `world_prepare` нужен GUID области. Проверьте на обычной скорости и с `fast=true`. Зона проверяет отрезок пути фишки отряда, включая последний шаг. Загрузка внутри, остановка, телепорт и переключение на армию не считаются входом. Радиус задан в единицах карты, а не в милях. Сверяйте `PFZone`, `PFLine`, `PFStory` и флаги через `story_facts`.
+- В [истории Миры](../recipes/lantern/story.json) `ChapelPass` с `"once":false` увеличивает счётчик при каждом новом въезде, `WhiteStone` даёт одноразовую реплику после разговора `BeaconRoad`. При отсутствии спутника эти реакции пропускаются. Движение армии их не запускает. Для проверки на копии используйте [CompanionTravel](../checks/CompanionTravel.ps1) с `-Step prepared`, затем [CompanionZone](../checks/CompanionZone.ps1) с `-Step return` и `-Step inside`, каждый раз подставляя новый Saved copy в `-SaveId`.
 - `enter` реагирует на вход, `near` на попадание в радиус в конкретной области, `acquire` на поступление предмета, `dialogEnd` на завершение диалога, `condition` на выполнение условия. Для постановки смотрите `Lesson`, `scene.moves` и `animations`. Проверяйте появление в кадре, проходимость и фактический клип, особенно при смене модели.
 - Для отдельного патча штатного спутника смотрите [пример Сиилы](../recipes/lantern/stock/SeelahLantern.json). Команда `py -3.13 -X utf8 -B src/Metadata/companion_stock.py recipes/lantern/stock/SeelahLantern.json --build artifacts/author/packages` собирает отдельный UMM-архив. В `changes` указывайте только необходимые свойства. Поддержаны `name`, `portraitGuid`, `voiceGuid`, `prefabAssetId`, `alignment`, `stats`, `primaryHandGuid`, `secondaryHandGuid`, `armorGuid`. Патч изменяет свойства блюпринта. Уже созданный экземпляр может иметь собственные сохранённые характеристики и экипировку.
+
+### Встреча до найма и указатели
+
+Образец — [проект Тарена](../recipes/courier/RainCourier.companion.json), [история](../recipes/courier/story.json) и [узлы диалога](../recipes/courier/dialogs/recruitment.dialog.json). Один раз создайте новый `dialog` с отдельным первым `cue` в обычном файле диалогов. Добавьте в `events` следующую запись.
+
+```json
+"RainAtForkEncounter": {
+  "trigger": {"kind":"zone","map":"38ef391d8b3ee9742ad713ada0b62bed","xz":[-72.09,-37.98],"radius":0.45},
+  "once": false,
+  "when": {"roster":{"Companion":"Absent"},"flags":{"RoadDecision":0}},
+  "roadDialog": "RainAtFork"
+}
+```
+
+- Встреча проверяет `Absent` до поиска говорящего в группе. Для разговора с нанятым спутником укажите `InParty`. На карте отряд останавливается, возобновление остаётся за игроком. Не используйте для этого `scene` с локальным перемещением.
+- `once:false` относится к попытке открыть диалог. Сохраните решение в `events` на узлах ответов. Нажатие `Join` со штатным действием `recruit_companion` меняет состав. Если шесть мест заняты, герой уходит в резерв. Для отказа запишите флаг, который исключает повторное предложение и блокирует локальную точку `meeting.when`. Для отсрочки укажите в реплике место встречи и в отдельной зоне проверьте флаг. У Тарена это `RainAtChapelEncounter`. После изменения ключей выполните `--sync`.
+- Для проверки выберите на карте следующую открытую точку за зоной. `world_travel` должен вернуть `interrupted`, затем `story_view` — GUID ваших диалога, реплики и ответов. Вызовите `story_select`, проверьте `world_routes`, `story_facts` по Companion и MeetingNpc. В массиве `state` должен остаться максимум один спутник, в `local` не должно быть временного NPC. Воспроизводимый пример есть в [CompanionMeeting.ps1](../checks/CompanionMeeting.ps1).
+
+Для указателя поместите в событие `zone` объект `marker`. Задайте `edge` из `world_travel.samples[].edge`, собственную цель `objective`, название `title` с `ru` и `en`, при необходимости `when` и относительный путь `icon` к PNG 128×128. Взгляните на `RainAtChapelEncounter` и `WhiteStone`. Без PNG останется золотая отметка с подписью. Указатель относится к вашему проекту, не добавляет локацию и не меняет список целей чужих заданий. Он виден на разведанной дороге у активной цели. Для скрытой встречи оставьте событие без `marker`. Проверка `-Pins` в `CompanionMeeting.ps1` снимает две дистанции камеры и две локализации.
+
+Запускайте `-Step defer -Pins` от локальной копии с Мирой в отряде, начатой целью `ReadMark` и без Тарена. Из новой копии доступны `delayed` и `fail` с `-Pins` и отдельный `roundtrip`. Последний проверяет обе цели после входа в местную область и возвращения на карту. Без указания точки маршрут идёт через Дрезен. При отсутствии выхода там используется технический возврат через `world_prepare`. Для проверки со штатным выходом укажите `-RoundTripPoint` с GUID точки карты. При отсутствии выхода этот режим завершится ошибкой. Прямоугольники `screenshot.poses[].pins` проверяются вместе со снимками. Подписи не перехватывают ввод и не открывают туман. На закрытой дороге или при выборе армии они скрыты. Указатель за границами экрана не рисуется. Для отключения мода закройте игру и вернитесь к совместимому сохранению.
+
+Для проверки совпадающих отметок сделайте копию проекта Тарена через `--copy`. В `RainAtChapelEncounter` этой копии перенесите `trigger.xz` и `marker.edge` из `WhiteStone` Миры. По желанию добавьте значок в `marker.icon`. Сохраните прежние GUID и пересоберите копию. Используйте её вместо исходного пакета Тарена вместе с Мирой. На копии сохранения после `defer -Pins` выполните `CompanionMeeting.ps1 -Step roundtrip -RoundTripPoint c69821ae78cf7614b943fd0098fec57f -Root <путь к копии проекта> -Package $mods -SaveId $deferred`. Маршрут до Утраченного святилища теперь свободен, так как место встречи находится за ним. Проверьте две подписи до входа и после выхода, по одной для каждой активной цели.
+
+### Сюжетная засада на дороге
+
+Откройте [story.json Тарена](../recipes/courier/story.json) и [его диалоги](../recipes/courier/dialogs/recruitment.dialog.json). У уже нанятого Тарена событие `RememberRunner` выдаёт цель `FindRunner` при следующей поездке. Дорога ведёт от Дрезена через Утраченное святилище к западной развилке. `ForestSmoke` останавливает движение только с активным Тареном и начатой целью.
+
+1. В зоне укажите `roadDialog`, `once: false`, `when.roster.Companion: "InParty"` и состояние `Started` одной из своих целей в `when.objectives`. В отказе закройте цель и запишите решение. У Тарена это `RidePast`. Одно лишь открытие диалога ничего не расходует.
+2. В `story.ambush` укажите ключ события в `zone`, конечный ответ о вмешательстве в `intervene`, RU/EN для `title` и `description`. В `entry` нужен GUID штатного входа в боевую область случайных встреч WotR. В примере используется `RE_KareliaForest`. Сверьте вход, доступные выходы и навигацию в игре. В `enemy` задайте GUID обычного противника без чужих сюжетных действий.
+3. У свидетеля задайте `witness.template` для внешности, собственное имя в `title` и ветку `dialog`. Конечные ответы `cover` и `rush` запускают бой. Во втором случае нападающий наносит свидетелю первый удар на `openingDamage`. Подберите величину в игре. Итог зависит от фактической гибели свидетеля. Для всех трёх служебных ответов оставьте `showOnce` выключенным, `onSelect` пустым. Если игра занята другой встречей, можно вернуться к этой развилке и повторить попытку.
+4. Укажите в `saved` и `lost` имена разных одноразовых событий с `actions`. Запишите исход, закройте цель и выдайте награду в нужной ветке. После `--sync` сохраняйте GUID `RoadEncounter`, `RoadWitness`, `RoadBattle` и флагов `Played_*`. Один проект поддерживает одну такую засаду с одним свидетелем и одним противником.
+5. Проверяйте через [CompanionAmbush.ps1](../checks/CompanionAmbush.ps1). На копии с Тареном в активной группе после первой встречи выполните `-Step enter`, отдельно `-Step skip`. Из одного `output.id` в лесу выполните `cover` и `rush`. На каждой возвращённой копии выполните `revisit` с `-ExpectedOutcome` и `-ExpectedMoney` из журнала первого прогона. Значения исхода равны 1 при спасении, 2 при гибели и −1 при обходе. Передавайте оба пакета и `-ExpectedInstance` из `instance.id`. Скрипт сверяет `story_facts.encounter`, журнал, деньги, состав, `combat_state` и позицию отряда. Сохранения из этих проверок остаются локальными.
+
+Проверка берёт базовую сумму из `saved` и требует нулевую выплату при обходе и гибели Рины. Если установлен мод, меняющий доход, вычислите ожидаемую сумму заранее и передайте её через `-ExpectedReward` при `cover`. Например, множитель 1,3 в ToyBox превращает 173 золотых в 225. Для холодной проверки `-ExpectedMoney` задаёт весь кошелёк после награды. Настройки игрока при этом не меняются.
+
+Пример запуска двух готовых проектов из корня Toolkit. Подставьте в `$save` идентификатор изолированной ручной копии у Дрезена, где есть Мира, заняты шесть мест, Тарена ещё нет, а дорога через святилище открыта. У `join` предусмотрено освобождение места на конкретной тестовой копии. Для своей кампании сначала проверьте участника, которого отправляете в резерв.
+
+```powershell
+$cli = 'src/Metadata/companion_project.py'
+$mira = py -3.13 -X utf8 -B $cli recipes/lantern/LanternWarden.companion.json --build artifacts/author/packages | ConvertFrom-Json
+$taren = py -3.13 -X utf8 -B $cli recipes/courier/RainCourier.companion.json --build artifacts/author/packages | ConvertFrom-Json
+$mods = @($mira.folder, $taren.folder)
+./checks/CompanionMeeting.ps1 -Package $mods -SaveId $save -Step join
+# $joined — путь из строки Evidence успешного join
+$road = (Get-Content "$joined/output.id").Trim()
+$actor = (Get-Content "$joined/instance.id").Trim()
+./checks/CompanionAmbush.ps1 -Package $mods -SaveId $road -ExpectedInstance $actor -Step enter
+# $entered — путь из строки Evidence успешного enter
+$inside = (Get-Content "$entered/output.id").Trim()
+./checks/CompanionAmbush.ps1 -Package $mods -SaveId $inside -ExpectedInstance $actor -Step cover
+```
+
+Для проверки без Bridge соберите одноразовый [Witness](../checks/Witness/Entry.cs). В `$deferred` подставьте значение из `output.id` успешного `CompanionMeeting.ps1 -Step defer`. Этот сценарий открывает копию с отложенной встречей и ведёт группу к святилищу. В отдельном запуске `-MenuOnly -CleanPlayer` проверяет только регистрацию обоих модов в меню без Witness и Bridge.
+
+```powershell
+dotnet build checks/Witness/PfPlayerWitness.csproj -c Release
+./checks/CompanionPlayer.ps1 -SaveId $deferred -Package $taren.folder -PartnerPackage $mira.folder -Manifest recipes/courier/RainCourier.companion.json -Step road -RoadDialog RainAtChapel -RoadCue RainAtChapelCue -RoadAnswer JoinAtTurn -Destination c69821ae78cf7614b943fd0098fec57f
+./checks/CompanionRun.ps1 -MenuOnly -CleanPlayer -Package $mods
+```
 
 ### Предметы, сундуки и записки
 
@@ -177,6 +239,7 @@ foreach ($project in 'src/Client','src/Bridge','src/Mcp','checks/Witness') {
 | История | [Story](../checks/CompanionStory.ps1). Выбирайте только показанные ответы. `story_facts` читает факты игры по GUID, `journal` даёт тексты. При отрицательном условии докажите отсутствие варианта. |
 | Личная сцена и чужой диалог | [Scene](../checks/CompanionScene.ps1), [Insert](../checks/CompanionInsert.ps1). Проверьте говорящего, анимацию, видимый текст и исходное продолжение. |
 | Привал и путь | [Rest](../checks/CompanionRest.ps1), [Travel](../checks/CompanionTravel.ps1). Убедитесь в верной фазе и ненулевом движении. Сравните с резервом и повторной попыткой. |
+| Глобальная карта | [Zone](../checks/CompanionZone.ps1), [Meeting](../checks/CompanionMeeting.ps1), [Ambush](../checks/CompanionAmbush.ps1). Для продолжения берите `output.id` и `instance.id` из папки Evidence именно нужного шага. |
 | Два проекта | [Pair](../checks/CompanionPair.ps1). Меняйте по одному одноимённому флагу, сверяйте обоих героев. |
 | Обычный запуск | `./checks/CompanionRun.ps1 -MenuOnly -Package $build.folder` наблюдает регистрацию спутника до главного меню без драйвера и загрузки сохранений. [Player](../checks/CompanionPlayer.ps1) использует для проверки игры с копией временный измерительный мод без Bridge и специальных аргументов. |
 

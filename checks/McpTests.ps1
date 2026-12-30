@@ -144,6 +144,7 @@ try {
     $toolNames=@($tools | ForEach-Object { $_.name })
     foreach ($expectedTool in 'pfkit_status','pfkit_list','pfkit_run','pfkit_wait','pfkit_cancel','pfkit_report','pfkit_search','pfkit_blueprints','pfkit_story','pfkit_snapshot',
         'pfkit_control','camera_focus','camera_rotate','camera_zoom','camera_reset','screenshot','screenshot_turntable',
+        'world_routes','world_travel','world_prepare','world_enter','world_army',
         'area_exits','area_enter','area_return','resume_after_transition','camp','rest','cancel_camp',
         'object_state','object_use','object_loot','story_facts','story_view','story_select','finale_prepare','model_preview','model_walk',
         'move_to','move_to_unit','interact','ability_toggle','ui_probe','ui_act','mod_toggle','dialog_open','dialog_state','dialog_select','dialog_close',
@@ -152,6 +153,11 @@ try {
     }
 
     $kmAction=@{session='a'*32;area='b'*32;actionId='c'*32}
+    if ((Invoke-McpTool $client world_travel ($kmAction+@{destination='d'*32;fast=3})).error.code -ne 'invalid_arguments') {throw 'Accepted custom travel multiplier'}
+    if ((Invoke-McpTool $client world_travel ($kmAction+@{destination='d'*32;fast=$true})).error.code -ne 'offline') {throw 'Accelerated travel unavailable'}
+    if ((Invoke-McpTool $client screenshot ($kmAction+@{locale='bad'})).error.code -ne 'invalid_arguments') {throw 'Accepted unsupported preview locale'}
+    if ((Invoke-McpTool $client world_enter ($kmAction+@{destination='d'*32})).error.code -ne 'offline') {throw 'World location entry unavailable'}
+    if ((Invoke-McpTool $client world_army ($kmAction+@{army='true'})).error.code -ne 'invalid_arguments') {throw 'Accepted invalid army selector'}
     if ((Invoke-McpTool $client resume_after_transition ($kmAction+@{transitionId='bad'})).error.code -ne 'invalid_arguments') {throw 'Accepted invalid transition ID'}
     if ((Invoke-McpTool $client area_enter ($kmAction+@{instance='i';destination='d'*32;pauseAfterLoad=$true})).error.code -ne 'invalid_arguments') {throw 'Accepted synthetic pause option'}
     if ((Invoke-McpTool $client object_state ($kmAction+@{objectGuid='invalid'})).error.code -ne 'invalid_arguments') {throw 'Invalid dynamic object accepted'}

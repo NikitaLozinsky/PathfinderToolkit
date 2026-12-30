@@ -535,6 +535,8 @@ flowchart TD
 
 ```mermaid
 flowchart TD
+    doc_tasks_10_3_1_md["10.3.1 · Повторяемый боевой тест мода через MCP<br/>Выполнена"]
+    style doc_tasks_10_3_1_md stroke-dasharray: 5 5
     doc_tasks_13_1_3_md["13.1.3 · Реестр идентификаторов проекта<br/>Выполнена"]
     style doc_tasks_13_1_3_md stroke-dasharray: 5 5
     doc_tasks_15_2_2_md["15.2.2 · Переход между областями и отдых<br/>Выполнена"]
@@ -549,6 +551,18 @@ flowchart TD
     doc_tasks_19_2_2_md["19.2.2 · Реакции в чужом диалоге и на отдыхе<br/>Выполнена"]
     doc_tasks_19_2_3_md["19.2.3 · Роман, доверие и конфликт отношений<br/>Выполнена"]
     doc_tasks_19_3_1_md["19.3.1 · Финал личной истории и слайды<br/>Выполнена"]
+    doc_tasks_19_4_1_md["19.4.1 · Сюжетная зона на глобальной карте WotR<br/>Выполнена"]
+    doc_tasks_19_4_2_md["19.4.2 · Первая встреча со спутником в пути до найма<br/>Выполнена"]
+    doc_tasks_19_4_3_md["19.4.3 · Квестовая отметка на глобальной карте<br/>Выполнена"]
+    doc_tasks_19_4_4_md["19.4.4 · Сюжетная засада и возвращение на маршрут<br/>Выполнена"]
+    doc_tasks_27_2_3_md["27.2.3 · Встреча, найм и лагерь на карте WotR<br/>Выполнена"]
+    style doc_tasks_27_2_3_md stroke-dasharray: 5 5
+    doc_tasks_27_3_1_md["27.3.1 · Сюжетные условия, действия и журнал изменений состояния<br/>Выполнена"]
+    style doc_tasks_27_3_1_md stroke-dasharray: 5 5
+    doc_tasks_27_3_2_md["27.3.2 · Редактор личных квестов<br/>Выполнена"]
+    style doc_tasks_27_3_2_md stroke-dasharray: 5 5
+    doc_tasks_27_3_3_md["27.3.3 · Реакции в существующих разговорах и на привале<br/>Выполнена"]
+    style doc_tasks_27_3_3_md stroke-dasharray: 5 5
     doc_tasks_19_1_1_md --> doc_tasks_13_1_3_md
     doc_tasks_19_1_1_md --> doc_tasks_18_2_1_md
     doc_tasks_19_1_2_md --> doc_tasks_19_1_1_md
@@ -559,6 +573,15 @@ flowchart TD
     doc_tasks_19_2_3_md --> doc_tasks_19_2_2_md
     doc_tasks_19_3_1_md --> doc_tasks_18_2_2_md
     doc_tasks_19_3_1_md --> doc_tasks_19_2_3_md
+    doc_tasks_19_4_1_md --> doc_tasks_27_3_1_md
+    doc_tasks_19_4_1_md --> doc_tasks_27_3_3_md
+    doc_tasks_19_4_2_md --> doc_tasks_19_4_1_md
+    doc_tasks_19_4_2_md --> doc_tasks_27_2_3_md
+    doc_tasks_19_4_3_md --> doc_tasks_19_4_1_md
+    doc_tasks_19_4_3_md --> doc_tasks_27_3_2_md
+    doc_tasks_19_4_4_md --> doc_tasks_10_3_1_md
+    doc_tasks_19_4_4_md --> doc_tasks_19_4_1_md
+    doc_tasks_19_4_4_md --> doc_tasks_27_3_2_md
 ```
 
 ## [20. Контрольные точки и проверка маршрутов](../stages/20-routes.md)
@@ -612,6 +635,8 @@ flowchart TD
     style doc_tasks_02_2_2_md stroke-dasharray: 5 5
     doc_tasks_06_2_2_md["06.2.2 · Ресурсы после перезапуска и удаления<br/>Выполнена"]
     style doc_tasks_06_2_2_md stroke-dasharray: 5 5
+    doc_tasks_10_3_1_md["10.3.1 · Повторяемый боевой тест мода через MCP<br/>Выполнена"]
+    style doc_tasks_10_3_1_md stroke-dasharray: 5 5
     doc_tasks_15_2_2_md["15.2.2 · Переход между областями и отдых<br/>Выполнена"]
     style doc_tasks_15_2_2_md stroke-dasharray: 5 5
     doc_tasks_17_2_2_md["17.2.2 · Личная комната в существующей зоне<br/>Выполнена"]
@@ -621,6 +646,8 @@ flowchart TD
     doc_tasks_21_1_1_md["21.1.1 · Возможность отдельной сцены WotR<br/>Выполнена"]
     doc_tasks_21_1_2_md["21.1.2 · Изолированная комната с обратным переходом<br/>Выполнена"]
     doc_tasks_21_2_1_md["21.2.1 · Личная локация по квесту спутника<br/>Выполнена"]
+    doc_tasks_21_3_1_md["21.3.1 · Помосты, пандусы и лестницы в квестовой области<br/>Можно начинать"]
+    doc_tasks_21_3_2_md["21.3.2 · Боевая сетка и поиск пути на склоне<br/>Ждёт зависимостей"]
     doc_tasks_21_1_1_md --> doc_tasks_06_2_2_md
     doc_tasks_21_1_2_md --> doc_tasks_02_2_2_md
     doc_tasks_21_1_2_md --> doc_tasks_15_2_2_md
@@ -628,6 +655,9 @@ flowchart TD
     doc_tasks_21_2_1_md --> doc_tasks_17_2_2_md
     doc_tasks_21_2_1_md --> doc_tasks_19_2_1_md
     doc_tasks_21_2_1_md --> doc_tasks_21_1_2_md
+    doc_tasks_21_3_1_md --> doc_tasks_21_2_1_md
+    doc_tasks_21_3_2_md --> doc_tasks_10_3_1_md
+    doc_tasks_21_3_2_md --> doc_tasks_21_3_1_md
 ```
 
 ## [22. Совместимость сохранений между версиями мода](../stages/22-migration.md)

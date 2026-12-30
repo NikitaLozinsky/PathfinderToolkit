@@ -177,6 +177,226 @@
       "answers": [
         "Later"
       ]
+    },
+    {
+      "key": "RainAtFork",
+      "kind": "dialog",
+      "firstCues": {
+        "strategy": "First",
+        "cues": [
+          "RainAtForkCue"
+        ]
+      }
+    },
+    {
+      "key": "RainAtForkCue",
+      "kind": "cue",
+      "locKey": "RainAtForkCue",
+      "text": {
+        "ru": "У дороги стоит промокший гонец. «Я Тарен. Несу донесение в Дрезен. Мне бы не помешала охрана».",
+        "en": "A soaked courier hails you. “Taren. I carry a dispatch to Drezen. I could use an escort.”"
+      },
+      "answers": [
+        "Join",
+        "MeetAtChapel",
+        "SendAway"
+      ]
+    },
+    {
+      "key": "RainAtChapel",
+      "kind": "dialog",
+      "firstCues": {
+        "strategy": "First",
+        "cues": [
+          "RainAtChapelCue"
+        ]
+      }
+    },
+    {
+      "key": "RainAtChapelCue",
+      "kind": "cue",
+      "locKey": "RainAtChapelCue",
+      "text": {
+        "ru": "У поворота к Утраченному святилищу ждёт Тарен. «Как договаривались. Пойдём вместе?»",
+        "en": "Taren is waiting at the turn to the Lost Chapel. “As promised. Shall we travel together?”"
+      },
+      "answers": [
+        "JoinAtTurn",
+        "RefuseAtTurn"
+      ]
+    },
+    {
+      "key": "SendAway",
+      "kind": "answer",
+      "locKey": "SendAway",
+      "text": {
+        "ru": "Иди своей дорогой. С нами ты не пойдёшь.",
+        "en": "Go your own way. You cannot join us."
+      },
+      "onSelect": [],
+      "nextCues": [],
+      "expectedEffect": "Закрывает встречу и исключает дальнейший найм Тарена."
+    },
+    {
+      "key": "MeetAtChapel",
+      "kind": "answer",
+      "locKey": "MeetAtChapel",
+      "text": {
+        "ru": "Встретимся дальше, у поворота к Утраченному святилищу.",
+        "en": "Meet us up ahead, at the turn to the Lost Chapel."
+      },
+      "onSelect": [],
+      "nextCues": [],
+      "expectedEffect": "Тарен ждёт у поворота к Утраченному святилищу."
+    },
+    {
+      "key": "JoinAtTurn",
+      "kind": "answer",
+      "locKey": "JoinAtTurn",
+      "text": {
+        "ru": "Нам пригодится гонец.",
+        "en": "We could use a courier."
+      },
+      "onSelect": [
+        {
+          "type": "recruit_companion",
+          "companion": "Companion",
+          "matchPlayerXpExactly": true
+        }
+      ],
+      "nextCues": [],
+      "expectedEffect": "Найм Тарена и завершение поручения."
+    },
+    {
+      "key": "RefuseAtTurn",
+      "kind": "answer",
+      "locKey": "RefuseAtTurn",
+      "text": {
+        "ru": "Иди своей дорогой. С нами ты не пойдёшь.",
+        "en": "Go your own way. You cannot join us."
+      },
+      "onSelect": [],
+      "nextCues": [],
+      "expectedEffect": "Отказ и провал поручения."
+    },
+    {
+      "key": "ForestWarning",
+      "kind": "dialog",
+      "firstCues": {
+        "strategy": "First",
+        "cues": [
+          "ForestWarningCue"
+        ]
+      }
+    },
+    {
+      "key": "ForestWarningCue",
+      "kind": "cue",
+      "locKey": "ForestWarningCue",
+      "text": {
+        "ru": "Слышите свист? Это сигнал Рины. За деревьями кто-то есть!",
+        "en": "Hear that whistle? Rina's signal. Someone's in the trees!"
+      },
+      "answers": [
+        "Investigate",
+        "RidePast"
+      ]
+    },
+    {
+      "key": "Investigate",
+      "locKey": "Investigate",
+      "kind": "answer",
+      "text": {
+        "ru": "Свернём в лес. Надо ей помочь.",
+        "en": "Into the woods. She needs help."
+      },
+      "onSelect": [],
+      "nextCues": [],
+      "expectedEffect": "Войти в область засады."
+    },
+    {
+      "key": "RidePast",
+      "locKey": "RidePast",
+      "kind": "answer",
+      "text": {
+        "ru": "Объедем. Рисковать не будем.",
+        "en": "Go around. We cannot risk it."
+      },
+      "onSelect": [],
+      "nextCues": [],
+      "expectedEffect": "Обойти засаду и провалить задание."
+    },
+    {
+      "key": "ForestWitness",
+      "kind": "dialog",
+      "firstCues": {
+        "strategy": "First",
+        "cues": [
+          "ForestThanksCue",
+          "ForestWitnessCue"
+        ]
+      }
+    },
+    {
+      "key": "ForestWitnessCue",
+      "kind": "cue",
+      "locKey": "ForestWitnessCue",
+      "text": {
+        "ru": "Меня ранили. У него ещё один дротик. Вон он, у тропы!",
+        "en": "I'm wounded. He has one dart left. There, by the trail!"
+      },
+      "answers": [
+        "TakeCover",
+        "ChargeAhead"
+      ]
+    },
+    {
+      "key": "TakeCover",
+      "locKey": "TakeCover",
+      "kind": "answer",
+      "text": {
+        "ru": "За укрытие, Рина! Мы его задержим.",
+        "en": "Take cover, Rina! We'll hold him off."
+      },
+      "onSelect": [],
+      "nextCues": [],
+      "expectedEffect": "Укрыть дозорную и вступить в бой."
+    },
+    {
+      "key": "ChargeAhead",
+      "locKey": "ChargeAhead",
+      "kind": "answer",
+      "text": {
+        "ru": "В атаку! Рина, держи позицию.",
+        "en": "Charge! Rina, hold your ground."
+      },
+      "onSelect": [],
+      "nextCues": [],
+      "expectedEffect": "Открыть дозорную для первого удара."
+    },
+    {
+      "key": "ForestThanksCue",
+      "kind": "cue",
+      "locKey": "ForestThanksCue",
+      "text": {
+        "ru": "Печать цела. Дальше я сама. Тарену скажите, что в этот раз он успел.",
+        "en": "The seal is intact. I can take it from here. Tell Taren he made it in time."
+      },
+      "answers": [
+        "BackToRoad"
+      ]
+    },
+    {
+      "key": "BackToRoad",
+      "kind": "answer",
+      "locKey": "BackToRoad",
+      "text": {
+        "ru": "Береги себя, Рина.",
+        "en": "Stay safe, Rina."
+      },
+      "onSelect": [],
+      "nextCues": [],
+      "expectedEffect": "Попрощаться после спасения без новой награды."
     }
   ]
 }

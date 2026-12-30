@@ -7,7 +7,9 @@
   },
   "flags": [
     "Trust",
-    "Delivery"
+    "Delivery",
+    "RoadDecision",
+    "PostOutcome"
   ],
   "events": {
     "Support": {
@@ -52,6 +54,266 @@
           }
         }
       ]
+    },
+    "RainAtForkEncounter": {
+      "trigger": {
+        "kind": "zone",
+        "map": "38ef391d8b3ee9742ad713ada0b62bed",
+        "xz": [
+          -72.09,
+          -37.98
+        ],
+        "radius": 0.45
+      },
+      "once": false,
+      "when": {
+        "roster": {
+          "Companion": "Absent"
+        },
+        "flags": {
+          "RoadDecision": 0
+        }
+      },
+      "roadDialog": "RainAtFork"
+    },
+    "RainAtChapelEncounter": {
+      "trigger": {
+        "kind": "zone",
+        "map": "38ef391d8b3ee9742ad713ada0b62bed",
+        "xz": [
+          -72.04,
+          -33.95
+        ],
+        "radius": 0.45
+      },
+      "once": false,
+      "when": {
+        "roster": {
+          "Companion": "Absent"
+        },
+        "flags": {
+          "RoadDecision": 1
+        }
+      },
+      "roadDialog": "RainAtChapel",
+      "marker": {
+        "edge": "a6a1fa0c6f5cb054d9e52fca513937fa",
+        "objective": "MeetAtTurn",
+        "title": {
+          "ru": "Тарен",
+          "en": "Taren"
+        },
+        "when": {
+          "flags": {
+            "RoadDecision": 1
+          }
+        }
+      }
+    },
+    "SendAway": {
+      "node": "SendAway",
+      "actions": [
+        {
+          "set": {
+            "RoadDecision": -1
+          }
+        }
+      ]
+    },
+    "MeetAtChapel": {
+      "node": "MeetAtChapel",
+      "actions": [
+        {
+          "set": {
+            "RoadDecision": 1
+          }
+        },
+        {
+          "give": "MeetAtTurn"
+        }
+      ]
+    },
+    "JoinAtTurn": {
+      "node": "JoinAtTurn",
+      "actions": [
+        {
+          "complete": "MeetAtTurn"
+        }
+      ]
+    },
+    "RefuseAtTurn": {
+      "node": "RefuseAtTurn",
+      "actions": [
+        {
+          "fail": "MeetAtTurn"
+        },
+        {
+          "set": {
+            "RoadDecision": -1
+          }
+        }
+      ]
+    },
+    "RememberRunner": {
+      "trigger": {
+        "kind": "travel",
+        "distance": 0.02
+      },
+      "when": {
+        "quests": {
+          "ForestPost": "None"
+        }
+      },
+      "actions": [
+        {
+          "give": "FindRunner"
+        }
+      ]
+    },
+    "ForestSmoke": {
+      "trigger": {
+        "kind": "zone",
+        "map": "38ef391d8b3ee9742ad713ada0b62bed",
+        "xz": [
+          -77.51,
+          -33.91
+        ],
+        "radius": 0.55
+      },
+      "once": false,
+      "when": {
+        "roster": {
+          "Companion": "InParty"
+        },
+        "objectives": {
+          "FindRunner": "Started"
+        }
+      },
+      "roadDialog": "ForestWarning"
+    },
+    "RidePast": {
+      "node": "RidePast",
+      "actions": [
+        {
+          "fail": "FindRunner"
+        },
+        {
+          "set": {
+            "PostOutcome": -1
+          }
+        }
+      ]
+    },
+    "ForestThanks": {
+      "node": "ForestThanksCue",
+      "once": false,
+      "when": {
+        "flags": {
+          "PostOutcome": 1
+        }
+      }
+    },
+    "RunnerSafe": {
+      "actions": [
+        {
+          "complete": "FindRunner"
+        },
+        {
+          "set": {
+            "PostOutcome": 1
+          }
+        },
+        {
+          "money": 173
+        }
+      ]
+    },
+    "RunnerLost": {
+      "actions": [
+        {
+          "fail": "FindRunner"
+        },
+        {
+          "set": {
+            "PostOutcome": 2
+          }
+        }
+      ]
+    }
+  },
+  "quests": {
+    "Rendezvous": {
+      "title": {
+        "ru": "Письма под дождём",
+        "en": "Letters in the Rain"
+      },
+      "description": {
+        "ru": "Гонец ждёт на дороге у Утраченного святилища.",
+        "en": "The courier waits on the road by the Lost Chapel."
+      },
+      "completion": {
+        "ru": "Тарен присоединился к походу.",
+        "en": "Taren has joined the crusade."
+      },
+      "objectives": {
+        "MeetAtTurn": {
+          "title": {
+            "ru": "Встретить Тарена у поворота",
+            "en": "Meet Taren at the turn"
+          },
+          "final": true
+        }
+      }
+    },
+    "ForestPost": {
+      "title": {
+        "ru": "Прерванная эстафета",
+        "en": "A Broken Relay"
+      },
+      "description": {
+        "ru": "Напарница Тарена везла вторую половину донесения. Поищите её на дороге западнее Утраченного святилища.",
+        "en": "Taren's partner carried the other half of the dispatch. Look for her on the road west of the Lost Chapel."
+      },
+      "completion": {
+        "ru": "Донесение спасено. Обе печати целы.",
+        "en": "The dispatch is safe. Both seals are intact."
+      },
+      "objectives": {
+        "FindRunner": {
+          "title": {
+            "ru": "Найти дозорную Рину",
+            "en": "Find Rina, the lookout"
+          },
+          "final": true
+        }
+      }
+    }
+  },
+  "ambush": {
+    "zone": "ForestSmoke",
+    "intervene": "Investigate",
+    "entry": "41d090f733ced2049a94985e46bd3714",
+    "enemy": "cdbdcfe136c81a4459ec886f030499b4",
+    "witness": {
+      "template": "156cbf90c929bc549ae5fae6f4db9d21",
+      "title": {
+        "ru": "Дозорная Рина",
+        "en": "Rina the Lookout"
+      },
+      "dialog": "ForestWitness"
+    },
+    "cover": "TakeCover",
+    "rush": "ChargeAhead",
+    "openingDamage": 40,
+    "saved": "RunnerSafe",
+    "lost": "RunnerLost",
+    "title": {
+      "ru": "Засада на лесной дороге",
+      "en": "Ambush on the Forest Road"
+    },
+    "description": {
+      "ru": "Впереди дозорная Рина. Поговорите с ней и решите, как встретить нападающего.",
+      "en": "Rina is just ahead. Speak with her and decide how to face the attacker."
     }
   }
 }

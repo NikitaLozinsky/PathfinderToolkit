@@ -100,7 +100,7 @@ internal static partial class Control
             Start(job,p[3]);
         else if (p[3] is "object_state" or "object_loot" && reason!="scene_changed" && active==null && game.Player!=null)
             Start(job,p[3]);
-        else if (p[3] is "world_routes" or "world_travel" && mode=="lab" && reason!="scene_changed" &&
+        else if (p[3] is "world_routes" or "world_travel" or "world_enter" or "world_army" or "camera_zoom" or "camera_reset" or "screenshot" && mode=="lab" && reason!="scene_changed" &&
                  active==null && game.CurrentlyLoadedArea.IsGlobalMap && !game.Player.IsInCombat)
             Start(job,p[3]);
         else if (p[3]=="pfkit_control" && (string)args["operation"]=="units" && reason==null)
@@ -140,7 +140,7 @@ internal static partial class Control
             else if (StoryProbe.IsStoryCommand(command)) DialogAction(job,command);
             else if (command=="resume_after_transition") ResumeArrival(job);
             else if (command is "area_exits" or "area_enter" or "area_return") Travel(job,command);
-            else if (command is "world_routes" or "world_travel") WorldMap(job,command);
+            else if (command is "world_routes" or "world_travel" or "world_enter" or "world_army") WorldMap(job,command);
             else if (command=="world_prepare") PrepareWorld(job);
             else if (command is "camp" or "rest" or "cancel_camp") Camp(job,command);
             else if (command is "ability_toggle") AbilityAction(job,command);

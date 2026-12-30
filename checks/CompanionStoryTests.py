@@ -136,6 +136,107 @@ class StoryTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, why):
                     companion_project.read_project(self.manifest, index=companion_build.INDEX)
 
+    def test_world_zones(self):
+        event = self.source["events"]["BeaconRoad"]
+        zone = {"kind": "zone", "map": "38ef391d8b3ee9742ad713ada0b62bed", "xz": [0, -2.5], "radius": 0.6}
+        event["trigger"] = zone
+
+        def read():
+            self.story.write_text(json.dumps(self.source))
+            companion_project.read_project(self.manifest, index=companion_build.INDEX)
+
+        read()
+        for key, value, why in (
+            ("map", "1fa85e9a735d3f146802b93499124723", "unknown map"),
+            ("xz", [True, 3], "xz"),
+            ("xz", [1], "xz"),
+            ("xz", [0, float("nan")], "xz"),
+            ("radius", -1, "radius"),
+            ("radius", float("inf"), "radius"),
+            ("distance", 20, "distance"),
+        ):
+            with self.subTest(field=key), patch.dict(zone, {key: value}), self.assertRaisesRegex(ValueError, why):
+                read()
+        with patch.dict(zone):
+            del zone["radius"]
+            with self.assertRaisesRegex(ValueError, "radius"):
+                read()
+
+    def test_road_dialog(self):
+        event = {"trigger": dict(self.source["events"]["WhiteStone"]["trigger"]), "once": False,
+                 "when": {"roster": {"Companion": "Absent"}}, "roadDialog": "Dialog"}
+        self.source["events"]["MeetHere"] = event
+
+        def read():
+            self.story.write_text(json.dumps(self.source))
+            return companion_project.read_project(self.manifest, index=companion_build.INDEX)
+
+        self.assertNotIn("Played_MeetHere", read()["content"]["flagKeys"])
+        for change in ({"roadDialog": "CampCue"}, {"when": {}}, {"when": {"roster": {"Companion": "Remote"}}},
+                       {"trigger": {"kind": "travel"}}, {"actions": [{"money": 1}]}):
+            with self.subTest(change=change), patch.dict(event, change), self.assertRaisesRegex(ValueError, "roadDialog"):
+                read()
+
+    def test_map_pins(self):
+        event = self.source["events"]["WhiteStone"]
+        marker = event["marker"]
+
+        def read():
+            self.story.write_text(json.dumps(self.source))
+            return companion_project.read_project(self.manifest, index=companion_build.INDEX)
+
+        read()
+        for key, value, reason in (
+            ("title", {"ru": "Камень"}, "ru and en"), ("objective", "CampCue", "objective"),
+            ("edge", event["trigger"]["map"], "edge"), ("icon", "../outside.png", "icon"),
+            ("icon", "missing.png", "icon"), ("icon", "story.json", "PNG"),
+            ("edge", "ebb15147f33d1d946b58633e7648960f", "zone map"),
+            ("when", {"bad": 1}, "bad"),
+        ):
+            with self.subTest(field=key), patch.dict(marker, {key: value}), self.assertRaisesRegex(ValueError, reason):
+                read()
+        with patch.dict(event, {"trigger": {"kind": "travel"}}), self.assertRaisesRegex(ValueError, "zone"):
+            read()
+        marker["icon"] = "my-pin.png"
+        icon = self.manifest.parent / marker["icon"]
+        icon.write_bytes(b"wrong")
+        with self.assertRaisesRegex(ValueError, "128x128"):
+            read()
+        icon.write_bytes((self.manifest.parent / "art/models/Bronze.png").read_bytes())
+        read()
+        dest = self.manifest.parent.parent / "copy"
+        copy = companion_project.create(dest, copy_from=self.manifest)
+        self.assertEqual((copy.parent / icon.name).read_bytes(), icon.read_bytes())
+
+    def test_ambush(self):
+        manifest = companion_project.create(self.manifest.parent.parent / "courier", copy_from=
+            ROOT / "recipes/courier/RainCourier.companion.json")
+        path = manifest.parent / "story.json"
+        story = json.loads(path.read_bytes())
+
+        def read():
+            path.write_text(json.dumps(story))
+            return companion_project.read_project(manifest, index=companion_build.INDEX)
+
+        self.assertIn("RoadBattle", read()["content"]["flagKeys"])
+        for field, value in (("zone", "RainAtForkEncounter"), ("entry", "unknown"), ("enemy", "Companion"),
+                             ("intervene", "Join"), ("cover", "Investigate"), ("rush", "TakeCover"),
+                             ("openingDamage", True), ("saved", "RidePast"), ("lost", "RunnerSafe")):
+            with self.subTest(field=field), patch.dict(story["ambush"], {field: value}), self.assertRaisesRegex(ValueError, "ambush"):
+                read()
+        with patch.dict(story["ambush"]["witness"], {"dialog": "Dialog"}), self.assertRaisesRegex(ValueError, "final answer"):
+            read()
+        with patch.dict(story["events"]["ForestSmoke"]["when"], {"objectives": {}}), self.assertRaisesRegex(ValueError, "active companion"):
+            read()
+
+        dialog_path = manifest.parent / json.loads(manifest.read_bytes())["dialog"]
+        dialog = json.loads(dialog_path.read_bytes())
+        nodes = {node["key"]: node for node in dialog["nodes"]}
+        for key, change in (("Investigate", {"showOnce": True}), ("ChargeAhead", {"onSelect": nodes["Join"]["onSelect"]})):
+            with self.subTest(key=key), patch.dict(nodes[key], change), self.assertRaisesRegex(ValueError, "ambush"):
+                dialog_path.write_text(json.dumps(dialog))
+                read()
+
     def test_models(self):
         f = self.manifest.parent / json.loads(self.manifest.read_bytes())["assets"]
         models = json.loads(f.read_bytes())

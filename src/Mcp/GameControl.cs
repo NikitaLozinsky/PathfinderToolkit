@@ -12,7 +12,7 @@ internal static class GameControl
         ["area_exits"]=[], ["area_enter"]=["instance","destination"], ["area_return"]=["instance","destination"],
         ["resume_after_transition"]=["transitionId"],
         ["area_confirm"]=["previous"], ["party_move"]=["x","y","z"], ["area_map"]=[],
-        ["world_routes"]=[], ["world_travel"]=["destination"], ["world_prepare"]=["destination"],
+        ["world_routes"]=[], ["world_army"]=["army"], ["world_travel"]=["destination"], ["world_prepare"]=["destination"], ["world_enter"]=["destination"],
         ["camp"]=[], ["rest"]=["campId"], ["cancel_camp"]=["campId"],
         ["dialog_open"]=["instance","dialog"], ["dialog_state"]=["instance","dialog"],
         ["dialog_select"]=["instance","dialog","cue","answer"], ["dialog_close"]=["instance","dialog","cue"],
@@ -49,6 +49,10 @@ internal static class GameControl
     {
         foreach (var name in Fields.Keys) {
             var properties = Keys(name).ToDictionary(k=>k, k=>(object)new {type="string"});
+            if (name=="screenshot") properties["locale"]=new {type="string",@enum=new[]{"enGB","ruRU"},
+                description="Lab world map only. Temporarily resolve dynamic text in another language."};
+            if (name=="world_army") properties["army"]=new {type="boolean"};
+            if (name=="world_travel") properties["fast"]=new {type="boolean",description="Lab only. Triple party speed for this journey."};
             if (name=="pfkit_control") properties["operation"]=new {type="string", @enum=new[]{"status","cancel","units"}};
             if (name=="class_level") {
                 properties["choices"]=new {type="array",maxItems=8,items=new {type="string",pattern="^[a-f0-9]{32}$"}};
@@ -111,6 +115,8 @@ internal static class GameControl
                 "object_use" => "Lab only. Walk to the specified dynamic object and start its native interaction. ",
                 "object_loot" => "Lab only. Collect all items in the open, single matching loot window. ",
                 "world_routes" => "Lab only. List reachable, revealed locations on the current world map. ",
+                "world_army" => "Lab only. Select a crusader army or return to the party on a stationary world map. ",
+                "world_enter" => "Lab only. Enter the single local area at the current revealed point. Use world_routes.entrance as destination. ",
                 "world_prepare" => "Lab fixture. Open the last active world map area at a saved point, without moving the party. ",
                 "world_travel" => "Lab only. Travel to a revealed map point and observe party barks until arrival or interruption. ",
                 "area_enter" => "Walk the party through the specified exit and confirm arrival. ",
@@ -154,6 +160,19 @@ internal static class GameControl
     internal static object Invoke(string root, string name, JsonElement args)
     {
         var keys=Keys(name);
+        if (name=="screenshot" && args.TryGetProperty("locale",out var locale)) {
+            if (locale.ValueKind!=JsonValueKind.String || locale.GetString() is not ("ruRU" or "enGB"))
+                throw new ToolkitErrorException("invalid_arguments","locale");
+            keys=[..keys,"locale"];
+        }
+        if (name=="world_army" && (!args.TryGetProperty("army",out var army) ||
+            army.ValueKind is not (JsonValueKind.True or JsonValueKind.False)))
+            throw new ToolkitErrorException("invalid_arguments","army");
+        if (name=="world_travel" && args.TryGetProperty("fast",out var fast)) {
+            if (fast.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                throw new ToolkitErrorException("invalid_arguments","fast");
+            keys=[..keys,"fast"];
+        }
         if (name == "ui_act") {
             foreach (var k in keys)
                 if (!args.TryGetProperty(k, out _))
@@ -241,7 +260,7 @@ internal static class GameControl
         if (!process.WaitForExit(10000)) {process.Kill(); throw new ToolkitErrorException("unknown","Poll the same actionId");}
         using var response=JsonDocument.Parse(output.GetAwaiter().GetResult());
         var value=response.RootElement;
-        bool travel=name is "area_enter" or "area_return" or "world_prepare";
+        bool travel=name is "area_enter" or "area_return" or "world_prepare" or "world_enter";
         if ((travel || name=="rest") && process.ExitCode==0 && value.GetProperty("state").GetString() is "loading" or "saving" &&
             value.GetProperty("isolated").GetBoolean()) return new {status="running",actionId=id};
         if (process.ExitCode!=0 || value.GetProperty("state").GetString()!="area_ready" ||

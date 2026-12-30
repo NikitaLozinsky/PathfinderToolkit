@@ -4,6 +4,12 @@
 
 Для работы над новым спутником WotR сначала открой [практическое руководство](docs/COMPANION_GUIDE.md), затем нужные части [Тарена](recipes/courier/RainCourier.companion.json) или [Миры](recipes/lantern/LanternWarden.companion.json). Для другого персонажа используй `companion_project.py --new`. Копия существующего проекта сохраняет его идентичность.
 
+[События на глобальной карте](tasks/19.4.1.md) используют `travel.distance` либо `zone` с `mapGuid` карты, двумя координатами XZ и радиусом. См. `world_routes`, `world_travel` и `checks/CompanionZone.ps1`. Предыдущая позиция относится только к одному маршруту. Для знакомства до найма см. `roadDialog` и `RainAtForkEncounter` в [истории Тарена](recipes/courier/story.json). Для указателей см. `marker` в `RainAtChapelEncounter` и `WhiteStone`, `CompanionMeeting.ps1 -Pins` и `world_routes.entrance` для `world_enter`. Решения и прогресс сохраняют штатные флаги и журнал игры.
+
+[Засада Тарена](tasks/19.4.4.md) — `ForestSmoke` → `ForestWarning` → `StartEncounter` после освобождения карты. Проверяй `story_facts.encounter` вместе с областью. Учитывай, что на первом такте загрузки режим может быть None. Ветка риска переводит только местного свидетеля в TrueNeutrals перед ударом, потому что `IsAttackingGreenNPC` защищает CutsceneNeutrals. Исход фиксируется по фактической гибели. [CompanionAmbush.ps1](checks/CompanionAmbush.ps1) проверяет бой, обход, холодную загрузку и возврат. [Команды и схемы](docs/COMPANION_GUIDE.md) в разделе «Сюжетная засада на дороге».
+
+Для [перепадов высоты](tasks/21.3.1.md) проверь обе сетки в `Room.cs` и совместимость плоских планов. Перепады высоты пока только запланированы.
+
 ## Управление игрой через MCP
 
 1. Управляй игрой программно через [MCP](docs/MCP.md) и Bridge. Предпочитай штатные игровые API, затем методы внутриигровых UI-контроллеров и ViewModel. Для локальных проверок допустим CLI с теми же операциями. Проверяй результат по структурированному состоянию игры и событиям.

@@ -73,6 +73,7 @@ def unpack(archive, stage=None):
             if folder != owner or not (
                 file in ("Info.json", owner + ".dll", "Compatibility.json", "INSTALL.txt")
                 or re.fullmatch(r"Portraits/(Small|Medium|Fulllength)\.png", file)
+                or re.fullmatch(r"MapIcons/pin-[A-Za-z_][A-Za-z0-9_]*\.png", file)
                 or re.fullmatch(r"Bundles/[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,120}", file)
             ) or file.endswith(".") or os.path.isreserved(file):
                 raise ValueError(f"Unsupported package entry: {name}")

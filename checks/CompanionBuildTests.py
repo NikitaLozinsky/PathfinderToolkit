@@ -33,12 +33,18 @@ class BuildTests(unittest.TestCase):
         assets = json.loads((copy.parent / data["assets"]).read_bytes())
         for model in assets["models"].values():
             self.assertTrue((copy.parent / model["source"]).is_file())
+        story_path = copy.parent / "story.json"
+        story = json.loads(story_path.read_bytes())
+        (copy.parent / "pin.png").write_bytes((copy.parent / "art/models/Bronze.png").read_bytes())
+        story["events"]["WhiteStone"]["marker"]["icon"] = "pin.png"
+        story_path.write_text(json.dumps(story))
         good = builder.build(copy, self.out)["archive"]
         files = package.unpack(good)["files"]
         self.assertIn("Bundles/lanternwarden.models", files)
         self.assertIn("Bundles/lanternwardenroom.scenes", files)
         self.assertFalse(any(name.endswith((".obj", ".fbx", ".glb", ".py", ".mtl")) for name in files))
-        for suffix in ("lanternwarden.models", "lanternwardenroom.scenes"):
+        self.assertIn("MapIcons/pin-WhiteStone.png", files)
+        for suffix in ("lanternwarden.models", "lanternwardenroom.scenes", "pin-WhiteStone.png"):
             with ZipFile(good) as src, ZipFile(self.root / "missing.zip", "w") as z:
                 for name in src.namelist():
                     if not name.endswith(suffix):

@@ -224,9 +224,16 @@ def validate(root, manifest, spec, ids, dialog, index):
             for i, post in enumerate(posts):
                 if not db.execute("SELECT 1 FROM objects WHERE kind='BlueprintArea' AND guid=?", (post["areaGuid"],)).fetchone():
                     raise ValueError(f"posts[{i}].areaGuid: unknown WotR area")
-    flag_keys = companion_story.validate(story, nodes, posts, index)
+    children = companion_story.dialog_children(dialog["transitions"])
+    flag_keys = companion_story.validate(story, nodes, posts, index, children)
+    if "ambush" in story:
+        # Starting the encounter can be deferred or refused by the map. The answer must remain safe to retry.
+        choices = {story["ambush"][key] for key in ("intervene", "cover", "rush")}
+        for node in dialog["nodes"]:
+            if node["key"] in choices and (node.get("showOnce") or node.get("onSelect")):
+                raise ValueError(f"ambush: {node['key']} must be repeatable with an empty onSelect")
     if "endings" in story:
         story["epilogue"] = {**companion_story.EPILOGUE, **story.get("epilogue", {})}
-    ends = companion_story.insertion_exits(story.get("insertions", {}), nodes, dialog["transitions"])
+    ends = companion_story.insertion_exits(story.get("insertions", {}), nodes, children)
     return dict(identity=ident, portraits="portraits" in manifest, posts=posts, story=story, ids=ids,
                 flagKeys=flag_keys, insertionExits=ends)

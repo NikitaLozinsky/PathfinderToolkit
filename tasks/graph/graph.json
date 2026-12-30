@@ -869,6 +869,34 @@
       "tier": "B"
     },
     {
+      "id": "19.4.1",
+      "name": "Сюжетная зона на глобальной карте WotR",
+      "status": "Выполнена",
+      "category": "Необязательные",
+      "tier": "A"
+    },
+    {
+      "id": "19.4.2",
+      "name": "Первая встреча со спутником в пути до найма",
+      "status": "Выполнена",
+      "category": "Необязательные",
+      "tier": "A"
+    },
+    {
+      "id": "19.4.3",
+      "name": "Квестовая отметка на глобальной карте",
+      "status": "Выполнена",
+      "category": "Необязательные",
+      "tier": "A"
+    },
+    {
+      "id": "19.4.4",
+      "name": "Сюжетная засада и возвращение на маршрут",
+      "status": "Выполнена",
+      "category": "Необязательные",
+      "tier": "B"
+    },
+    {
       "id": "20.1.1",
       "name": "Каталог сюжетных контрольных точек",
       "status": "Выполнена",
@@ -930,6 +958,20 @@
       "status": "Выполнена",
       "category": "Необязательные",
       "tier": "C"
+    },
+    {
+      "id": "21.3.1",
+      "name": "Помосты, пандусы и лестницы в квестовой области",
+      "status": "Можно начинать",
+      "category": "Необязательные",
+      "tier": "B"
+    },
+    {
+      "id": "21.3.2",
+      "name": "Боевая сетка и поиск пути на склоне",
+      "status": "Ждёт зависимостей",
+      "category": "Необязательные",
+      "tier": "B"
     },
     {
       "id": "22.1.1",
@@ -2379,6 +2421,51 @@
       "relation": "depends_on"
     },
     {
+      "source": "19.4.1",
+      "target": "27.3.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "19.4.1",
+      "target": "27.3.3",
+      "relation": "depends_on"
+    },
+    {
+      "source": "19.4.2",
+      "target": "19.4.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "19.4.2",
+      "target": "27.2.3",
+      "relation": "depends_on"
+    },
+    {
+      "source": "19.4.3",
+      "target": "19.4.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "19.4.3",
+      "target": "27.3.2",
+      "relation": "depends_on"
+    },
+    {
+      "source": "19.4.4",
+      "target": "10.3.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "19.4.4",
+      "target": "19.4.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "19.4.4",
+      "target": "27.3.2",
+      "relation": "depends_on"
+    },
+    {
       "source": "20.1.1",
       "target": "05.1.2",
       "relation": "depends_on"
@@ -2476,6 +2563,21 @@
     {
       "source": "21.2.1",
       "target": "21.1.2",
+      "relation": "depends_on"
+    },
+    {
+      "source": "21.3.1",
+      "target": "21.2.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "21.3.2",
+      "target": "10.3.1",
+      "relation": "depends_on"
+    },
+    {
+      "source": "21.3.2",
+      "target": "21.3.1",
       "relation": "depends_on"
     },
     {

@@ -87,21 +87,24 @@ public static partial class Entry
         blueprints.Add(roomDoor);
         doorFlag = (string)Entries(Story["objects"]).SingleOrDefault(o => (string)o.Value["kind"] == "door")?.Value["state"];
         foreach (var row in Entries(Room["npcs"]))
-        {
-            var basis = Lookup<BlueprintUnit>((string)row.Value["template"]);
-            // Only borrow visual references. Do not inherit a story unit's click actions or death triggers.
-            var unit = MakeUnit(false);
-            unit.name = InternalName(row.Name);
-            unit.AssetGuid = BlueprintGuid.Parse(Id(row.Name));
-            unit.LocalizedName = LabelFor(row.Name);
-            unit.Prefab = basis.Prefab;
-            unit.Gender = basis.Gender;
-            unit.Body = basis.Body;
-            if (basis.Race) Set(unit, "m_Race", basis.Race.ToReference<BlueprintRaceReference>());
-            unit.PortraitSafe = basis.PortraitSafe;
-            Set(unit.GetComponent<DialogOnClick>(), "m_Dialog", Ref<BlueprintDialogReference>(Id((string)row.Value["dialog"])));
-            blueprints.Add(unit);
-        }
+            blueprints.Add(StoryNpc(row.Name, row.Value));
+    }
+
+    static BlueprintUnit StoryNpc(string key, JToken spec)
+    {
+        var basis = Lookup<BlueprintUnit>((string)spec["template"]);
+        // Only borrow visual references. Do not inherit a story unit's click actions or death triggers.
+        var unit = MakeUnit(false);
+        unit.name = InternalName(key);
+        unit.AssetGuid = BlueprintGuid.Parse(Id(key));
+        unit.LocalizedName = LabelFor(key);
+        unit.Prefab = basis.Prefab;
+        unit.Gender = basis.Gender;
+        unit.Body = basis.Body;
+        if (basis.Race) Set(unit, "m_Race", basis.Race.ToReference<BlueprintRaceReference>());
+        unit.PortraitSafe = basis.PortraitSafe;
+        Set(unit.GetComponent<DialogOnClick>(), "m_Dialog", Ref<BlueprintDialogReference>(Id((string)spec["dialog"])));
+        return unit;
     }
 
     static void PopulateRoom(Game game)

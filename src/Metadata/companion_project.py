@@ -11,8 +11,8 @@ import companion_scaffold as scaffold
 import dialog_builder as dialogs
 
 
-def check_portrait(path, key, size):
-    error = ValueError(f"portraits.{key}: expected intact {size[0]}x{size[1]} PNG")
+def check_png(path, field, size):
+    error = ValueError(f"{field}: expected intact {size[0]}x{size[1]} PNG")
     if path.stat().st_size > 16 * 1024 * 1024:
         raise error
     data = path.read_bytes()
@@ -40,6 +40,11 @@ def check_portrait(path, key, size):
             break
         pos = end + 4
     raise error
+
+
+def map_icons(story):
+    return {name: f"story.events.{key}.marker.icon" for key, event in story.get("events", {}).items()
+            if (name := event.get("marker", {}).get("icon"))}
 
 
 def read_project(path: Path, *, index=None, sync=False) -> dict:
@@ -86,7 +91,7 @@ def read_project(path: Path, *, index=None, sync=False) -> dict:
         if not isinstance(data["portraits"], dict) or data["portraits"].keys() != dimensions.keys():
             raise ValueError("portraits: expected Small, Medium, Fulllength")
         for k, size in dimensions.items():
-            check_portrait(source("portraits." + k, data["portraits"][k]), k, size)
+            check_png(source("portraits." + k, data["portraits"][k]), "portraits." + k, size)
 
     dialog = None
     if "released" in data:
@@ -139,6 +144,8 @@ def read_project(path: Path, *, index=None, sync=False) -> dict:
         import companion_content as content
         result["version"] = spec["version"]
         result["content"] = content.validate(root, data, spec, ids, dialog, index)
+        for name, field in map_icons(result["content"]["story"]).items():
+            check_png(source(field, name), field, (128, 128))
         if "assets" in data:
             result["content"]["assets"] = assets
         if "room" in data:
@@ -238,6 +245,8 @@ def copy_project(path, destination):
 
 def copy_sources(path, destination, data):
     art = [data["portraitSource"]] if "portraitSource" in data else []
+    if "story" in data:
+        art.extend(map_icons(json.loads((path.parent / data["story"]).read_text(encoding="utf-8-sig"))))
     if "assets" in data:
         import companion_assets
         art += companion_assets.files(json.loads((path.parent / data["assets"]).read_text(encoding="utf-8-sig")))

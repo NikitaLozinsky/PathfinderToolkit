@@ -46,7 +46,10 @@ function Get-PackageFiles([string]$Dir,[string]$Id) {
 function Read-Game([string]$Command,[string]$Arg='') {
     if ((Get-Content $journal -Raw | ConvertFrom-Json).key -cne $run.key) {throw 'Session changed'}
     if (!(Get-Process -Id $run.process -ErrorAction Ignore)) {throw "Game exited before $Command"}
+    # The client returns structured connecting/timeout states with exit code 1 during startup.
+    $PSNativeCommandUseErrorActionPreference=$false
     $reply=& $bridge $Command -Arg $Arg -TimeoutMs 15000 | ConvertFrom-Json
+    if (!$reply.state) {throw "Missing Bridge state for $Command"}
     if ($reply.state -notin 'connecting','timeout','loading' -and
         ($reply.pid -ne $run.process -or $reply.hash -cne $run.hashes.'PathfinderBridge.dll' -or
         (!$reply.isolated -and $reply.reason -ne 'umm'))) {throw "Unexpected reply to $Command, $($reply.state) $($reply.reason)"}
@@ -88,14 +91,14 @@ function Invoke-GameAction([string]$Name,[hashtable]$Fields=@{},[string[]]$Expec
             return $null
         }
         if ($reply.state -in 'timeout','connecting','busy' -or
-            ($reply.state -in 'loading','saving' -and $Name -in 'area_enter','area_return','world_prepare','rest')) {
+            ($reply.state -in 'loading','saving' -and $Name -in 'area_enter','area_return','world_prepare','world_enter','rest')) {
             Start-Sleep -Milliseconds 500
             continue
         }
         if (!$reply.control) {throw "$Name missing control reply, $($reply.state) $($reply.reason)"}
         $v=$reply.control | ConvertFrom-Json
         if ($v.status -in $ExpectedStatus) {
-            if ($Name -in 'area_enter','area_return','world_prepare') {
+            if ($Name -in 'area_enter','area_return','world_prepare','world_enter') {
                 if ($v.data.area -cne $Fields.destination -or $v.data.from -cne $ready.area) {throw 'Unexpected area change'}
                 $ready.area=$v.data.area
             }

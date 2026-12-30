@@ -19,7 +19,8 @@
     "WatchLeverOn",
     "WatchGateOpen",
     "MetKeeper",
-    "NearLens"
+    "NearLens",
+    "ChapelPasses"
   ],
   "events": {
     "AskFire": {
@@ -457,6 +458,42 @@
           }
         }
       ]
+    },
+    "WhiteStone": {
+      "marker": {
+        "edge": "c9de28f4cf84de8438bd3c1874551282",
+        "objective": "ReadMark",
+        "title": {"ru": "Белый камень", "en": "White Stone"},
+        "when": {"roster": {"Companion": "InParty"}}
+      },
+      "trigger": {
+        "kind": "zone",
+        "map": "38ef391d8b3ee9742ad713ada0b62bed",
+        "xz": [-75.31, -33.68],
+        "radius": 0.12
+      },
+      "when": {
+        "unlocked": ["Played_BeaconRoad"]
+      },
+      "lines": [
+        {
+          "speaker": "Companion",
+          "text": {
+            "ru": "Вот тот белый камень. Видишь зарубку? Это знак дозора.",
+            "en": "There's the white stone. See the notch? That's the watch's mark."
+          }
+        }
+      ]
+    },
+    "ChapelPass": {
+      "trigger": {
+        "kind": "zone",
+        "map": "38ef391d8b3ee9742ad713ada0b62bed",
+        "xz": [-72.05, -32.73],
+        "radius": 0.8
+      },
+      "once": false,
+      "actions": [{"add": {"ChapelPasses": 1}}]
     },
     "BeaconRoad": {
       "trigger": {
