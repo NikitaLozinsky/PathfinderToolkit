@@ -1,6 +1,5 @@
 #! python3.13
 """Open the local Story Atlas web interface from Windows Explorer."""
-import ctypes
 from pathlib import Path
 import sys
 
@@ -10,4 +9,5 @@ try:
     import story_viewer
     story_viewer.main()
 except Exception as error:
-    ctypes.windll.user32.MessageBoxW(None, f"Не удалось запустить Сюжетный Атлас.\n{error}", "Pathfinder Toolkit", 16)
+    from ui_language import show_launch_error
+    show_launch_error("Не удалось запустить Сюжетный Атлас.", "Could not open Story Atlas.", error)

@@ -3,6 +3,11 @@ using System.IO;
 using System.Linq;
 using Kingmaker;
 using Kingmaker.View;
+using Kingmaker.Blueprints.Root;
+using Kingmaker.UI;
+using Kingmaker.UI.MVVM;
+using Kingmaker.UI.MVVM._PCView.ServiceWindows.LocalMap;
+using Kingmaker.UI.MVVM._VM.ServiceWindows;
 using Kingmaker.EntitySystem.Entities;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
@@ -22,6 +27,7 @@ internal static partial class Control
 
     static System.Collections.Generic.IEnumerable<UnitEntityData> Actors() =>
         Game.Instance.LoadedAreaState.AllEntityData.OfType<UnitEntityData>().Concat(Game.Instance.Player.Party)
+            .Concat(Game.Instance.Player.RemoteCompanions)
             .Distinct().Where(u=>u.IsInGame && !u.DestroyMark && u.View!=null);
 
     static object Units()
@@ -72,6 +78,83 @@ internal static partial class Control
         return new {x=p.x,y=p.y,z=p.z,angle=rig.transform.eulerAngles.y,distance=1-rig.CameraZoom.CurrentNormalizePosition};
     }
 
+    static void InspectMap(ActionState job)
+    {
+        var game=Game.Instance;
+        var ui=RootUIContext.Instance.InGameVM;
+        var windows=ui?.StaticPartVM?.ServiceWindowsVM;
+        if (mode!="lab" || game.CurrentlyLoadedArea.IsGlobalMap || game.IsFullScreenUI ||
+            windows?.CurrentWindow!=ServiceWindowsType.None || windows.LocalMapVM.Value!=null)
+            throw new InvalidOperationException("map_unavailable");
+        var file=Path.Combine(Folder,job.Id+"-map.png");
+        var start=Time.realtimeSinceStartup;
+        var limit=start+14;
+        var frame=Time.frameCount;
+        bool captured=false,opened=false,closing=false;
+        uint played=0;
+        var audio=BlueprintRoot.Instance.UIRoot.BlueprintUISound.GetSound(UISoundType.MapOpen)?.Id;
+        var eventId=string.IsNullOrEmpty(audio) ? 0u : AkSoundEngine.GetIDFromString(audio);
+        var playing=new uint[64];
+        object result=null;
+        void Close() {
+            if (ReferenceEquals(ui,RootUIContext.Instance.InGameVM) && windows.CurrentWindow==ServiceWindowsType.LocalMap)
+                windows.HandleCloseAll();
+        }
+        job.LongAction=true;
+        Begin(job,()=>{
+            if (game.IsLoadingSave || !ReferenceEquals(scene,game.LoadedAreaState) || !ReferenceEquals(ui,RootUIContext.Instance.InGameVM) ||
+                game.Player.IsInCombat || game.DialogController.Dialog!=null || Time.realtimeSinceStartup>limit)
+                throw new InvalidOperationException("map_interrupted");
+            if (closing) {
+                if (windows.CurrentWindow!=ServiceWindowsType.None || game.IsFullScreenUI || game.IsPaused) return false;
+                job.Finish("ok",result);
+                return true;
+            }
+            var map=windows.LocalMapVM.Value;
+            if (map==null) {
+                if (opened || Time.frameCount-frame>60) throw new InvalidOperationException("map_not_open");
+                return false;
+            }
+            opened=true;
+            if (played==0 && eventId!=0 && game.UI.Common && AkSoundEngine.IsInitialized()) {
+                uint count=(uint)playing.Length;
+                AkSoundEngine.GetPlayingIDsFromGameObject(game.UI.Common.gameObject,ref count,playing);
+                played=playing.Take((int)Math.Min(count,(uint)playing.Length))
+                    .FirstOrDefault(id=>id!=0 && AkSoundEngine.GetEventIDFromPlayingID(id)==eventId);
+            }
+            var draw=map.DrawResult.Value;
+            // LocalMapVM creates the render texture before the parchment opening animation settles.
+            if (draw.Canceled || !draw.ColorRT || !draw.DepthRT || Time.frameCount-frame<24 ||
+                Time.realtimeSinceStartup-start<2f) return false;
+            if (!captured) {ScreenCapture.CaptureScreenshot(file);captured=true;return false;}
+            if (!File.Exists(file) || new FileInfo(file).Length==0) return false;
+            // Record the map texture separately from any zoom or cropping applied by the player's UI.
+            var raw=Path.Combine(Folder,job.Id+"-floor.png");
+            var previous=RenderTexture.active;
+            var image=new Texture2D(draw.ColorRT.width,draw.ColorRT.height,TextureFormat.RGB24,false);
+            try {
+                RenderTexture.active=draw.ColorRT;
+                image.ReadPixels(new Rect(0,0,image.width,image.height),0,0);
+                File.WriteAllBytes(raw,image.EncodeToPNG());
+            } finally {
+                RenderTexture.active=previous;
+                UnityEngine.Object.Destroy(image);
+            }
+            var view=UnityEngine.Object.FindObjectOfType<LocalMapBaseView>();
+            result=new {files=new[]{file,raw},title=map.Title.Value,markers=map.MarkersVm.Count,
+                imageScale=view?.m_Image?.rectTransform.localScale.x,
+                blockScale=view?.m_Image?.rectTransform.parent.localScale.x,
+                frameRect=new[]{draw.ScreenRect.x,draw.ScreenRect.y,draw.ScreenRect.z,draw.ScreenRect.w},
+                width=draw.ColorRT.width,height=draw.ColorRT.height,audio,eventId,played,setting=game.CurrentlyLoadedArea.Setting.ToString(),
+                lights=UnityEngine.Object.FindObjectsOfType<Light>().Where(l=>l.enabled && l.intensity>0)
+                    .GroupBy(l=>l.gameObject.scene.name).Select(g=>new {scene=g.Key,count=g.Count()}).ToArray()};
+            closing=true;
+            Close();
+            return false;
+        },Close);
+        ui.OpenLocalMap();
+    }
+
     static void CameraAction(ActionState job,string command)
     {
         var rig=Game.Instance.UI.GetCameraRig();
@@ -79,6 +162,15 @@ internal static partial class Control
         var args=job.Args;
         var before=new View(rig);
         switch(command) {
+            case "area_map":
+                InspectMap(job);
+                return;
+            case "model_preview":
+                if (mode != "lab") throw new InvalidOperationException("lab_only");
+                var file = Path.Combine(Folder, job.Id);
+                BladePoses.Preview(file, Unit(args), Number(args["angle"], -360, 360));
+                job.Finish("ok", new { files = new[] { file + ".png", file + ".json" } });
+                return;
             case "camera_reset":
                 baseline?.Restore();
                 baseline=null;

@@ -5,12 +5,20 @@ if ($run.adapter -ne 'WotR' -or $run.drive -ne 'route') {throw 'Expected WotR ro
 $dir="artifacts/bridge/$($run.key)"
 $origin=(Get-Content "$dir/ready.json" -Raw|ConvertFrom-Json).area
 $mcp='src/Mcp/bin/Release/net8.0-windows/PathfinderMcp.dll'
-function Invoke-TravelCheck($name,$area=$origin,$fields=@{},$expected='ok',[switch]$Cli) {
-    $id=[guid]::NewGuid().ToString('N')
+function Invoke-TravelCheck($name,$area=$origin,$fields=@{},$expected='ok',[switch]$Cli,
+    $id=[guid]::NewGuid().ToString('N'),[switch]$DropFirstReply) {
     $payload=@{session=$run.key;area=$area;actionId=$id}+$fields
     $request=@{jsonrpc='2.0';id=1;method='tools/call';params=@{name=$name;arguments=$payload}}|ConvertTo-Json -Depth 6 -Compress
     $until=[datetime]::UtcNow.AddSeconds(205)
     Write-Host "$name $id"
+    if ($DropFirstReply) {
+        $request | dotnet $mcp | Out-Null
+        if ($LASTEXITCODE) {throw 'First client failed'}
+        Start-Sleep -Milliseconds 600
+        $log="$env:LOCALAPPDATA/PathfinderToolkit/Control/$($run.key)/actions.jsonl"
+        $accepted=Get-Content $log | ConvertFrom-Json | Where-Object {$_.actionId -eq $id -and $_.status -eq 'accepted'}
+        if (@($accepted).Count -ne 1) {throw 'First client did not reach the game'}
+    }
     do {
         if ($Cli) {$result=dotnet $mcp cli $name ($payload|ConvertTo-Json -Compress)|ConvertFrom-Json}
         else {$result=($request|dotnet $mcp|ConvertFrom-Json).result.structuredContent}
@@ -28,6 +36,35 @@ function Invoke-TravelCheck($name,$area=$origin,$fields=@{},$expected='ok',[swit
         Start-Sleep -Milliseconds 900
     } while ([datetime]::UtcNow -lt $until)
     throw "Unconfirmed $name $id"
+}
+function Test-TransitionPause([string]$Destination='e64ea961b32088948a211ebf28eaf3cd') {
+    $exits=Invoke-TravelCheck area_exits
+    $exit=$exits.exits | Where-Object destination -eq $Destination | Select-Object -First 1
+    if (!$exit) {throw 'No exit to requested area'}
+    $trip=[guid]::NewGuid().ToString('N')
+    $out=Invoke-TravelCheck area_enter $origin @{instance=$exit.instance;destination=$Destination} -id $trip
+    $out|ConvertTo-Json -Compress|Write-Host
+    if ($out.transitionId -ne $trip -or $out.area -ne $Destination -or !$out.paused -or $out.pauseSource -cne 'TeleportParty') {
+        throw 'Missing load pause provenance'
+    }
+    if ((Invoke-TravelCheck area_exits $Destination @{} blocked) -ne 'paused') {throw 'Expected paused area_exits'}
+    $fields=@{transitionId=$trip}
+    $wrong=Invoke-TravelCheck resume_after_transition $Destination @{transitionId=[guid]::NewGuid().ToString('N')} blocked
+    $stale=Invoke-TravelCheck resume_after_transition $origin $fields blocked
+    if ($wrong.reason -ne 'wrong_transition' -or $stale.reason -ne 'scene_changed' -or !$wrong.paused -or !$stale.paused) {
+        throw 'Stale context was not refused'
+    }
+    $id=[guid]::NewGuid().ToString('N')
+    $result=Invoke-TravelCheck resume_after_transition $Destination $fields -id $id -DropFirstReply
+    if ($result.transitionId -ne $trip -or !$result.before -or $result.after -ne $false) {throw 'Resume not confirmed'}
+    $again=Invoke-TravelCheck resume_after_transition $Destination $fields -id $id
+    $completed=Invoke-TravelCheck resume_after_transition $Destination $fields blocked
+    $list=Invoke-TravelCheck area_exits $Destination
+    $log="$env:LOCALAPPDATA/PathfinderToolkit/Control/$($run.key)/actions.jsonl"
+    $events=Get-Content $log|ConvertFrom-Json|Where-Object actionId -eq $id
+    if ($again.after -ne $false -or $completed.reason -ne 'not_paused' -or ($events.status -join ',') -ne 'accepted,ok' -or
+        $list.from -ne $Destination -or $list.returnArea -ne $origin -or !$list.exits.Count) {throw 'Replay or area_exits failed'}
+    Write-Host "PASS $trip resume $id $($out.pauseSource), dropped reply, stale context, single resume, exits=$($list.exits.Count)"
 }
 function Test-Camp {
     $camp=Invoke-TravelCheck camp -Cli
@@ -49,14 +86,10 @@ function Test-Travel([string]$Destination) {
     $out=Invoke-TravelCheck area_enter $origin @{instance=$exit.instance;destination=$Destination}
     if ($out.from -ne $origin -or $out.area -ne $Destination -or $out.area -eq $origin) {throw 'Wrong arrival'}
     $out
-    $until=[datetime]::UtcNow.AddMinutes(2)
-    do {
-        $status=Invoke-TravelCheck pfkit_control $out.area @{operation='status'}
-        if (!$status.reason) {break}
-        if ($status.reason -ne 'paused' -or [datetime]::UtcNow -gt $until) {throw "Arrival blocked: $($status.reason)"}
-        Write-Host 'Game paused after loading. Waiting for resume.'
-        Start-Sleep 3
-    } while ($true)
+    $status=Invoke-TravelCheck pfkit_control $out.area @{operation='status'}
+    if ($status.reason -eq 'paused' -and $out.pauseSource -ceq 'TeleportParty') {
+        Invoke-TravelCheck resume_after_transition $out.area @{transitionId=$out.transitionId}
+    } elseif ($status.reason) {throw "Arrival blocked: $($status.reason)"}
     $list=Invoke-TravelCheck area_exits $out.area
     $back=$list.exits|Where-Object destination -eq $origin|Select-Object -First 1
     if (!$back -or $list.returnArea -ne $origin) {throw 'No return exit'}

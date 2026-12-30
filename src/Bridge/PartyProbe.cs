@@ -22,7 +22,7 @@ internal static class PartyProbe
     private static readonly FieldInfo LifePortraitField = AccessTools.Field(typeof(UnitPortraitPartView), "m_LifePortrait");
     private static readonly FieldInfo DeadPortraitField = AccessTools.Field(typeof(UnitPortraitPartView), "m_DeadPortrait");
 
-    private static string SlotName(UnitBody body, int index)
+    internal static string SlotName(UnitBody body, int index)
     {
         int hands = body.HandsEquipmentSets.Count * 2;
         if (index < hands) return (index % 2 == 0 ? "PrimaryHand" : "SecondaryHand") + index / 2;
@@ -200,6 +200,10 @@ internal static class PartyProbe
                     issues.Add($"identity:{rows.Count}");
                 if (unit == null) return;
                 row.name = unit.CharacterName;
+                row.level = unit.Progression?.CharacterLevel;
+                row.travelling = player.PartyCharacters.Any(r => r.Value == unit);
+                row.capital = player.CapitalPartyMode;
+                row.inGame = unit.IsInGame;
                 row.raceGuid = unit.Progression?.Race?.AssetGuid.ToString();
                 row.portrait = ReadPortrait(unit, uiSprites, issues);
                 if (includeFacts)

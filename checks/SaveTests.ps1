@@ -3,7 +3,7 @@ $ErrorActionPreference='Stop'
 $test=Join-Path (Split-Path $PSScriptRoot) "artifacts/save-tests/$([guid]::NewGuid().ToString('N'))"
 $library=Join-Path $test 'library'
 New-Item -ItemType Directory $test | Out-Null
-function New-ExampleSlot($File,$Amount,$KmType) {
+function New-ExampleSlot($File,$Amount,$KmType,$Dlc='None',$Preset='d673702583d8ca14db0cd2f30363b7d3') {
     $zip=[IO.Compression.ZipFile]::Open($File,'Create')
     try {
         $entries=@{
@@ -12,8 +12,8 @@ function New-ExampleSlot($File,$Amount,$KmType) {
             'party.json'=$(if ($Amount -eq -1) {'{"m_Blueprint": "94c78aad3d124516bd300efd60b86fb2"}'} else {'{}'})
         }
         if ($KmType) {
-            $entries['header.json']='{"Type":"'+$KmType+'","GameId":"game","Area":"fd1b6fa9f788ca24e86bd922a10da080","CompatibilityVersion":1,"CampaignDLC":"None"}'
-            $entries['player.json']='{"StartPreset":"d673702583d8ca14db0cd2f30363b7d3","Money":0,"m_MainCharacter":{"m_UniqueId":"hero"},"PartyCharacters":[{"m_UniqueId":"hero"}]}'
+            $entries['header.json']='{"Type":"'+$KmType+'","GameId":"game","Area":"fd1b6fa9f788ca24e86bd922a10da080","CompatibilityVersion":1,"CampaignDLC":"'+$Dlc+'"}'
+            $entries['player.json']='{"StartPreset":"'+$Preset+'","m_Dialog":{"SelectedAnswers":[]},"m_UnlockableFlags":{"m_UnlockedFlags":[]},"Money":0,"m_MainCharacter":{"m_UniqueId":"hero"},"PartyCharacters":[{"m_UniqueId":"hero"}]}'
         }
         foreach ($key in $entries.Keys) {
             $w=[IO.StreamWriter]::new($zip.CreateEntry($key).Open())
@@ -127,4 +127,16 @@ Assert-Rejected {Import-KmSlot "$test/late.zks"} 'wrong_game_or_campaign'
 $late=Import-KmSlot "$test/late.zks" -ReadOnly
 $copy=Read-KmSlot "$kmLibrary/$($late.id).zks" -ReadOnly
 if ($copy.id -ne $late.id -or $copy.hero -ne 'hero' -or $copy.party[0] -ne 'hero') {throw 'Late copy mismatch'}
-'PASS Kingmaker late manual copy restricted to read-only mode'
+'PASS Kingmaker late manual copy requires an explicit mode'
+New-ExampleSlot "$test/wrong.zks" 0 Manual Varnhold
+New-ExampleSlot "$test/varn.zks" 0 Manual Varnhold '3bdba70ca8ec2694aa8e613ac3e8c51d'
+Assert-Rejected {Import-KmSlot "$test/wrong.zks" -Story -Campaign Varnhold} 'wrong_preset'
+Assert-Rejected {Import-KmSlot "$test/varn.zks" -Story} 'wrong_game_or_campaign'
+Assert-Rejected {Import-KmSlot "$test/varn.zks" -ReadOnly} 'wrong_game_or_campaign'
+Assert-Rejected {Import-KmSlot "$test/late.zks" -Story -Campaign Varnhold} 'wrong_game_or_campaign'
+Assert-Rejected {Import-KmSlot "$test/varn.zks" -Campaign Varnhold} 'invalid_km_mode'
+Assert-Rejected {Import-KmSlot "$test/late.zks" -ReadOnly -Story} 'invalid_km_mode'
+Assert-Rejected {Import-KmSlot "$test/auto.zks" -Story} 'wrong_game_or_campaign'
+$varn=Import-KmSlot "$test/varn.zks" -Story -Campaign Varnhold
+if ($varn.id -eq $late.id -or $varn.campaign -ne 'Varnhold' -or $varn.flags.Count) {throw 'Campaign mismatch'}
+'PASS Kingmaker story mode, campaign and preset guards'

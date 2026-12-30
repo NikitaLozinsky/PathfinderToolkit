@@ -288,7 +288,7 @@ dotnet build src/TestCompanion/TestCompanion.csproj -c Release
 
 ## Переносимый проект спутника
 
-Манифест *.companion.json версии 1 открывается в режиме чтения. Из корня Toolkit выполните одну из команд.
+Команда чтения манифеста *.companion.json версии 1 не изменяет файлы. Из корня Toolkit выполните одну из команд.
 
 ~~~powershell
 py -3.13 -B src/Metadata/companion_project.py recipes/scout.companion.json
@@ -297,7 +297,17 @@ py -3.13 -B src/Metadata/companion_project.py src/TestCompanion/sentry.companion
 
 Переносите манифест вместе с указанными файлами, сохраняя структуру каталогов. В ответе будут владелец, таблица GUID, исходный манифест и для сюжетного проекта граф диалога. Смена каталога сохраняет личность персонажа. Не устанавливайте копию рядом с оригиналом.
 
-Оба варианта требуют целое поле `schema` со значением 1 и `game` со значением WOTR. Пути отсчитываются от каталога манифеста, разделитель — прямой слеш. Запрещены абсолютные пути, выход через .. или ссылки, повторные пути и неизвестные поля манифеста.
+Все варианты требуют целое поле `schema` со значением 1 и `game` со значением WOTR. Пути отсчитываются от каталога манифеста, разделитель — прямой слеш. Запрещены абсолютные пути, выход через .. или ссылки за пределы проекта, повторные пути и неизвестные поля манифеста.
+
+Для нового проекта откройте Pathfinder Companion Studio.pyw или выполните команды ниже. Укажите несуществующий каталог. Кнопка «Новый» выдаёт собственные ID, «Копия» сохраняет все ID. Окно проверяет проект перед записью одного файла, сохраняет черновик рядом с ним и сообщает о внешнем изменении. Правьте перевод найма в dialogs/recruitment.dialog.json через «Диалог…». Файл character.json задаёт начальные тексты при создании. Изменения уже созданного диалога хранятся отдельно.
+
+~~~powershell
+py -3.13 -B src/Metadata/companion_project.py artifacts/MyHero --new MyHero
+py -3.13 -B src/Metadata/companion_studio.py artifacts/MyHero/MyHero.companion.json
+py -3.13 -B src/Metadata/companion_project.py artifacts/MyCopy --copy artifacts/MyHero/MyHero.companion.json
+~~~
+
+- [Мира](../recipes/lantern/LanternWarden.companion.json) объединяет spec, registry и dialog. Владелец, префикс и основные GUID должны совпасть. Поле released ссылается на историю ранее поставленных идентификаторов.
 
 - [Разведчик](../recipes/scout.companion.json) использует поле `spec` с данными companion_scaffold. Восемь GUID задаются через guids или выводятся из id и ключа. Изменение id меняет вычисляемые GUID.
 - [Дозорная](../src/TestCompanion/sentry.companion.json) использует пару `registry` и `dialog` вместо spec. Источник идентификаторов — авторский реестр, включая снятые с использования ключи. Диалог обязан совпадать с реестром по владельцу и ссылкам. Его проверяет dialog_builder в памяти.

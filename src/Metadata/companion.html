@@ -3,49 +3,83 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
 <title>Досье спутника</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font:15px/1.5 'Segoe UI',sans-serif;color:#262e28;background:#f5f1e6;--accent:#924323;--forest:#173c36}
-h1,h2,h3,p{margin:0 0 .7em}h1,h2,h3,.prose{font-family:Georgia,serif;font-weight:400}h1{font-size:36px;line-height:1.15;margin:16px 0 5px}h2{font-size:30px;line-height:1.18}h3{font-size:21px;color:var(--accent);margin-top:22px}button,input,select{font:inherit;color:inherit}button,a{cursor:pointer}button{background:none;border:none;text-align:left;padding:0}a{color:inherit}button:hover,a:hover{color:var(--accent);text-decoration:underline}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #cc8125;outline-offset:2px}
-body{display:grid;grid-template-columns:264px minmax(340px,37%) 1fr;height:100dvh}
-aside,main,article{overflow:auto;scrollbar-width:thin;scrollbar-color:#aca999 transparent;overflow-wrap:anywhere}
-aside{background:var(--forest);color:#f5ebd3;padding:25px 18px}aside header{padding:0 9px 20px}aside header a{color:#d8c69c}aside select{background:#173c36;border:1px solid #749088;border-radius:3px;padding:3px 7px;margin-top:10px;font-size:13px}aside small{color:#d4d5c4}aside h1{overflow-wrap:normal;font-size:clamp(23px,2.2vw,34px)}aside button{width:100%;display:flex;justify-content:space-between;gap:5px;padding:7px 10px;border-radius:3px;font-size:14px}aside button:hover,aside a:hover{color:white}aside button[aria-pressed=true]{background:#f2e8d1;color:#173c36;font-weight:600}aside b{font-weight:400;font-variant-numeric:tabular-nums;opacity:.8}nav div{margin:9px 0;border-top:1px solid #ffffff28}aside footer{font-size:12px;color:#bfcbbd;padding:24px 8px}
-main{background:#fcfaf3;border-right:1px solid #d7d2c3}main header{padding:24px 23px 14px;position:sticky;top:0;background:#fcfaf3;border-bottom:1px solid #d7d2c3;z-index:1}main header h2{font-size:26px}input{width:100%;border:1px solid #c4bdab;border-radius:4px;background:white;padding:9px 13px}small,.hint{color:#666556;font-size:13px}.hint{margin-top:10px}#list button,.jump{display:block;width:100%;padding:14px 23px;border-bottom:1px solid #e2dccf}#list button:hover,.jump:hover{background:#f1ebdc;text-decoration:none}#list button.chosen{background:#efe6d2;box-shadow:inset 4px 0 var(--accent)}#list strong{font-weight:600;color:var(--forest)}#list small,.jump small{display:block;margin-top:4px}#list p{margin:22px}#list .clip{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-article{padding:26px clamp(20px,3vw,62px) 80px}article>div{max-width:820px;margin:auto}.prose{font-size:18px;line-height:1.6;white-space:pre-line}.jump{padding:10px 0;border-color:#d4cbb6;color:var(--forest)}.jump:hover{background:#eee6d7}details{margin:18px 0}summary{cursor:pointer;font-weight:600;color:var(--forest)}pre,code{font:13px/1.5 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}pre{padding:13px;background:#e8e4d9}code{display:block;margin:8px 0;color:#5a5548;user-select:all}.label{color:var(--accent);font-weight:600;margin:8px 0;font-size:13px}.note{padding:14px 17px;border-left:3px solid #ad7541;background:#efe6d0;margin:16px 0}.history{display:flex;gap:15px;margin-bottom:25px;color:var(--forest)}.history button:disabled{opacity:.4;cursor:default}#mobile{display:none}
-@media(max-width:950px){body{grid-template-columns:220px 1fr}article{display:none}body.read article{display:block}body.read main{display:none}#mobile{display:inline}}
-@media(max-width:650px){body{display:block;height:auto}aside{padding:12px 15px}aside header{padding-bottom:8px}aside h1{margin-top:8px}nav{display:flex;overflow:auto;padding-bottom:8px}nav div,aside footer{display:none}nav button{white-space:nowrap;gap:8px}main,article{overflow:visible}main header{padding:17px}article{padding:18px}}
-body{--accent:#852e25;--forest:#203a34;background:#e9d9b8;color:#302620}
-aside{background:linear-gradient(110deg,#15282a,#0e171b);border-right:4px double #a88a54}aside header{text-align:center;border-bottom:1px solid #b593536b;padding-bottom:12px;margin-bottom:10px}aside h1{font-size:27px;color:#f7e7bd;margin:9px auto 3px}
-aside header img{display:block;margin:13px auto 5px;width:113px;height:139px;object-fit:cover;object-position:top;outline:1px solid #cca967;border:4px double #79613c;box-shadow:0 5px 14px #0007}
-aside button[aria-pressed=true]{background:linear-gradient(#773235,#471f22);color:#ffedc4;box-shadow:inset 0 0 0 1px #bf9a58}aside select{background:#1c2524}
-main,main header{background:#f2e6cd}main{border-right:4px double #b79b6e}main header{border-bottom:1px solid #b79b6e}input{border-radius:0;background:#fff7e6;border-color:#c7ad7e}
-#list button,.jump{border-bottom-color:#cbb995}#list button.chosen{background:#dfc79d;box-shadow:inset 4px 0 #802a22}
-#list button:hover,.jump:hover{background:#ead6af}article{background:linear-gradient(90deg,#764c211c,transparent 22px),radial-gradient(ellipse at center,#faf1da,#eedfc0 90%)}article h2{color:#562621;border-bottom:4px double #c5a878;padding-bottom:13px}
-.history{border-bottom:1px solid #bc9e69;padding-bottom:14px;margin-bottom:15px}.note,pre{background:#decaa366}.jump{color:#2b3933}.label{color:#7b2e23}
-.step{border-top:1px solid #b99c67;margin:0;padding:15px 0}.step summary{color:#642a23;font:20px Georgia;line-height:1.35}.step p{margin:14px 0 8px;line-height:1.65}.step .jump{padding-left:12px;border-left:2px solid #af8444;margin:6px 0}.step .jump small{color:#6b5030}
-#list .guideLink{background:#662a27;color:#fff0ce;margin:0;font-size:16px}#list .guideLink:hover{background:#843c32}
-#list .stepLink{color:#60241d;font-family:Georgia;font-size:17px}#list .stepLink small{font:13px 'Segoe UI',sans-serif}
-@media(max-width:650px){aside header img{width:62px;height:76px;float:left;margin:0 10px}aside header{display:flow-root}aside h1{font-size:23px}aside select{margin-top:4px}}
-#savePanel{font:14px/1.45 'Segoe UI',sans-serif;text-align:center;padding:12px 0;overflow-wrap:anywhere}
-#savePanel label,#savePanel button{display:inline-block;cursor:pointer;border:1px solid #bfa471;color:#ffe4aa;padding:6px 9px;border-radius:3px;background:#243936;font:inherit;width:auto;margin:3px;position:relative}
-#savePanel button[hidden]{display:none}#savePanel label:focus-within{outline:2px solid #f9c769}#savePanel input{opacity:0;inset:0;position:absolute;width:100%;height:100%;cursor:pointer}
-#savePanel output{display:block;margin:5px auto 0;max-width:640px}#savePanel{font-size:13px;color:#ddcda9}.reading{padding:14px 16px;margin:10px 0 18px;background:#fff7dc88;border-left:3px solid #916934}.reading>small,.reading>button{display:block;margin:8px 0}.reading button{color:#6e241a;text-decoration:underline}.evidence{font:14px/1.45 'Segoe UI',sans-serif;display:block;white-space:pre-line;margin:5px 0;color:#564638}.positive{color:#185744;font-weight:600}.negative{color:#8b271c;font-weight:600}
+/*dossier_style*/
+body{display:grid;grid-template-columns:clamp(238px,20vw,298px) minmax(310px,34%) minmax(0,1fr);height:100dvh}
+aside,main,article{overflow:auto;scrollbar-width:thin;scrollbar-color:#526777 transparent;overflow-wrap:anywhere}
+h1,h2,h3,p{margin:0 0 .7em}h1{font-size:27px;color:var(--gold)}h2{font-size:28px}h3{font-size:21px;color:var(--gold);margin-top:22px}
+aside{background:#121d27;padding:19px 15px;border-right:1px solid var(--edge)}
+aside header{text-align:center;padding:0 5px 4px;margin-bottom:10px;border-bottom:1px solid var(--edge)}
+aside header a{color:var(--muted);font-size:14px}
+aside h1{margin:12px auto 3px}
+aside header img{display:block;margin:12px auto 0;width:96px;height:118px;object-fit:cover;object-position:top;border:1px solid var(--gold);border-radius:48px 48px 7px 7px}
+aside select{font-size:14px;margin-top:9px}
+aside nav button{width:100%;display:flex;align-items:baseline;justify-content:space-between;gap:6px;text-align:left;border-color:transparent;background:transparent;font-size:14px}
+aside button[aria-pressed=true]{background:#213c40;color:var(--sea);border-color:#36565e;font-weight:600}
+aside b{font-weight:400;font-variant-numeric:tabular-nums;opacity:.8}nav div{margin:9px 0;border-top:1px solid var(--edge)}
+aside footer{font-size:12px;padding:20px 8px}
+aside #savePanel{font-size:13px}aside .ui-language{display:flex;width:fit-content;margin:0 auto 8px}
+main,main header{background:var(--surface)}
+main{border-right:1px solid var(--edge)}
+main header{padding:20px 20px 14px;position:sticky;top:0;z-index:1;border-bottom:1px solid var(--edge)}
+main header h2{font-size:24px}input{width:100%}small,.hint{font-size:13px}.hint{margin-top:9px}
+#list button,.jump{display:block;width:100%;padding:13px 20px;border:0;border-bottom:1px solid var(--edge);border-radius:0;background:transparent;text-align:left}
+#list button:focus-visible,.jump:focus-visible{outline-offset:-3px}
+#list button:hover,.jump:hover{background:#213343;color:var(--text)}
+#list button.chosen{background:#203d40;box-shadow:inset 4px 0 var(--sea)}
+#list strong,.jump,summary{color:var(--sea)}
+#list small,.jump small{display:block;margin-top:4px}
+#list p{margin:22px}#list .clip{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#list .guideLink{background:#493c28;color:#ffe0a4;font-size:16px}
+#list .stepLink{color:var(--gold);font:17px/1.4 Georgia,serif}
+#list .stepLink small{font:13px 'Segoe UI',sans-serif}
+article{padding:22px clamp(20px,3vw,60px) 72px}article>div{max-width:820px;margin:auto}
+article h2{border-bottom:1px solid var(--edge);padding-bottom:14px}
+.prose{font:18px/1.6 Georgia,serif;white-space:pre-line}
+.jump{padding:10px 0}
+details{margin:18px 0}summary{cursor:pointer;font-weight:600}
+pre,code{font:13px/1.5 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+pre{padding:13px;background:var(--surface)}code{display:block;margin:8px 0;color:var(--muted);user-select:all}
+.label{color:var(--gold);font-weight:600;margin:8px 0;font-size:13px}
+.note,.reading{padding:14px 17px;border-left:3px solid var(--gold);background:var(--surface);margin:16px 0}
+.history{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+#mobile{display:none}
+.step{border-top:1px solid var(--edge);margin:0;padding:15px 0}
+.step summary{color:var(--gold);font:20px/1.35 Georgia,serif}
+.step p{margin:14px 0 8px;line-height:1.65}.step .jump{padding-left:12px;border-left:2px solid var(--edge);margin:6px 0}
+.reading>small,.reading>button{display:block;margin:8px 0}
+.reading button{color:var(--sea);text-decoration:underline}
+.evidence{font:14px/1.45 'Segoe UI',sans-serif;display:block;white-space:pre-line;margin:5px 0;color:var(--muted)}
+.positive{color:var(--sea);font-weight:600}.negative{color:#ff9a8d;font-weight:600}
+@media(max-width:950px){body{grid-template-columns:220px minmax(0,1fr)}article{display:none}body.read article{display:block}body.read main{display:none}#mobile{display:inline}}
+@media(max-width:650px){body{display:block;height:auto}aside{padding:12px 15px}aside header{display:flow-root}aside header img{width:62px;height:76px;float:left;margin:0 10px}aside .ui-language{display:inline-flex;margin:0 10px 6px 0}aside h1{font-size:23px;margin-top:8px}nav{display:flex;overflow:auto;padding-bottom:8px}nav div,aside footer{display:none}nav button{white-space:nowrap;gap:8px}main,article{overflow:visible}main header{padding:17px}article{padding:18px}}
+
 </style>
-<aside><header><a id="catalog" href="../index.html">← Все спутники</a><h1 id="title"></h1><small id="game"></small><br><select aria-label="Форма обращения"><option>Герой</option><option>Героиня</option></select><div id="savePanel"><label>Открыть сохранение<input type="file" multiple accept=".zks" aria-label="Выбрать сохранение"></label><button type="button" hidden>Сбросить</button><button hidden type="button" id="reverse">Поменять местами</button><output aria-live="polite"></output></div></header><nav aria-label="Разделы"></nav><footer id="revision"></footer></aside>
-<main><header><h2 id="heading"></h2><input type="search" aria-label="Искать в разделе" placeholder="Текст, имя, GUID или условие"><div id="count" class="hint" aria-live="polite"></div></header><div id="list"></div></main>
-<article><div><div class="history"><button id="mobile">К списку</button><button id="back">← Назад</button><button id="forward">Вперёд →</button></div><div id="detail"></div></div></article>
+<aside><header><div class="ui-language" role="group" aria-label="Язык интерфейса"><button type="button" lang="ru" aria-pressed="true">RU</button><button type="button" lang="en" aria-pressed="false">EN</button></div><a id="catalog" href="../index.html" data-en="← All companions">← Все спутники</a><h1 id="title"></h1><small id="game"></small><br><select aria-label="Форма обращения" data-en-label="Form of address"><option data-en="Hero">Герой</option><option data-en="Heroine">Героиня</option></select><div id="savePanel"><label data-en="Open save">Открыть сохранение<input type="file" multiple accept=".zks" aria-label="Выбрать сохранение" data-en-label="Select a save"></label><button type="button" hidden data-en="Clear">Сбросить</button><button hidden type="button" id="reverse" data-en="Swap saves">Поменять местами</button><output aria-live="polite"></output></div></header><nav aria-label="Разделы" data-en-label="Sections"></nav><footer id="revision"></footer></aside>
+<main><header><h2 id="heading"></h2><input type="search" aria-label="Искать в разделе" data-en-label="Search this section" placeholder="Текст, имя, GUID или условие" data-en-placeholder="Text, name, GUID or condition"><div id="count" class="hint" aria-live="polite"></div></header><div id="list"></div></main>
+<article><div><div class="history"><button id="mobile" data-en="Back to list">К списку</button><button id="back" data-en="← Back">← Назад</button><button id="forward" data-en="Forward →">Вперёд →</button></div><div id="detail"></div></div></article>
 <script>
 const data=/*DATA*/;
 /*save*/
 /*save_panel*/
 const R=data.records,S=data.sections,$=s=>document.querySelector(s),detail=$('#detail'),input=$('input[type=search]');
-const sections={quests:'Задания',goals:'Цели заданий',events:'События квестов',locations:'Открытие локаций',nearby:'Общие сцены карты',romance:'Ветки романа',states:'Состояния романа',dialogue:'Именные диалоги',speech:'Реплики',camp:'Разговоры на привале',scenes:'Другие диалоги',endings:'Эпилоги',flags:'Флаги и истории',references:'Условия и действия',mentions:'Упоминания',units:'Варианты юнита'};
-const descriptions={quests:'Связи по названию, каталогу и списку личных заданий. Включены встречи, поручения и DLC.',romance:'Сначала показаны точки входа и изменения отношений. Откройте путь и проверьте условия выбора.',locations:'Действия UnlockLocation в цепочках персонажа. Некоторые открывают одну и ту же точку.',nearby:'В диалоге есть связь со спутником, но открыть точку может другая ветка.',speech:'Только явный говорящий. При неявном собеседнике ищите в диалогах.',camp:'Реплики спутника выделены, ответы остальных сохранены для контекста.',mentions:'Текстовое совпадение. Авторство реплики не установлено по имени.',endings:'Варианты финала из графа эпилогов, включая условия и упоминания.',units:'Основной GUID и кандидаты по именам версий юнита.',scenes:'Диалоги с участием персонажа, проверкой состояния или связанным действием.',states:'Откройте состояние, чтобы увидеть, что его запускает и завершает.'};
-const types={Cue:'Реплика',Answer:'Ответ игрока',AnswersList:'Варианты ответа',Dialog:'Диалог',Quest:'Задание',QuestObjective:'Цель',Etude:'Этюд',UnlockableFlag:'Флаг',BarkBanter:'Привал',BookPage:'Страница',Unit:'Юнит',GlobalMapPoint:'Точка карты',Location:'Локация',CompanionStory:'История спутника',Check:'Проверка',CueSequence:'Последовательность'};
-const ops={StartEtude:'Начать этюд',CompleteEtude:'Завершить этюд',UnlockFlag:'Открыть флаг',LockFlag:'Закрыть флаг',UnlockLocation:'Открыть локацию',GiveObjective:'Дать цель',SetObjectiveStatus:'Изменить цель',RomanceIncrease:'Повысить симпатию',RomanceDecrease:'Снизить симпатию',RomanceLock:'Заблокировать роман',objective:'Цель',speaker:'Говорящий',listener:'Слушатель',IncrementFlagValue:'Изменить счётчик'};
+let sections,descriptions,types,ops,heroTitle;
+function readLabels(){
+ heroTitle=ui(data.title,heroName(data.token));
+ sections={quests:ui('Задания',"Quests"),goals:ui('Цели заданий',"Quest Objectives"),events:ui('События квестов',"Quest Events"),locations:ui('Открытие локаций',"Location Unlocks"),nearby:ui('Общие сцены карты',"Shared map scenes"),romance:ui('Ветки романа',"Romance Routes"),states:ui('Состояния романа',"Romance States"),dialogue:ui('Именные диалоги',"Named Dialogues"),speech:ui('Реплики',"Cues"),camp:ui('Разговоры на привале',"Camp conversations"),scenes:ui('Другие диалоги',"Other Dialogues"),endings:ui('Эпилоги',"Epilogues"),flags:ui('Флаги и истории',"Flags and story states"),references:ui('Условия и действия',"Conditions and Actions"),mentions:ui('Упоминания',"Mentions"),units:ui('Варианты юнита',"Unit Variants")};
+ descriptions={quests:ui('Связи по названию, каталогу и списку личных заданий. Включены встречи, поручения и DLC.',"Links by name, directory, and personal quest list. Includes encounters, errands, and DLC."),romance:ui('Сначала показаны точки входа и изменения отношений. Откройте путь и проверьте условия выбора.',"Entry points and relationship changes are shown first. Open a path and check its choice conditions."),locations:ui('Действия UnlockLocation в цепочках персонажа. Некоторые открывают одну и ту же точку.',"UnlockLocation actions in the character's chains. Some unlock the same map point."),nearby:ui('В диалоге есть связь со спутником, но открыть точку может другая ветка.',"The dialogue is linked to the companion, though another branch may unlock the point."),speech:ui('Только явный говорящий. При неявном собеседнике ищите в диалогах.',"Explicit speaker only. For implicit speakers, search in dialogues."),camp:ui('Реплики спутника выделены, ответы остальных сохранены для контекста.',"Companion cues are highlighted; other characters' lines are kept for context."),mentions:ui('Текстовое совпадение. Авторство реплики не установлено по имени.',"Text match. Cue speaker is not identified by name."),endings:ui('Варианты финала из графа эпилогов, включая условия и упоминания.',"Ending variants from the epilogue graph, including conditions and mentions."),units:ui('Основной GUID и кандидаты по именам версий юнита.',"Primary GUID and name-matched unit variant candidates."),scenes:ui('Диалоги с участием персонажа, проверкой состояния или связанным действием.',"Dialogues featuring the character, a state check, or a related action."),states:ui('Откройте состояние, чтобы увидеть, что его запускает и завершает.',"Open a state to see what starts and completes it.")};
+ types={Cue:ui('Реплика',"Cue"),Answer:ui('Ответ игрока',"Player answer"),AnswersList:ui('Варианты ответа',"Answer options"),Dialog:ui('Диалог',"Dialogue"),Quest:ui('Задание',"Quest"),QuestObjective:ui('Цель',"Objective"),Etude:ui('Этюд',"Etude"),UnlockableFlag:ui('Флаг',"Flag"),BarkBanter:ui('Привал',"Rest"),BookPage:ui('Страница',"Page"),Unit:ui('Юнит',"Unit"),GlobalMapPoint:ui('Точка карты',"Map point"),Location:ui('Локация',"Location"),CompanionStory:ui('История спутника',"Companion history"),Check:ui('Проверка',"Check"),CueSequence:ui('Последовательность',"Sequence")};
+ ops={StartEtude:ui('Начать этюд',"Start etude"),CompleteEtude:ui('Завершить этюд',"Complete etude"),UnlockFlag:ui('Открыть флаг',"Unlock flag"),LockFlag:ui('Закрыть флаг',"Lock flag"),UnlockLocation:ui('Открыть локацию',"Unlock location"),GiveObjective:ui('Дать цель',"Give objective"),SetObjectiveStatus:ui('Изменить цель',"Update objective"),RomanceIncrease:ui('Повысить симпатию',"Increase affection"),RomanceDecrease:ui('Снизить симпатию',"Decrease affection"),RomanceLock:ui('Заблокировать роман',"Block romance"),objective:ui('Цель',"Objective"),speaker:ui('Говорящий',"Speaker"),listener:ui('Слушатель',"Listener"),IncrementFlagValue:ui('Изменить счётчик',"Modify counter")};
+}
+readLabels();
 const el=(parent,tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e};
 const button=(p,t,fn,cls)=>{let b=el(p,'button',t,cls);b.onclick=fn;return b};
 const clean=t=>String(t||'').replace(/\{mf\|([^|{}]*)\|([^{}]*)\}/g,(_,male,female)=>$('select').selectedIndex?female:male).replace(/\{(?:\/?(?:n|b|i|g|d|color)(?:\|[^}]*)?)\}/g,'').replace(/<[^>]*>/g,'').trim();
-const name=id=>R[id]?.title||R[id]?.texts?.find(t=>t[0].endsWith('.Name'))?.[1]||R[id]?.name||data.labels[id]||id;
-const say=id=>{let r=R[id];return clean((r.texts||[]).find(t=>r.parts?Object.keys(r.parts).some(k=>t[0].includes(k)):t[0].endsWith('.Text'))?.[1]||r.texts?.[0]?.[1])};
+const translated=t=>t&&ui(t[1],data.english?.[t[2]]||t[1]);
+function name(id){
+ const r=R[id],title=r?.texts?.find(t=>r.title?t[1]===r.title:t[0].endsWith('.Name'));
+ return translated(title)||r?.title||r?.name||data.labels[id]||id
+}
+const say=id=>{let r=R[id];return clean(translated((r.texts||[]).find(t=>r.parts?Object.keys(r.parts).some(k=>t[0].includes(k)):t[0].endsWith('.Text'))||r.texts?.[0]))};
 const rels=(id,what)=>(R[id].links||[]).filter(l=>l[1]===what);
 const states=new Set(S.states),units=new Set(S.units);
 const ref=new Map();
@@ -72,17 +106,26 @@ function jump(parent,id,caption,sub){
 }
 function condition(c){
  if(!c||typeof c!=='object')return '';
- if(c.Conditions?.length)return '('+c.Conditions.map(condition).join(c.Operation==='Or'?' ИЛИ ':' И ')+')';
+ if(c.Conditions?.length)return '('+c.Conditions.map(condition).join(c.Operation==='Or'?ui(' ИЛИ '," OR "):ui(' И '," AND "))+')';
  let type=(c.$type||'').split(',');type=(data.game==='KM'?type[0].split('.').pop():type.at(-1)).trim();
+ const prefix=c.Not?ui('НЕ ',"NOT "):'';
+ if(type==='OrAndLogic'&&c.ConditionsChecker)return prefix+condition(c.ConditionsChecker);
+ if(type==='LessThan'&&!c.FloatValues)return condition(c.Value)+(c.Not?' ≥ ':' < ')+condition(c.MaxValue);
+ if(type==='IntConstant')return String(c.Value??0);
+ if(type==='FlagValue'){
+  const id=(c.m_Flag||c.Flag||'').match(/[a-f0-9]{32}/i)?.[0];
+  if(id)return name(id);
+ }
  const args=[];
  for(const [k,v] of Object.entries(c)){
   if(k.startsWith('$')||['name','Not','Comment'].includes(k)||v===false||v==null||v==='')continue;
+  if(k==='SpecifiedValues'&&Array.isArray(v)&&v.length){args.push((c.ExceptSpecifiedValues?ui('кроме ',"except "):ui('значение ',"value "))+v.join(', '));continue}
   if(typeof v==='object'){if(v.Conditions?.length)args.push(condition(v));continue}
   const guid=String(v).match(/[a-f0-9]{32}/i);
-  const key={MinValue:'минимум',MaxValue:'максимум',State:'статус',CurrentDialog:'в текущем диалоге'}[k]||words[k]||k;
+  const key={MinValue:ui('минимум',"minimum"),MaxValue:ui('максимум',"maximum"),State:ui('статус',"status"),CurrentDialog:ui('в текущем диалоге',"in current dialogue")}[k]||valueText(k);
   args.push(guid?(R[guid[0]] && ['Cue','Answer'].includes(R[guid[0]].kind)?say(guid[0])||name(guid[0]):name(guid[0])):v===true?key:key+' = '+valueText(v))
  }
- return (c.Not?'НЕ ':'')+({PcMale:'Герой мужского пола',PcFemale:'Героиня',FlagInRange:'Значение флага',DialogSeen:'Диалог состоялся',ObjectiveStatus:'Цель',EtudeStatus:'Этюд',QuestStatus:'Задание',FlagUnlocked:'Открыт флаг',AnswerSelected:'Выбран ответ',CueSeen:'Показана реплика'}[type]||type)+' '+args.join(' · ')
+ return (c.Not?ui('НЕ ',"NOT "):'')+({PcMale:ui('Герой мужского пола',"Male hero"),PcFemale:ui('Героиня',"Heroine"),FlagInRange:ui('Значение флага',"Flag value"),DialogSeen:ui('Диалог состоялся',"Dialogue occurred"),ObjectiveStatus:ui('Цель',"Objective"),EtudeStatus:ui('Этюд',"Etude"),QuestStatus:ui('Задание',"Quest"),FlagUnlocked:ui('Открыт флаг',"Flag unlocked"),AnswerSelected:ui('Выбран ответ',"Answer selected"),CueSeen:ui('Показана реплика',"Cue shown")}[type]||type)+' '+args.join(' · ')
 }
 function checks(r){
  const lines=[];
@@ -95,45 +138,46 @@ function checks(r){
 }
 const steps=data.guide||[];
 /*progress*/
-function stepTitle(s,i){return (i+1)+'. '+s.title.replace(/^\d+[.)]\s*/, '')}
+function stepName(title){return ui(title,data.stepTitles?.[title]||title)}
+function stepTitle(s,i){return (i+1)+'. '+stepName(s.title).replace(/^\d+[.)]\s*/, '')}
 function guide(){
- el(detail,'h2',data.side?'Особая встреча':steps.length?'Роман · '+data.title:'Отношения');
- if(!steps.length)el(detail,'p','Для этого персонажа не найден отдельный маршрут романа. Проверьте именные диалоги и связанные состояния.','note');
+ el(detail,'h2',data.side?ui('Особая встреча',"Special encounter"):steps.length?ui('Роман · ',"Romance · ")+heroTitle:ui('Отношения',"Relationship"));
+ if(!steps.length)el(detail,'p',ui('Для этого персонажа не найден отдельный маршрут романа. Проверьте именные диалоги и связанные состояния.',"No separate romance route was found for this character. Check named dialogues and related states."),'note');
  else{
   summaryProgress();
   if(data.decisions?.length){
    const list=el(detail,'details',null,'branches');
-   el(list,'summary','Проверенные пары ответов · '+data.decisions.length);
+   el(list,'summary',ui('Проверенные пары ответов · ',"Verified answer pairs · ")+data.decisions.length);
    for(const pair of data.decisions)branchDetails(list,pair)
   }
-  el(detail,'p','Раскройте шаг и нажмите на реплику, чтобы проверить её условия, предыдущие ответы и последствия. Альтернативы внутри одного шага не обязательно совместимы.');
-  const toggle=button(detail,'Раскрыть все шаги',()=>{
+  el(detail,'p',ui('Раскройте шаг и нажмите на реплику, чтобы проверить её условия, предыдущие ответы и последствия. Альтернативы внутри одного шага не обязательно совместимы.',"Expand a step and click a cue to inspect its conditions, prior answers, and outcomes. Alternatives within the same step are not necessarily compatible."));
+  const toggle=button(detail,ui('Раскрыть все шаги',"Expand all steps"),()=>{
    const nodes=detail.querySelectorAll('.step'),open=[...nodes].some(x=>!x.open);
-   nodes.forEach(x=>x.open=open);toggle.textContent=open?'Свернуть шаги':'Раскрыть все шаги'
+   nodes.forEach(x=>x.open=open);toggle.textContent=open?ui('Свернуть шаги',"Collapse steps"):ui('Раскрыть все шаги',"Expand all steps")
   },'label');
   steps.forEach((s,i)=>{
    const block=el(detail,'details',null,'step');block.id='step'+i;block.open=i===0;
    el(block,'summary',stepTitle(s,i)+stepState(i));el(block,'p',s.text);
    for(const id of s.ids){
-    const r=R[id],actions=rels(id,'action').map(([x,,,op])=>(ops[op]||op||'Действие')+' · '+name(x));
+    const r=R[id],actions=rels(id,'action').map(([x,,,op])=>(ops[op]||op||ui('Действие',"Action"))+' · '+name(x));
     const b=jump(block,id,say(id)||name(id),[types[r.kind]||r.kind,r.name,checks(r),...actions].filter(Boolean).join(' · '));
     recordProgress(b,id);
-    b.onclick=()=>{openRecord(id);button($('.history'),'К шагу '+(i+1),()=>showStep(i),'returnStep')}
+    b.onclick=()=>{openRecord(id);button($('.history'),ui('К шагу ',"Go to step ")+(i+1),()=>showStep(i),'returnStep')}
    }
   });
-  el(detail,'h3','По типу действия')
+  el(detail,'h3',ui('По типу действия',"By action type"))
  }
- const groups=[['Активация отношений', (op,n)=>op==='StartEtude'&&/Romance(_Active|_Start|_PreStart)?$/i.test(n)],
-  ['Рост симпатии', op=>op==='RomanceIncrease'],['Снижение симпатии',op=>op==='RomanceDecrease'],
-  ['Завершение и блокировка',(op,n)=>op==='RomanceLock'||(op==='CompleteEtude'&&/Romance(_Active|_Start)?$/i.test(n))]];
+ const groups=[[ui('Активация отношений',"Starting the relationship"), (op,n)=>op==='StartEtude'&&/Romance(_Active|_Start|_PreStart)?$/i.test(n)],
+  [ui('Рост симпатии',"Affection gain"), op=>op==='RomanceIncrease'],[ui('Снижение симпатии',"Affection loss"),op=>op==='RomanceDecrease'],
+  [ui('Завершение и блокировка',"Ending or blocking a romance"),(op,n)=>op==='RomanceLock'||(op==='CompleteEtude'&&/Romance(_Active|_Start)?$/i.test(n))]];
  for(const [title,match] of groups){
   const ids=S.romance.filter(i=>rels(i,'action').some(([x,,,op])=>states.has(x)&&match(op,name(x))));
   if(!ids.length)continue;
-  const block=el(detail,'details');block.open=title==='Активация отношений'&&data.game==='WOTR'&&data.title!=='Камелия';
+  const block=el(detail,'details');block.open=title===ui('Активация отношений',"Starting the relationship")&&data.game==='WOTR'&&data.title!=='Камелия';
   el(block,'summary',title+' · '+ids.length);
   for(const i of ids)jump(block,i,say(i)||name(i),label(i)+' · '+R[i].name)
  }
- el(detail,'p','Путь по дереву диалога показывает структуру сцены. Взаимоисключающие условия, порядок выбора и завершение других веток могут закрыть путь.','note')
+ el(detail,'p',ui('Путь по дереву диалога показывает структуру сцены. Взаимоисключающие условия, порядок выбора и завершение других веток могут закрыть путь.',"The dialogue tree path shows the scene structure. Mutually exclusive conditions, selection order, and completion of other branches may close off a path."),'note')
 }
 function showStep(i){
  if(section!=='romance')choose('romance');
@@ -145,62 +189,63 @@ function view(id){
  detail.replaceChildren();$('article').scrollTop=0;
  $('#back').disabled=pos<=0;$('#forward').disabled=pos>=historyIds.length-1;
  document.querySelectorAll('#list button').forEach(b=>b.classList.toggle('chosen',b.dataset.id===id));
- if(!id){if(section==='romance')guide();else el(detail,'p','В этом разделе данных нет.');return}
+ if(!id){if(section==='romance')guide();else el(detail,'p',ui('В этом разделе данных нет.',"No data in this section."));return}
  const r=R[id];
  el(detail,'div',(types[r.kind]||r.kind)+' · '+r.name,'label');el(detail,'h2',name(id));
  if(r.recruitment)el(detail,'p',r.recruitment,'note');
  recordProgress(detail,id);
- if(r.unverified)el(detail,'p','Не удалось сверить исходный файл. Проверьте ревизию дампа.','note');
- if(r.kind==='Cue')el(detail,'p',r.speaker?'Говорящий · '+(units.has(r.speaker)?data.title+' / ':'')+name(r.speaker):'Говорящий явно не задан.','hint');
- for(const [path,text] of r.texts||[]){
+ if(r.unverified)el(detail,'p',ui('Не удалось сверить исходный файл. Проверьте ревизию дампа.',"Could not verify the source file. Check the dump revision."),'note');
+ if(r.kind==='Cue')el(detail,'p',r.speaker?ui('Говорящий · ',"Speaker · ")+(units.has(r.speaker)?heroTitle+' / ':'')+name(r.speaker):ui('Говорящий явно не задан.',"No explicit speaker specified."),'hint');
+ for(const row of r.texts||[]){
+  const path=row[0],text=translated(row);
   if(text===name(id))continue;
-  if(r.parts)el(detail,'div',Object.keys(r.parts).some(k=>path.includes(k))?data.title:'Собеседник','label');
-  else if(!path.endsWith('.Text'))el(detail,'div',({Description:'Описание',CompletionText:'Завершение',Title:'Название',Addendum:'Дополнение'}[path.split('.').at(-1)]||path.split('.').at(-1)),'hint');
+  if(r.parts)el(detail,'div',Object.keys(r.parts).some(k=>path.includes(k))?heroTitle:ui('Собеседник',"Conversation partner"),'label');
+  else if(!path.endsWith('.Text'))el(detail,'div',({Description:ui('Описание',"Description"),CompletionText:ui('Завершение',"Completion"),Title:ui('Название',"Name"),Addendum:ui('Дополнение',"Additional text")}[path.split('.').at(-1)]||path.split('.').at(-1)),'hint');
   el(detail,'p',clean(text),'prose')
  }
  if(checks(r))el(detail,'p',checks(r),'note');
  const path=route(id);
  if(path.length>1){
-  const block=el(detail,'details');el(block,'summary','От начала диалога · '+name(path[0])+' · '+path.length);
-  el(block,'p','Один кратчайший путь по связям. Условия и предыдущие выборы проверяйте на каждом шаге.','hint');
+  const block=el(detail,'details');el(block,'summary',ui('От начала диалога · ',"From dialogue start · ")+name(path[0])+' · '+path.length);
+  el(block,'p',ui('Один кратчайший путь по связям. Условия и предыдущие выборы проверяйте на каждом шаге.',"One shortest path through links. Check conditions and prior choices at each step."),'hint');
   for(const x of path){
    const item=jump(block,x,(types[R[x].kind]||R[x].kind)+' · '+(say(x)||name(x)),checks(R[x]));
    recordProgress(item,x)
   }
  }
- for(const [key,text] of [['objective','Цели задания'],['action','Что меняется'],['condition','Проверяемые объекты']]){
+ for(const [key,text] of [['objective',ui('Цели задания',"Quest objectives")],['action',ui('Что меняется',"What changes")],['condition',ui('Проверяемые объекты',"Checked objects")]]){
   const list=rels(id,key);if(!list.length)continue;el(detail,'h3',text);
   for(const [x,rel,p,c] of list)jump(detail,x,(ops[c||rel]||c||rel)+' · '+name(x),p)
  }
- for(const [key,text] of [['after','Дальше'],['before','Предыдущие узлы']]){
+ for(const [key,text] of [['after',ui('Дальше',"Next")],['before',ui('Предыдущие узлы',"Previous nodes")]]){
   if(!r[key]?.length)continue;el(detail,'h3',text);
   for(const x of r[key])jump(detail,x,(types[R[x].kind]||R[x].kind)+' · '+(say(x)||name(x)),checks(R[x]))
  }
  if(ref.has(id)){
   let block=el(detail,'details');block.open=['QuestObjective','Etude','UnlockableFlag','Quest','RomanceCounter'].includes(r.kind);
-  el(block,'summary','Где используется · '+ref.get(id).length);
+  el(block,'summary',ui('Где используется · ',"Used in · ")+ref.get(id).length);
   for(const [x,c,p] of ref.get(id))jump(block,x,(ops[c]||c)+' · '+(say(x)||name(x)),R[x].name+' · '+p)
  }
- const raw=el(detail,'details');el(raw,'summary','Поля, условия и действия');el(raw,'pre',JSON.stringify({logic:r.logic,links:r.links,texts:r.texts},null,2));
- el(detail,'h3','Источник');el(detail,'code',r.file);el(detail,'code',id)
+ const raw=el(detail,'details');el(raw,'summary',ui('Поля, условия и действия',"Fields, conditions, and actions"));el(raw,'pre',JSON.stringify({logic:r.logic,links:r.links,texts:r.texts},null,2));
+ el(detail,'h3',ui('Источник',"Source"));el(detail,'code',r.file);el(detail,'code',id)
 }
 let section,historyIds=[],pos=-1;
 function openRecord(id){historyIds.splice(++pos);historyIds.push(id);view(id);document.body.classList.add('read');if(innerWidth<=650)scrollTo(0,0)}
 $('#back').onclick=()=>view(historyIds[--pos]);$('#forward').onclick=()=>view(historyIds[++pos]);$('#mobile').onclick=()=>document.body.classList.remove('read');
 function draw(){
  const list=$('#list'),q=input.value.toLowerCase().trim();list.replaceChildren();
- const ids=S[section].filter(i=>!q||(i+' '+label(i)+' '+JSON.stringify(R[i])+' '+(R[i].links||[]).map(x=>name(x[0])).join(' ')).toLowerCase().includes(q));
- $('#count').textContent=(q?'Найдено '+ids.length+' из '+S[section].length+' · ':'')+(descriptions[section]||'');
+ const ids=S[section].filter(i=>!q||(i+' '+label(i)+' '+(R[i].texts||[]).map(translated).join(' ')+' '+JSON.stringify(R[i])+' '+(R[i].links||[]).map(x=>name(x[0])).join(' ')).toLowerCase().includes(q));
+ $('#count').textContent=(q?ui('Найдено ',"Found ")+ids.length+ui(' из '," of ")+S[section].length+' · ':'')+(descriptions[section]||'');
  if(section==='romance'&&steps.length){
-  button(list,data.side?'Порядок встречи':'Пошаговый разбор',()=>openRecord(null),'guideLink');
+  button(list,data.side?ui('Порядок встречи',"Encounter order"):ui('Пошаговый разбор',"Step-by-step breakdown"),()=>openRecord(null),'guideLink');
   steps.forEach((s,i)=>{
-   if(!q||[s.title,s.text,...s.ids.map(say)].join(' ').toLowerCase().includes(q)){
-    let b=button(list,stepTitle(s,i)+stepState(i),()=>showStep(i),'stepLink');el(b,'small','Связанных записей · '+s.ids.length)
+   if(!q||[s.title,stepName(s.title),s.text,...s.ids.map(say)].join(' ').toLowerCase().includes(q)){
+    let b=button(list,stepTitle(s,i)+stepState(i),()=>showStep(i),'stepLink');el(b,'small',ui('Связанных записей · ',"Linked entries · ")+s.ids.length)
    }
   });
-  if(ids.length)el(list,'p','Все связанные действия','label')
+  if(ids.length)el(list,'p',ui('Все связанные действия',"All related actions"),'label')
  }
- if(!ids.length&&!list.querySelector('.stepLink'))el(list,'p',q?'Нет совпадений в этом разделе.':'Связи не найдены.');
+ if(!ids.length&&!list.querySelector('.stepLink'))el(list,'p',q?ui('Нет совпадений в этом разделе.',"No matches in this section."):ui('Связи не найдены.',"No links found."));
  let index=0;
  function append(){
   for(const id of ids.slice(index,index+45)){
@@ -208,7 +253,7 @@ function draw(){
    el(b,'strong',label(id));if(say(id)&&say(id)!==label(id))el(b,'div',say(id),'clip');
    el(b,'small',(types[r.kind]||r.kind)+' · '+(r.title?r.name:id.slice(0,8)))
   }
-  index+=45;if(index<ids.length){const next=button(list,'Показать ещё · осталось '+(ids.length-index),()=>{next.remove();append()})}
+  index+=45;if(index<ids.length){const next=button(list,ui('Показать ещё · осталось ',"Show more · remaining ")+(ids.length-index),()=>{next.remove();append()})}
  }
  append();return ids[0]
 }
@@ -220,18 +265,33 @@ function choose(key){
 }
 input.oninput=()=>{let first=draw();if(first){historyIds=[first];pos=0;view(first)}else if(section==="romance")view(null);else detail.replaceChildren()};
 $('select').onchange=()=>{draw();view(historyIds[pos])};
-$('#title').textContent=data.title;document.title=data.title+' · Досье спутника';$('#game').textContent=data.game==='KM'?'Pathfinder · Kingmaker':'Wrath of the Righteous';
-$('#revision').textContent='Версия '+data.revision.slice(0,8)+' · Данные игры со спойлерами. Проверка доступности частичная.';
-if(data.recruitmentIssue)el($('aside header'),'p',data.recruitmentIssue);
+function renderHeader(){
+$('nav').replaceChildren();
+$('#title').textContent=heroTitle;document.title=heroTitle+ui(' · Досье спутника'," · Companion Dossier");$('#game').textContent=data.game==='KM'?'Pathfinder · Kingmaker':'Wrath of the Righteous';
+$('#revision').textContent=ui('Версия ',"Version ")+data.revision.slice(0,8)+ui(' · Данные игры со спойлерами. Проверка доступности частичная.'," · Game data contains spoilers. Availability checks are partial.");
+
 if(S.recruitment){
- sections.recruitment='Найм · технический паспорт';
- descriptions.recruitment='MeetCamelia · WotR 2.7.0x · Разбор по дампу и коду, без проверки в игре. Нажмите на запись, чтобы увидеть поле, GUID и источник.';
+ sections.recruitment=ui('Найм · технический паспорт',"Recruitment details");
+ descriptions.recruitment=ui('MeetCamelia · WotR 2.7.0x · Разбор по дампу и коду, без проверки в игре. Нажмите на запись, чтобы увидеть поле, GUID и источник.',"MeetCamelia · WotR 2.7.0x · Parsed from dump and code, not verified in-game. Click an entry to view its field, GUID, and source.");
 }
 for(const [key,text] of Object.entries(sections)){
  if(['locations','romance','dialogue','endings','units'].includes(key))el($('nav'),'div');
  const guided=key==='romance'&&steps.length;
- const b=button($('nav'),guided?(data.side?'Особая встреча':'Путь романа'):text,()=>choose(key));b.dataset.key=key;el(b,'b',guided?steps.length:S[key].length)
+ const b=button($('nav'),guided?(data.side?ui('Особая встреча',"Special encounter"):ui('Путь романа',"Romance path")):text,()=>choose(key));b.dataset.key=key;el(b,'b',guided?steps.length:S[key].length)
 }
+}
+function translatePage(){
+ const y=$('article').scrollTop;
+ const expanded=[...detail.querySelectorAll('details')].map(el=>el.open);
+ readLabels();renderHeader();
+ $('#heading').textContent=sections[section];
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.key===section));
+ draw();view(historyIds[pos]);
+ detail.querySelectorAll('details').forEach((el,i)=>{if(i<expanded.length)el.open=expanded[i]});
+ $('article').scrollTop=y;
+}
+renderHeader();
+if(data.recruitmentIssue)el($('aside header'),'p',data.recruitmentIssue);
 if(data.portrait){
  const img=document.createElement('img');img.alt='';img.onerror=()=>img.remove();img.src='../portraits/'+data.token+'.png';$('#title').before(img)
 }

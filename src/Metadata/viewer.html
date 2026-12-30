@@ -1,59 +1,78 @@
 <!doctype html>
-<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Блюпринты · Pathfinder Toolkit</title>
+<html lang="ru" data-theme="dark"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-en="Blueprints · Pathfinder Toolkit">Блюпринты · Pathfinder Toolkit</title>
 <script>
 const root=document.documentElement
-for(const key of ['theme','accent']){
-  const value=document.cookie.split('; ').find(s=>s.startsWith('pfkit_'+key+'='))?.split('=')[1]
-  root.dataset[key]=value===(key==='theme'?'light':'purple')?value:(key==='theme'?'dark':'green')
-}
+// Theme is session-only. A light theme cookie from earlier versions must not override startup.
+root.dataset.accent=document.cookie.split('; ').includes('pfkit_accent=purple')?'purple':'green'
 </script>
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:dark;--bg:#101419;--panel:#191f26;--raised:#212932;--ink:#f2f4f6;--muted:#adb8c5;--line:#343e49;--accent:#65e0b2;--on:#092c24;--warn:#ffb292;--gold:#ffda86}
+:root{color-scheme:dark;--bg:#10171f;--panel:#192530;--raised:#223241;--ink:#edf2f6;--muted:#afbecb;--line:#344554;--accent:#67c9bb;--on:#0b2423;--warn:#ffb292;--gold:#e1b875;--tint:color-mix(in srgb,var(--accent) 11%,var(--panel))}
 :root[data-accent=purple]{--accent:#c4a5ff;--on:#251141}
-:root[data-theme=light]{color-scheme:light;--bg:#f4f6f8;--panel:white;--raised:#edf1f5;--ink:#17212d;--muted:#536273;--line:#cdd6dc;--accent:#007351;--on:white;--warn:#a23917;--gold:#855300}
+:root[data-theme=light]{color-scheme:light;--bg:#f2f5f8;--panel:#fff;--raised:#edf1f5;--ink:#17212d;--muted:#536273;--line:#c5d1db;--accent:#00695d;--on:white;--warn:#a23917;--gold:#855300}
 :root[data-theme=light][data-accent=purple]{--accent:#7040b9}
-:root{--tint:color-mix(in srgb,var(--accent) 11%,var(--panel))}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",sans-serif}
-header{background:radial-gradient(ellipse at 83% -40%,var(--tint),transparent 72%),var(--panel);border-bottom:1px solid var(--line)}
-.wrap,main{width:min(1136px,93%);margin:auto;padding:24px 0}
-.row,nav,form,.bar,.prefs{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",sans-serif}
+header{background:var(--panel);border-bottom:1px solid var(--line)}
+.wrap,main{width:min(1180px,93%);margin:auto}
+.row,nav,form,.bar,.prefs,.brand,.switch,.tabs{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .bar,.row{justify-content:space-between}
-.brand{display:flex;gap:12px;align-items:center;letter-spacing:.15em;font-size:13px;font-weight:700}
-.brand svg{color:var(--accent)}
-h1,h2{font:normal 38px Georgia,serif;margin:18px 0 4px;overflow-wrap:anywhere}
-h2{font-size:29px;margin:10px 0}
-h3{font-size:16px;color:var(--accent);margin-bottom:5px}
-button,select,input{border:1px solid var(--line);border-radius:8px;background:var(--raised);color:var(--ink);padding:10px 15px;font:inherit;max-width:100%}
+.bar{padding:15px 0}
+.brand{gap:12px;color:var(--muted);font-weight:600}
+.brand svg{color:var(--gold)}
+h1,h2,h3{font-weight:600;margin:0;overflow-wrap:anywhere;line-height:1.25}
+h1{font-size:21px;color:var(--ink);border-left:1px solid var(--line);padding-left:14px}
+h2{font-size:26px;margin:10px 0}
+h3{font-size:17px;color:var(--accent);margin:20px 0 8px}
+button,select,input{border:1px solid var(--line);border-radius:7px;background:var(--raised);color:var(--ink);padding:9px 14px;font:inherit;max-width:100%}
 button,select,summary{cursor:pointer}
-button:hover:not(:disabled),.item:hover{background:var(--tint);border-color:var(--accent)}
-button:disabled{opacity:.48;cursor:default}
+button:hover:not(:disabled),select:hover{background:var(--tint);border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .primary{background:var(--accent);color:var(--on);font-weight:650;border-color:transparent}
 button.primary:hover:not(:disabled){background:var(--accent);filter:brightness(1.1)}
 .prefs,nav{font-size:14px}
 .prefs button,nav button{padding:7px 12px;background:transparent}
-.prefs{gap:7px}
-.prefs .swatch{width:31px;height:31px;border-radius:50%;padding:0;border:3px solid var(--panel)}
-#green{background:#46c79b}#purple{background:#ab80f0}
+.prefs{gap:8px}
+.prefs .swatch{width:26px;height:26px;border-radius:50%;padding:0;border:4px solid var(--panel)}
+#green{background:#67c9bb}#purple{background:#b393e9}
 .swatch[aria-pressed=true]{outline:1px solid var(--ink)}
-#theme{margin:0 6px}
+.switch,.tabs{gap:0;border:1px solid var(--line);padding:3px;border-radius:8px;background:var(--bg)}
+.switch button,.tabs button{border:none;padding:4px 10px;border-radius:5px}
+.switch button[aria-pressed=true],.tabs button[aria-pressed=true]{color:var(--on);background:var(--accent);font-weight:600;opacity:1}
+.switch button[aria-pressed=false]:hover,.tabs button[aria-pressed=false]:hover{background:var(--raised)}
+#theme{min-width:126px}
+#quit{color:var(--muted)}
+#quit:hover{color:var(--warn);border-color:var(--warn)}
 #status,small,code,#notice{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
-#status:before{content:"";display:inline-block;width:7px;height:7px;background:var(--accent);border-radius:50%;margin-right:8px}
-form{margin-top:22px}
-input{flex:1;min-width:180px;background:var(--bg)}
+#status{padding:10px 0 15px;font-size:13px}
+#status:before{content:"";display:inline-block;width:7px;height:7px;background:var(--state,var(--muted));border-radius:50%;margin-right:8px}
+#status[data-state=ready]{--state:var(--accent)}
+#status[data-state=warning]{--state:var(--warn);color:var(--warn)}
+form{padding-top:16px;border-top:1px solid var(--line)}
+form select,input,.search{min-width:0}
+.search{flex:1;position:relative}
+.search svg{position:absolute;top:50%;left:14px;transform:translateY(-50%);color:var(--muted)}
+input{width:100%;padding-left:42px;background:var(--bg)}
 input::placeholder{color:var(--muted)}
-#kind{width:245px}
-nav{margin-bottom:18px}
+#kind{width:22%}
+#find{padding-inline:24px}
+nav{padding:18px 0}
 nav small{margin-left:auto}
-.item,article{display:block;width:100%;text-align:left;background:var(--panel);padding:17px 22px;border:1px solid var(--line);border-radius:12px;margin:10px 0;overflow-wrap:anywhere}
-.item b{font-size:18px}
+kbd{font:inherit;color:var(--ink);background:var(--panel);padding:1px 5px;border-radius:4px;border:1px solid var(--line)}
+main{padding-bottom:32px}
+.item,article{display:block;width:100%;text-align:left;background:var(--panel);padding:16px 20px;border:1px solid var(--line);border-radius:9px;margin:8px 0;overflow-wrap:anywhere}
+.item{position:relative;padding-right:42px}
+.item:after{content:'';position:absolute;right:19px;top:calc(50% - 4px);width:7px;height:7px;transform:rotate(45deg);border:solid var(--muted);border-width:1.5px 1.5px 0 0}
+.item b{font-size:17px;font-weight:600}
 .item small{display:block;margin-top:6px}
 .item .preview{margin-top:6px;color:var(--ink)}
-.tag{color:var(--accent);background:var(--tint);padding:3px 10px;border-radius:6px;font-size:14px}
+.tag{color:var(--accent);background:var(--tint);padding:3px 9px;border-radius:5px;font-size:13px}
 .warn{color:var(--warn);font-weight:600}
-article .bar{justify-content:flex-start;padding:16px 0;border-block:1px solid var(--line)}
+article .bar{justify-content:flex-start;padding:14px 0;border-block:1px solid var(--line)}
+article code{margin-right:12px}
+article>p{margin-block:12px}
 details{margin:12px 0;padding-left:14px;border-left:2px solid var(--line)}
 summary{color:var(--accent);font-weight:600}
 pre,p{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -61,44 +80,171 @@ pre{font-size:14px;margin:4px 0}
 mark{background:var(--accent);color:var(--on);border-radius:3px}
 mark.hit{color:var(--gold);background:color-mix(in srgb,var(--gold) 17%,transparent);box-shadow:inset 0 -1px var(--gold)}
 mark.selected{outline:2px solid var(--gold);outline-offset:2px}
-#notice{margin-bottom:12px}
+#notice:not(:empty){margin-bottom:12px}
 #content>button:not(.item){margin:0 8px 8px 0}
 #matches{color:var(--gold)}
-@media(max-width:760px){#kind,input{width:100%;flex:auto}h1{font-size:30px}.item,article{padding:12px}nav small{margin:0}details{padding-left:6px}.row{gap:4px}code{display:block;margin:8px 0}nav{gap:6px}}
-.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:1rem}
-.compare section{min-width:0;background:var(--panel);padding:1rem;border-radius:10px}
-.compare small{overflow-wrap:anywhere}
+.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;margin-top:16px}
+.compare section{min-width:0}
+.compare h3{margin-top:0}
+.compare button:not(.item){margin:0 8px 10px 0;padding:6px 12px;font-size:14px}
+.class-head{border-block:1px solid var(--line)}
+.class-head h2{margin:0 6px 0 0}
+.class-head button:first-of-type{margin-left:auto}
+.class-head select{min-width:0}
+[data-change=remove] .tag{color:var(--warn);background:color-mix(in srgb,var(--warn) 11%,var(--panel))}
+[data-change=base] .tag{color:var(--muted);background:var(--raised)}
+.levels{display:grid;gap:8px;grid-template-columns:repeat(10,minmax(0,1fr));margin-top:12px}
+.levels button{background:var(--panel);font-size:16px;padding-inline:4px}
+.levels button:before{content:"";display:inline-block;width:6px;height:6px;transform:rotate(45deg);background:var(--gold);margin-right:10px;vertical-align:3px}
+.welcome{display:flex;gap:1.5rem;justify-content:center;align-items:center;padding:64px 0}
+.welcome svg{width:215px;max-width:32%;color:var(--gold)}
+.welcome p{color:var(--muted);max-width:48ch;margin:10px 0 18px}
+.welcome button{background:var(--panel);color:var(--accent);margin:0 8px 8px 0}
+@media(max-width:990px){
+  .brand span{display:none}h1{border:0;padding:0}
+  .search{order:-1;flex:1 0 100%}
+  #kind{flex:1}
+  nav small{display:none}
+  .levels{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(max-width:760px){
+  .prefs{width:100%;gap:6px}.prefs button,nav button{padding:6px 9px}
+  .prefs .swatch{width:22px;height:22px}
+  #theme{margin-left:auto;min-width:0}
+  .wrap>.bar{position:relative}
+  #quit{position:absolute;right:0;top:14px}
+  form{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);padding-top:10px;gap:8px}
+  .search{grid-column:1/-1}
+  #game,#kind{width:100%;padding-inline:8px;font-size:14px}
+  #status{padding:8px 0}
+  .class-head button:first-of-type{margin-left:0}
+  .class-head h2{width:100%}
+  .item,article{padding:12px}.item{padding-right:36px}
+  details{padding-left:6px}.row{gap:4px}code{display:block;margin:8px 0}nav{gap:6px}
+  .welcome{padding:14px 0;justify-content:flex-start}.welcome svg{display:none}
+  h2{font-size:22px}
+}
+@media(max-width:374px){
+  #game,#kind{grid-column:1/-1}
+}
+@media(max-width:475px){
+  .levels{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .levels button:before{display:none}
+}
+@media(max-width:330px){
+  #quit{position:static}
+}
 </style>
 <header><div class="wrap">
 <div class="bar">
-<span class="brand"><svg width="35" height="38" viewBox="0 0 36 40" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M18 2 34 11V29L18 38 2 29V11Z M2 11 18 20 34 11 M18 20V38 M10 6.5 26 15.5 26 25 18 30 M10 16V25L18 30 M18 2V11L10 16"/></svg>PATHFINDER TOOLKIT</span>
-<div class="prefs" role="group" aria-label="Оформление">
-<button id="green" class="swatch" title="Зелёный акцент" aria-label="Зелёный акцент"></button>
-<button id="purple" class="swatch" title="Фиолетовый акцент" aria-label="Фиолетовый акцент"></button>
-<button id="theme"></button><button id="quit">Завершить сеанс</button></div></div>
-<h1>Блюпринты</h1>
-<div id="status" role="status"></div>
+<div class="brand"><svg width="32" height="36" viewBox="0 0 36 40" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M18 2 34 11V29L18 38 2 29V11Z M2 11 18 20 34 11 M18 20V38 M10 6.5 26 15.5 26 25 18 30 M10 16V25L18 30 M18 2V11L10 16"/></svg>
+<span>Pathfinder Toolkit</span><h1 data-en="Blueprints">Блюпринты</h1></div>
+<div class="prefs" id="prefs" role="group">
+<div id="language" class="switch" role="group">
+<button id="ru" lang="ru" title="Русский">RU</button><button id="en" lang="en" title="English">EN</button></div>
+<button id="green" class="swatch"></button>
+<button id="purple" class="swatch"></button>
+<button id="theme"></button><button id="quit" data-en="End session">Завершить сеанс</button></div></div>
+<p id="saving" hidden role="alert" class="warn" data-en="Could not save the language. It will apply only to this tab.">Не удалось сохранить язык. Выбор действует только в этой вкладке.</p>
 <form id="form">
-<select aria-label="Игра" id="game"><option value="WOTR">Wrath of the Righteous</option><option value="KM">Kingmaker</option></select>
-<input id="term" type="search" maxlength="256" aria-label="Поиск" placeholder="Имя, GUID или перевод" autofocus>
-<select aria-label="Тип" id="kind"></select><button class="primary">Найти</button><button type="button" id="clear" title="Сбросить запрос и тип">Сбросить</button>
-</form></div></header>
-<main><nav><button id="back">← Назад</button><button id="forward">Вперёд →</button><button id="home">К поиску</button><button id="classes">Классы</button><button id="matches" hidden title="F3 — следующее, Shift + F3 — предыдущее"></button><small>/ — поиск · Alt + ← / → — история</small></nav>
+<select id="game"><option value="WOTR">Wrath of the Righteous</option><option value="KM">Kingmaker</option></select>
+<div class="search"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+<input id="term" type="search" maxlength="256" autofocus></div>
+<select id="kind"></select><button class="primary" id="find" data-en="Search">Найти</button><button type="button" id="clear" data-en="Reset">Сбросить</button>
+</form>
+<div id="status" role="status"></div></div></header>
+<main><nav>
+<div class="tabs">
+<button id="home" data-en="Search">Поиск</button><button id="classes" data-en="Classes">Классы</button>
+</div>
+<button id="back" data-en="← Back">← Назад</button><button id="forward" data-en="Forward →">Вперёд →</button>
+<button id="matches" hidden></button>
+<small><kbd>/</kbd> <span data-en="Search">Поиск</span>　<kbd>Alt</kbd> + <kbd>←</kbd> <kbd>→</kbd> <span data-en="History">История</span></small></nav>
 <div id="notice" role="status"></div><section id="content"></section></main>
+<template id="welcome">
+<div class="welcome">
+<svg viewBox="0 0 210 210" fill="none" stroke="currentColor" aria-hidden="true">
+  <g opacity=".4"><circle cx="105" cy="105" r="79"/><circle cx="105" cy="105" r="84" stroke-dasharray="1 5"/>
+    <path d="M105 8v194M8 105h194M37 37l136 136M37 173 173 37"/></g>
+  <path d="M105 28 172 66v78l-67 38-67-38V66z M38 66l67 116 67-116z M38 144 105 28l67 116z" stroke-opacity=".6"/>
+  <g fill="var(--bg)" stroke-width="2">
+    <path d="M105 55 149 80v50l-44 25-44-25V80Z"/>
+    <path d="m61 80 44 25 44-25M105 105v50M83 68l44 25v25l-22 13-22-13v-13m22-50v25l-22 13" stroke="var(--accent)" fill="none"/>
+    <circle cx="38" cy="66" r="4"/><circle cx="172" cy="66" r="4"/><circle cx="105" cy="182" r="4"/>
+    <path d="M105 18l8 10-8 10-8-10Z"/>
+  </g>
+</svg>
+<div><h2 data-en="Find a blueprint">Найдите блюпринт</h2>
+<p data-en="Search by name, GUID or a phrase from the game. Try one of these spells to explore its effects and references.">Введите имя, GUID или фразу из игры. Чтобы изучить эффекты и связи, выберите одно из заклинаний.</p>
+<button>Fireball</button><button>Haste</button><button>Invisibility</button></div>
+</div></template>
 <script>
 const $=id=>document.getElementById(id)
 const game=$('game'),term=$('term'),kind=$('kind'),content=$('content'),notice=$('notice')
-function preferences(key,value){
-  if(key){
-    root.dataset[key]=value
-    document.cookie='pfkit_'+key+'='+value+'; Max-Age=31536000; Path=/; SameSite=Strict'
+const pair=(ru,en)=>({ru,en})
+const pick=label=>typeof label==='string'?label:label[root.lang]
+function put(node,label){
+  if(typeof label==='string'){
+    delete node.dataset.en
+    delete node.dataset.ru
+  }else{
+    node.dataset.ru=label.ru
+    node.dataset.en=label.en
   }
-  $('theme').textContent=root.dataset.theme==='dark'?'☼  Светлая тема':'☾  Тёмная тема'
+  node.textContent=pick(label)
+}
+function translate(node){
+  // Update only interface labels. Keep game text, form values, the open field tree and navigation intact.
+  for(const label of node.querySelectorAll('[data-en]')){
+    if(!label.hasAttribute('data-ru'))label.dataset.ru=label.textContent
+    label.textContent=label.dataset[root.lang]
+  }
+}
+function preferences(){
+  const en=root.lang==='en'
+  $('theme').textContent=root.dataset.theme==='dark'? (en?'☼ Light theme':'☼ Светлая тема'):(en?'☾ Dark theme':'☾ Тёмная тема')
   for(const color of ['green','purple'])$(color).setAttribute('aria-pressed',root.dataset.accent===color)
 }
-$('theme').onclick=()=>preferences('theme',root.dataset.theme==='dark'?'light':'dark')
-for(const color of ['green','purple'])$(color).onclick=()=>preferences('accent',color)
-preferences()
+function localize(){
+  translate(document)
+  preferences()
+  const en=root.lang==='en'
+  for(const id of ['ru','en'])$(id).setAttribute('aria-pressed',root.lang===id)
+  for(const [id,ru,english] of [
+    ['prefs','Настройки','Preferences'],['language','Язык интерфейса','Interface language'],
+    ['green','Бирюзовый акцент','Teal accent'],['purple','Фиолетовый акцент','Purple accent'],
+    ['game','Игра','Game'],['term','Поиск','Search'],['kind','Тип','Type'],
+    ['archetype','Архетип','Archetype']
+  ]){
+    if(!$(id))continue
+    $(id).setAttribute('aria-label',en?english:ru)
+    if($(id).classList.contains('swatch'))$(id).title=en?english:ru
+  }
+  term.placeholder=en?'Name, GUID or translated text':'Имя, GUID или перевод'
+  $('clear').title=en?'Clear query and type filter':'Сбросить запрос и тип'
+  $('matches').title=en?'F3 for next, Shift + F3 for previous':'F3 — следующее, Shift + F3 — предыдущее'
+}
+for(const id of ['ru','en'])$(id).onclick=async()=>{
+  if(root.lang===id && $('saving').hidden)return
+  root.lang=id
+  localize()
+  for(const b of $('language').children)b.disabled=true
+  try{
+    const result=await post({action:'language',locale:id})
+    $('saving').hidden=result.locale===id
+  }catch{$('saving').hidden=false}
+  finally{for(const b of $('language').children)b.disabled=false}
+}
+$('theme').onclick=()=>{
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark'
+  preferences()
+}
+for(const color of ['green','purple'])$(color).onclick=()=>{
+  root.dataset.accent=color
+  document.cookie='pfkit_accent='+color+'; Max-Age=31536000; Path=/; SameSite=Strict'
+  preferences()
+}
+localize()
 
 function highlight(node,query){
   if(!query)return
@@ -107,7 +253,7 @@ function highlight(node,query){
   const texts=[]
   while(walker.nextNode())texts.push(walker.currentNode)
   for(const text of texts){
-    if(text.parentElement.closest('mark,button:not(.item)'))continue
+    if(text.parentElement.closest('mark,button:not(.item),[data-en]'))continue
     let start=0
     const fragment=document.createDocumentFragment()
     for(const match of text.data.matchAll(pattern)){
@@ -126,7 +272,7 @@ function visibleHits(){
 function countMatches(){
   const count=visibleHits().length
   $('matches').hidden=!count
-  $('matches').textContent='Совпадения · '+count+' ↓'
+  put($('matches'),pair('Совпадения · '+count+' ↓','Matches · '+count+' ↓'))
 }
 function nextMatch(delta){
   const hits=visibleHits()
@@ -136,12 +282,13 @@ function nextMatch(delta){
   const next=index<0?(delta<0?hits.length-1:0):(index+delta+hits.length)%hits.length
   hits[next].classList.add('selected')
   hits[next].scrollIntoView({block:'center'})
-  $('matches').textContent='Совпадение '+(next+1)+' / '+hits.length+' ↓'
+  const position=(next+1)+' / '+hits.length+' ↓'
+  put($('matches'),pair('Совпадение '+position,'Match '+position))
 }
 $('matches').onclick=e=>nextMatch(e.shiftKey?-1:1)
 function el(tag,text,cls){
   const n=document.createElement(tag)
-  if(text!=null)n.textContent=text
+  if(text!=null)put(n,text)
   if(cls)n.className=cls
   return n
 }
@@ -197,7 +344,7 @@ function search(){
   else navigate(view)
 }
 term.oninput=()=>{
-  invalidate();content.replaceChildren();$('matches').hidden=true;notice.textContent='Поиск…'
+  invalidate();content.replaceChildren();$('matches').hidden=true;put(notice,pair('Поиск…','Searching…'))
   timer=setTimeout(search,320)
 }
 $('clear').onclick=()=>{term.value='';kind.value='';term.focus();search()}
@@ -208,23 +355,35 @@ async function init(query){
   const v=invalidate()
   meta=null;stack=[];pos=-1
   term.disabled=kind.disabled=true
-  back.disabled=forward.disabled=home.disabled=true
-  content.replaceChildren();$('matches').hidden=true;notice.textContent=''
+  for(const id of ['back','forward','home','classes'])$(id).disabled=true
+  content.replaceChildren();$('matches').hidden=true;put(notice,'')
   term.value=query
-  kind.replaceChildren(new Option('Все типы',''))
-  $('status').textContent='Проверка индекса…'
+  kind.replaceChildren(new Option('',''))
+  put(kind.options[0],pair('Все типы','All types'))
+  const status=$('status')
+  status.dataset.state='pending'
+  put(status,pair('Проверка индекса…','Checking the index…'))
   try{
     const data=await post({action:'status',game:game.value})
     if(v!==version)return
     if(!data.kinds)throw Error()
     meta=data
-    term.disabled=kind.disabled=false;term.focus()
+    term.disabled=kind.disabled=$('classes').disabled=false;term.focus()
     for(const k of data.kinds)kind.add(new Option(k,k))
-    $('status').textContent=[data.partial?'Неполный индекс':'Локальный индекс',data.counts.parsed.toLocaleString('ru')+' объектов',
-      'ревизия '+data.revision.slice(0,10),data.dump?'свежесть не проверена':'дамп недоступен, только индекс'].join('  ·  ')
+    status.dataset.state=data.partial||!data.dump?'warning':'ready'
+    const rev=data.revision.slice(0,10),count=data.counts.parsed
+    put(status,pair(
+      [data.partial?'Неполный индекс':'Локальный индекс',count.toLocaleString('ru')+' объектов','ревизия '+rev,
+       data.dump?'свежесть не проверена':'дамп недоступен, только индекс'].join('  ·  '),
+      [data.partial?'Partial index':'Local index',count.toLocaleString('en')+' objects','revision '+rev,
+       data.dump?'freshness unchecked':'dump unavailable, index only'].join('  ·  ')))
     search()
   }catch{
-    if(v===version)$('status').textContent='Индекс недоступен. Соберите его и откройте игру в списке повторно.'
+    if(v===version){
+      status.dataset.state='warning'
+      put(status,pair('Индекс недоступен. Соберите его и откройте игру в списке повторно.',
+        'Index unavailable. Build the index and select this game again.'))
+    }
   }
 }
 function showObject(guid,field,path){navigate({action:'get',term:guid,field,path})}
@@ -242,7 +401,8 @@ function tree(key,value,path,focus){
     return n
   }
   const d=el('details')
-  d.append(el('summary',key+' · '+Object.keys(value).length))
+  const size=' · '+Object.keys(value).length
+  d.append(el('summary',path?key+size:pair('Поля'+size,'Fields'+size)))
   d.ontoggle=()=>{
     if(!d.isConnected)return
     if(!d.open || d.childElementCount>1){countMatches();return}
@@ -262,15 +422,15 @@ function tree(key,value,path,focus){
 }
 function card(o,view){
   const a=el('article')
-  if(o.definitions>1)a.append(el('div','Конфликт определений · '+o.definitions,'warn'))
+  if(o.definitions>1)a.append(el('div',pair('Конфликт определений · '+o.definitions,'Conflicting definitions · '+o.definitions),'warn'))
   a.append(el('span',o.kind,'tag'),el('h2',o.name),el('code',o.guid+'  '),
-    button('Копировать GUID',async e=>{
+    button(pair('Копировать GUID','Copy GUID'),async e=>{
       const b=e.currentTarget
-      try{await navigator.clipboard.writeText(o.guid);b.textContent='GUID скопирован'}
-      catch{b.textContent='Скопируйте GUID вручную'}
+      try{await navigator.clipboard.writeText(o.guid);put(b,pair('GUID скопирован','GUID copied'))}
+      catch{put(b,pair('Скопируйте GUID вручную','Copy GUID manually'))}
     }),el('p',o.path))
   const bar=el('div',null,'bar')
-  for(const [direction,label] of [['out','Исходящие →'],['in','← Входящие']])
+  for(const [direction,label] of [['out',pair('Исходящие →','Outgoing →')],['in',pair('← Входящие','← Incoming')]])
     bar.append(button(label,()=>navigate({action:'refs',term:o.guid,direction,name:o.name}),'primary'))
   a.append(bar)
   for(const s of o.strings){
@@ -278,31 +438,53 @@ function card(o,view){
     for(const k of ['ru','en','embedded'])if(s[k])a.append(el('p',k.toUpperCase()+' · '+s[k]))
   }
   const focus=o.path===view.path?view.field:null
-  if(focus)a.append(el('p','Исходное поле · '+focus,'tag'))
-  a.append(o.fields?tree('Поля',o.fields,'',focus):el('p','Поля недоступны. Проверьте исходный дамп.','warn'))
+  if(focus)a.append(el('p',pair('Исходное поле · '+focus,'Source field · '+focus),'tag'))
+  a.append(o.fields?tree('',o.fields,'',focus):el('p',pair('Поля недоступны. Проверьте исходный дамп.','Fields unavailable. Check the source dump.'),'warn'))
   content.append(a)
 }
 $('classes').onclick=()=>{if(meta)navigate({action:'classes',term:'*'})}
 function classView(data,view){
-  const label=o=>o.localizedName?.ru||o.localizedName?.en||o.name||o.guid
+  const label=o=>{
+    const ru=o.localizedName?.ru,en=o.localizedName?.en
+    return pair(ru||en||o.name||o.guid,en||ru||o.name||o.guid)
+  }
   const open=term=>navigate({action:'classes',term})
   const c=data.character
-  if(data.warning)notice.textContent=data.warning==='partial_profile'?'Профиль неполный':'Индекс прогрессий недоступен или устарел. Пересоберите его для выбранной игры.'
+  if(data.warning)put(notice,data.warning==='partial_profile'?pair('Профиль неполный','Partial profile'):
+    pair('Индекс прогрессий недоступен или устарел. Пересоберите его для выбранной игры.',
+         'Progression index missing or outdated. Rebuild it for the selected game.'))
   if(!c){
-    for(const o of data.items)item(label(o),o.localizedName?.en,o.name,()=>open(o.guid))
+    for(const o of data.items){
+      const name=label(o)
+      item(name,pair(name.en,name.ru),o.name,()=>open(o.guid))
+    }
     return
   }
   const [branch,level]=view.term.split(':')
   const select=el('select')
-  select.setAttribute('aria-label','Архетип')
-  select.add(new Option('Базовый класс',c.guid))
-  for(const a of data.archetypes)select.add(new Option(label(a),c.guid+'/'+a.guid))
+  select.id='archetype'
+  select.setAttribute('aria-label',pick(pair('Архетип','Archetype')))
+  const baseLabel=pair('Базовый класс','Base class')
+  function option(title,id){
+    const opt=new Option('',id)
+    put(opt,title)
+    select.add(opt)
+  }
+  option(baseLabel,c.guid)
+  for(const a of data.archetypes)option(label(a),c.guid+'/'+a.guid)
   select.value=branch
   select.onchange=()=>open(select.value)
-  content.append(button('Все классы',()=>open('*')),el('h2',label(c)),select)
-  if(level)content.append(button('Все уровни',()=>open(branch)),el('h3','Уровень '+level))
+  const head=el('div',null,'bar class-head')
+  head.append(el('h2',label(c)),select,button(pair('Все классы','All classes'),()=>open('*')))
+  content.append(head)
+  if(level){
+    head.append(button(pair('Все уровни','All levels'),()=>open(branch)))
+    content.append(el('h3',pair('Уровень '+level,'Level '+level)))
+  }
   if(!level){
-    for(const o of data.items)content.append(button(o.level+' · '+o.count,()=>open(branch+':'+o.level)))
+    const grid=el('div',null,'levels')
+    content.append(el('h3',pair('Уровень · число записей','Level · number of entries')),grid)
+    for(const o of data.items)grid.append(button(o.level+' · '+o.count,()=>open(branch+':'+o.level)))
     return
   }
   const comparing=branch.includes('/')
@@ -314,31 +496,36 @@ function classView(data,view){
     grid.append(node)
     return node
   }
-  const base=column('Базовый класс')
-  const changes=comparing?column(select.selectedOptions[0].text):null
-  if(changes)changes.append(el('small','Показаны изменения к базе. Остальные выдачи сохраняются.'))
+  const base=column(baseLabel)
+  const changes=comparing?column(select.selectedOptions[0].dataset):null
+  if(changes)grid.before(el('small',pair('В столбце архетипа видны изменения к базовому классу. Остальные способности сохраняются.',
+    'The archetype column lists changes to the base class. All other features remain.')))
   for(const o of data.items){
-    const change={base:'База',remove:'− Потеря',add:'+ Новая связь'}[o.change]
+    const change={base:pair('База','Base'),remove:pair('− Потеря','− Removed'),add:pair('+ Новая связь','+ Added')}[o.change]
     const panel=o.change==='base'?base:changes
-    item(label(o),change+(o.isSelection?' · выбор':''),o.fieldPath,()=>showObject(o.source,o.fieldPath,o.path),panel)
-    panel.append(button('Блюпринт →',()=>showObject(o.guid)),
-      button('Связи →',()=>navigate({action:'refs',term:o.guid,name:label(o),trail:[o.guid],
-        names:[change+' · '+label(o)]}),'graph'))
+    const name=label(o)
+    const tag=o.isSelection?pair(change.ru+' · выбор',change.en+' · choice'):change
+    item(name,tag,o.fieldPath,()=>showObject(o.source,o.fieldPath,o.path),panel).dataset.change=o.change
+    panel.append(button(pair('Блюпринт →','Blueprint →'),()=>showObject(o.guid)),
+      button(pair('Связи →','References →'),()=>navigate({action:'refs',term:o.guid,name,trail:[o.guid],
+        names:[pair(change.ru+' · '+name.ru,change.en+' · '+name.en)]}),'graph'))
   }
 }
 function graphView(data,view){
-  content.append(el('p',view.names.join(' → ')))
-  if(data.warning)notice.textContent='Компоненты недоступны. Показаны связи индекса.'
-  else notice.textContent='Ссылки из блюпринта. Срабатывание в игре не проверено.'
+  const trail=lang=>view.names.map(value=>value[lang]||value).join(' → ')
+  content.append(el('p',pair(trail('ru'),trail('en'))))
+  if(data.warning)put(notice,pair('Компоненты недоступны. Показаны связи индекса.','Component data unavailable. Showing indexed references.'))
+  else put(notice,pair('Ссылки из блюпринта. Срабатывание в игре не проверено.',
+                       'Blueprint references. In-game behavior has not been verified.'))
   for(const kind of data.components){
-    content.append(button('Код · '+kind,()=>navigate({action:'mechanics',term:'code:'+kind})))
+    content.append(button(pair('Код · '+kind,'Code · '+kind),()=>navigate({action:'mechanics',term:'code:'+kind})))
   }
-  if(!data.items.length)content.append(el('p','Нет исходящих связей'))
+  if(!data.items.length)content.append(el('p',pair('Нет исходящих связей','No outgoing references')))
   for(const link of data.items){
     const name=link.name||link.target
     item(name,link.kind||link.state,link.field,()=>showObject(link.source,link.field,link.path))
-    if(view.trail.includes(link.target))content.append(el('small','↩ Цикл свёрнут · '+name))
-    else if(link.state==='resolved')content.append(button('Раскрыть →',()=>navigate({
+    if(view.trail.includes(link.target))content.append(el('small',pair('↩ Цикл свёрнут · '+name,'↩ Cycle collapsed · '+name)))
+    else if(link.state==='resolved')content.append(button(pair('Раскрыть →','Expand →'),()=>navigate({
       action:'refs',term:link.target,name,trail:[...view.trail,link.target],names:[...view.names,name]})))
   }
 }
@@ -347,15 +534,20 @@ async function render(){
   content.replaceChildren();$('matches').hidden=true
   $('back').disabled=pos<=0;$('forward').disabled=pos>=stack.length-1
   $('home').disabled=view.action==='search'
+  const classes=stack.slice(0,pos+1).findLast(x=>x.action==='search'||x.action==='classes')?.action==='classes'
+  $('home').setAttribute('aria-pressed',!classes)
+  $('classes').setAttribute('aria-pressed',classes)
   if(!meta)return
   const filter=stack.slice(0,pos+1).findLast(x=>x.action==='search')
   if(filter){term.value=filter.term;kind.value=filter.kind}
   if(!view.term){
-    notice.textContent='Введите имя, GUID или фрагмент перевода. Можно начать с примера.'
-    for(const name of ['Fireball','Haste','Invisibility'])content.append(button(name,()=>{term.value=name;search()}))
+    put(notice,'')
+    content.append($('welcome').content.cloneNode(true))
+    translate(content)
+    for(const example of content.querySelectorAll('button'))example.onclick=()=>{term.value=example.textContent;search()}
     return
   }
-  notice.textContent='Загрузка…'
+  put(notice,pair('Загрузка…','Loading…'))
   request=new AbortController()
   try{
     const {action,term:query,kind:type,cursor,direction}=view
@@ -363,8 +555,12 @@ async function render(){
     if(v!==version)return
     if(data.error==='stale' || (action==='classes' && cursor && data.error)){await init(term.value);return}
     if(!data.items)throw Error()
-    notice.textContent=data.items.length?'':'Ничего не найдено'
-    if(view.action==='refs')content.append(el('h2',(view.direction==='in'?'Входящие · ':'Исходящие · ')+view.name))
+    put(notice,data.items.length?'':pair('Ничего не найдено','No results'))
+    if(view.action==='refs'){
+      const incoming=view.direction==='in',name=view.name
+      content.append(el('h2',pair((incoming?'Входящие · ':'Исходящие · ')+(name.ru||name),
+                                  (incoming?'Incoming · ':'Outgoing · ')+(name.en||name))))
+    }
     if(action==='classes'){
       if(meta.profileVersion && meta.profileVersion!==data.profileVersion){
         await init('')
@@ -375,9 +571,9 @@ async function render(){
     }
     else if(view.trail)graphView(data,view)
     else if(action==='mechanics'){
-      if(!data.items.length)notice.textContent='Код недоступен для этого компонента'
+      if(!data.items.length)put(notice,pair('Код недоступен для этого компонента','No code available for this component'))
       for(const hit of data.items){
-        content.append(el('h3',hit.evidence[3]),el('p',hit.file?hit.file+':'+hit.line:'Источник не подтверждён'))
+        content.append(el('h3',hit.evidence[3]),el('p',hit.file?hit.file+':'+hit.line:pair('Источник не подтверждён','Source unconfirmed')))
       }
     }
     else for(const o of data.items){
@@ -385,37 +581,43 @@ async function render(){
       else if(view.action==='search'){
         const b=item(o.name,o.kind,o.path+' · '+o.guid,()=>showObject(o.guid))
         if(o.preview)b.append(el('div',o.preview,'preview'))
-        if(o.definitions>1)b.append(el('div','Конфликт определений','warn'))
+        if(o.definitions>1)b.append(el('div',pair('Конфликт определений','Conflicting definitions'),'warn'))
       }else{
         const incoming=view.direction==='in',id=incoming?o.source:o.target
-        const b=item(o.name||id,o.kind||'Нет в индексе',o.field+' · '+o.path,
+        const b=item(o.name||id,o.kind||pair('Нет в индексе','Not indexed'),o.field+' · '+o.path,
           ()=>incoming?showObject(id,o.field,o.path):showObject(id))
-        if(o.conflict)b.append(el('div','Конфликт определений','warn'))
-        if(!incoming)b.append(el('div','Открыть цель →'))
+        if(o.conflict)b.append(el('div',pair('Конфликт определений','Conflicting definitions'),'warn'))
+        if(!incoming)b.append(el('div',pair('Открыть цель →','Open target →')))
       }
     }
     highlight(content,filter?.term)
     countMatches()
     if(view.action==='search' && data.items.length){
       const offset=Number(view.cursor?.split(':')[1]||0)
-      notice.textContent='Результаты '+(offset+1)+'–'+(offset+data.items.length)+(data.next_cursor?' · есть ещё':'')
+      const range=(offset+1)+'–'+(offset+data.items.length)
+      put(notice,pair('Результаты '+range+(data.next_cursor?' · есть ещё':''),
+                      'Results '+range+(data.next_cursor?' · more available':'')))
     }
-    if(data.next_cursor)content.append(button('Следующая страница →',()=>navigate({...view,cursor:data.next_cursor,scroll:0,focus:0})))
+    if(data.next_cursor)content.append(button(pair('Следующая страница →','Next page →'),()=>navigate({...view,cursor:data.next_cursor,scroll:0,focus:0})))
     if(document.activeElement!==term){
       const buttons=content.querySelectorAll('button')
       const target=buttons[view.focus]||buttons[0]
       target?.focus({preventScroll:true})
     }
     window.scrollTo(0,view.scroll||0)
-  }catch{if(v===version)notice.textContent='Не удалось прочитать индекс. Проверьте сеанс и повторите поиск.'}
+  }catch{if(v===version)put(notice,pair('Не удалось прочитать индекс. Проверьте сеанс и повторите поиск.',
+    'Could not read the index. Check the session and try again.'))}
 }
-const ping=()=>post({action:'ping'}).catch(()=>{$('status').textContent='Сеанс завершён'})
+const ping=()=>post({action:'ping'}).catch(()=>{
+  $('status').dataset.state='warning'
+  put($('status'),pair('Сеанс завершён','Session ended'))
+})
 const heartbeat=setInterval(ping,15000)
 window.onpagehide=()=>navigator.sendBeacon(location.pathname,JSON.stringify({action:'leave'}))
 $('quit').onclick=async()=>{
   window.onpagehide=null;clearInterval(heartbeat);invalidate()
-  try{await post({action:'quit'})}catch{notice.textContent='Нет связи с сервером';return}
-  document.body.replaceChildren(el('main','Сеанс завершён. Вкладку можно закрыть.'))
+  try{await post({action:'quit'})}catch{put(notice,pair('Нет связи с сервером','Server unreachable'));return}
+  document.body.replaceChildren(el('main',pair('Сеанс завершён. Вкладку можно закрыть.','Session ended. You can close this tab.')))
 }
 init('')
 </script></html>

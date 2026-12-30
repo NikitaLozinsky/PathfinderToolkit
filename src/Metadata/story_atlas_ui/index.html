@@ -1,11 +1,13 @@
 <!doctype html>
-<html lang="ru" data-theme="dark" data-accent="green">
+<html lang="ru" data-theme="dark" data-accent="gold">
 <head>
   <meta charset="utf-8">
+  <meta name="color-scheme" content="dark">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Сюжетный Атлас · Pathfinder Toolkit</title>
+  <title data-en="Story Atlas · Pathfinder Toolkit">Сюжетный Атлас · Pathfinder Toolkit</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="assets/app.css">
+  <script defer src="assets/language.js"></script>
   <script defer src="assets/save.js"></script>
   <script defer src="assets/save_overlay.js"></script>
   <script defer src="assets/graph.js"></script>
@@ -15,21 +17,21 @@
 <body>
   <header class="topbar">
     <div class="topbar-left">
-      <button id="brandHome" class="brand" type="button" title="На стартовый обзор">
+      <button id="brandHome" class="brand" type="button" title="На стартовый обзор" data-en-title="Back to overview">
         <svg class="brand-mark" width="28" height="28" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
           <polygon points="18,2 32,10 32,26 18,34 4,26 4,10"/>
           <circle cx="18" cy="18" r="4"/>
           <path d="M18 2v12M18 22v12M4 10l10.5 6M21.5 20L32 26M32 10l-10.5 6M14.5 20L4 26"/>
         </svg>
         <span class="brand-text">
-          <strong>Сюжетный Атлас</strong>
+          <strong data-en="Story Atlas">Сюжетный Атлас</strong>
           <small>Pathfinder Toolkit</small>
         </span>
       </button>
 
-      <div class="game-switch" role="group" aria-label="Выбор игры">
+      <div class="game-switch" role="group" aria-label="Выбор игры" data-en-label="Select game">
         <button id="gameWOTR" type="button" data-game="WOTR" aria-pressed="true">
-          <span class="dot" id="dotWOTR"></span>Wrath of the Righteous
+          <span class="dot" id="dotWOTR"></span><span class="game-long">Wrath of the Righteous</span><span class="game-short">WotR</span>
         </button>
         <button id="gameKM" type="button" data-game="KM" aria-pressed="false">
           <span class="dot" id="dotKM"></span>Kingmaker
@@ -39,49 +41,58 @@
 
     <form id="searchForm" class="search-bar" role="search">
       <input id="searchInput" type="search" maxlength="256" autocomplete="off"
-             placeholder="Поиск квеста, реплики, флага или GUID  (/)"
-             aria-label="Поиск по Атласу">
-      <select id="searchKind" aria-label="Фильтр типа узла">
-        <option value="">Все типы</option>
-        <option value="Quest">Квесты</option>
-        <option value="QuestObjective">Цели квестов</option>
-        <option value="Dialog">Диалоги</option>
-        <option value="Cue">Реплики (Cue)</option>
-        <option value="Answer">Ответы (Answer)</option>
-        <option value="BookPage">Книжные страницы</option>
-        <option value="Check">Проверки навыков</option>
-        <option value="Etude">Этюды</option>
-        <option value="UnlockableFlag">Флаги</option>
+             placeholder="Квест, реплика, флаг или GUID (/)" data-en-hint="Quest, line, flag or GUID (/)"
+             aria-label="Поиск по Атласу" data-en-label="Search the Atlas">
+      <select id="searchKind" aria-label="Фильтр типа узла" data-en-label="Node type filter">
+        <option value="" data-en="All types">Все типы</option>
+        <option value="Quest" data-en="Quests">Квесты</option>
+        <option value="QuestObjective" data-en="Quest objectives">Цели квестов</option>
+        <option value="Dialog" data-en="Dialogues">Диалоги</option>
+        <option value="Cue" data-en="Cues">Реплики (Cue)</option>
+        <option value="Answer" data-en="Answers">Ответы (Answer)</option>
+        <option value="BookPage" data-en="Book pages">Книжные страницы</option>
+        <option value="Check" data-en="Skill checks">Проверки навыков</option>
+        <option value="Etude" data-en="Etudes">Этюды</option>
+        <option value="UnlockableFlag" data-en="Flags">Флаги</option>
       </select>
-      <button class="btn-primary" type="submit">Найти</button>
-      <button id="searchClear" class="btn-ghost" type="button" title="Сбросить поиск (Esc)" hidden>✕</button>
+      <button class="btn-primary" type="submit" data-en="Search">Найти</button>
+      <button id="searchClear" class="btn-ghost" type="button" title="Сбросить поиск (Esc)" data-en-title="Clear search (Esc)" hidden>✕</button>
     </form>
 
     <div class="topbar-right">
-      <div class="lang-switch" role="group" aria-label="Язык текстов">
+      <div class="lang-switch" role="group" aria-label="Язык интерфейса и текстов" data-en-label="Interface and game text language">
         <button id="langRU" type="button" data-lang="ru" aria-pressed="true">RU</button>
         <button id="langEN" type="button" data-lang="en" aria-pressed="false">EN</button>
       </div>
-      <div class="prefs" role="group" aria-label="Оформление">
-        <button id="accentGreen" class="swatch" data-accent="green" type="button" title="Изумрудный акцент" aria-label="Изумрудный акцент"></button>
-        <button id="accentGold" class="swatch" data-accent="gold" type="button" title="Янтарный акцент" aria-label="Янтарный акцент"></button>
-        <button id="accentPurple" class="swatch" data-accent="purple" type="button" title="Аметистовый акцент" aria-label="Аметистовый акцент"></button>
-        <button id="themeToggle" class="btn-ghost" type="button" title="Переключить тему"></button>
-        <button id="quitBtn" class="btn-ghost" type="button" title="Остановить локальный сервер">Завершить</button>
-      </div>
+      <details class="prefs-menu">
+        <summary title="Оформление" data-en-title="Appearance" aria-label="Оформление" data-en-label="Appearance">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 7h5m6 0h7M3 17h8m6 0h4"/><circle cx="11" cy="7" r="3"/><circle cx="14" cy="17" r="3"/>
+          </svg>
+        </summary>
+        <div class="prefs" role="group" aria-label="Оформление" data-en-label="Appearance">
+          <strong data-en="Appearance">Оформление</strong>
+          <span data-en="Accent">Акцент</span>
+          <button id="accentGreen" class="swatch" data-accent="green" type="button" title="Изумрудный акцент" data-en-title="Emerald accent" aria-label="Изумрудный акцент" data-en-label="Emerald accent"></button>
+          <button id="accentGold" class="swatch" data-accent="gold" type="button" title="Янтарный акцент" data-en-title="Amber accent" aria-label="Янтарный акцент" data-en-label="Amber accent"></button>
+          <button id="accentPurple" class="swatch" data-accent="purple" type="button" title="Аметистовый акцент" data-en-title="Amethyst accent" aria-label="Аметистовый акцент" data-en-label="Amethyst accent"></button>
+          <button id="themeToggle" class="btn-ghost" type="button" title="Переключить тему" data-en-title="Toggle theme"></button>
+        </div>
+      </details>
+      <button id="quitBtn" class="btn-ghost" type="button" title="Остановить локальный сервер" data-en-title="Stop the local server" data-en="Exit">Завершить</button>
     </div>
   </header>
 
   <div id="workspace" class="workspace">
-    <aside id="sidebar" class="sidebar" aria-label="Навигация по Атласу">
+    <aside id="sidebar" class="sidebar" aria-label="Навигация по Атласу" data-en-label="Atlas navigation">
       <div class="sidebar-tabs" role="tablist">
-        <button id="tabCatalog" role="tab" type="button" aria-selected="true">Каталог актов</button>
-        <button id="tabSearch" role="tab" type="button" aria-selected="false">Поиск <span id="searchBadge" class="pill" hidden>0</span></button>
+        <button id="tabCatalog" role="tab" type="button" aria-selected="true" data-en="Chapters">Каталог актов</button>
+        <button id="tabSearch" role="tab" type="button" aria-selected="false"><span data-en="Search">Поиск</span> <span id="searchBadge" class="pill" hidden>0</span></button>
       </div>
 
       <div id="catalogPane" class="sidebar-pane">
         <div class="sidebar-filter">
-          <input id="treeFilter" type="search" placeholder="Фильтр по названию акта или элемента..." aria-label="Фильтр каталога">
+          <input id="treeFilter" type="search" placeholder="Фильтр глав и элементов…" data-en-hint="Filter chapters and entries…" aria-label="Фильтр каталога" data-en-label="Filter chapters">
         </div>
         <div id="actTree" class="act-tree" aria-live="polite"></div>
       </div>
@@ -89,41 +100,41 @@
       <div id="searchPane" class="sidebar-pane" hidden>
         <div id="searchMeta" class="pane-meta"></div>
         <div id="searchResults" class="search-results"></div>
-        <button id="searchMore" class="btn-outline full-width" type="button" hidden>Показать ещё</button>
+        <button id="searchMore" class="btn-outline full-width" type="button" hidden data-en="Show more">Показать ещё</button>
       </div>
     </aside>
 
     <main class="stage">
-      <nav class="stage-nav" aria-label="История и путь">
+      <nav class="stage-nav" aria-label="История и путь" data-en-label="History and path">
         <div class="nav-buttons">
-          <button id="sidebarToggle" class="btn-outline nav-compact" type="button" title="Свернуть или развернуть каталог ([)" aria-pressed="false">◧ Каталог</button>
-          <button id="navBack" class="btn-outline nav-compact" type="button" disabled title="Назад (Alt + ←)">← Назад</button>
-          <button id="navForward" class="btn-outline nav-compact" type="button" disabled title="Вперёд (Alt + →)">Вперёд →</button>
-          <button id="navHome" class="btn-ghost nav-compact" type="button">Обзор</button>
-          <button id="navReactivity" class="btn-outline nav-compact" type="button" title="Карта RPG-реактивности по актам и категориям">Реактивность RPG</button>
+          <button id="sidebarToggle" class="btn-outline nav-compact" type="button" title="Свернуть или развернуть каталог ([)" data-en-title="Show or hide chapters ([)" aria-pressed="false"></button>
+          <button id="navBack" class="btn-outline nav-compact" type="button" disabled title="Назад (Alt + ←)" data-en-title="Back (Alt + ←)" data-en="← Back">← Назад</button>
+          <button id="navForward" class="btn-outline nav-compact" type="button" disabled title="Вперёд (Alt + →)" data-en-title="Forward (Alt + →)" data-en="Forward →">Вперёд →</button>
+          <button id="navHome" class="btn-ghost nav-compact" type="button" data-en="Overview">Обзор</button>
+          <button id="navReactivity" class="btn-outline nav-compact" type="button" title="Карта RPG-реактивности по актам и категориям" data-en-title="Explore reactivity by chapter and category" data-en="RPG reactivity">Реактивность RPG</button>
         </div>
         <div id="breadcrumbs" class="breadcrumbs"></div>
         <div id="statusBadge" class="status-badge" role="status"></div>
       </nav>
 
-      <div id="saveBar" class="save-bar" aria-label="Наложение сохранений .zks">
+      <div id="saveBar" class="save-bar" aria-label="Наложение сохранений .zks" data-en-label="Save overlay (.zks)">
         <div class="save-bar-slots">
-          <span class="save-bar-title">Сохранения .zks:</span>
-          <label class="save-drop" id="saveDropA" title="Перетащите .zks или выберите файл (Сейв A / До)">
+          <span class="save-bar-title" data-en="Saves">Сохранения</span>
+          <label class="save-drop" role="button" tabindex="0" id="saveDropA" title="Перетащите .zks или выберите файл (Сейв A / До)" data-en-title="Drop a .zks file or browse for save A (before)">
             <input id="saveInputA" type="file" accept=".zks" hidden>
-            <span id="saveLabelA">Сейв A · перетащите .zks или выберите</span>
+            <span id="saveLabelA"></span>
           </label>
-          <button id="saveClearA" class="btn-ghost nav-compact" type="button" hidden title="Убрать Сейв A">✕</button>
-          <label class="save-drop" id="saveDropB" title="Перетащите второй .zks для сравнения веток (Сейв B / После)">
+          <button id="saveClearA" class="btn-ghost nav-compact" type="button" hidden title="Убрать Сейв A" data-en-title="Remove save A">✕</button>
+          <label class="save-drop" role="button" tabindex="0" id="saveDropB" title="Перетащите второй .zks для сравнения веток (Сейв B / После)" data-en-title="Drop a second .zks file to compare branches (B / after)">
             <input id="saveInputB" type="file" accept=".zks" hidden>
-            <span id="saveLabelB">+ Сейв B (для сравнения)</span>
+            <span id="saveLabelB"></span>
           </label>
-          <button id="saveClearB" class="btn-ghost nav-compact" type="button" hidden title="Убрать Сейв B">✕</button>
+          <button id="saveClearB" class="btn-ghost nav-compact" type="button" hidden title="Убрать Сейв B" data-en-title="Remove save B">✕</button>
         </div>
         <div class="save-bar-actions">
-          <button id="saveSwap" class="btn-outline nav-compact" type="button" hidden title="Поменять Сейв A и Сейв B местами">⇄ Поменять</button>
-          <button id="saveDiffBtn" class="btn-outline nav-compact" type="button" hidden title="Показать ленту отличий между A и B">Сводка отличий</button>
-          <button id="saveResetAll" class="btn-ghost nav-compact" type="button" hidden>Сбросить все</button>
+          <button id="saveSwap" class="btn-outline nav-compact" type="button" hidden title="Поменять Сейв A и Сейв B местами" data-en-title="Swap saves A and B" data-en="⇄ Swap">⇄ Поменять</button>
+          <button id="saveDiffBtn" class="btn-outline nav-compact" type="button" hidden title="Показать ленту отличий между A и B" data-en-title="Show changes from save A to B" data-en="Compare saves">Сводка отличий</button>
+          <button id="saveResetAll" class="btn-ghost nav-compact" type="button" hidden data-en="Clear all">Сбросить все</button>
         </div>
       </div>
       <div id="saveWarn" class="save-warn" role="alert" hidden></div>
@@ -132,5 +143,27 @@
       <div id="mainView" class="main-view"></div>
     </main>
   </div>
+  <template id="atlasRoute">
+    <svg viewBox="0 0 360 96" aria-hidden="true" fill="none">
+      <g stroke-width="1.5">
+        <path class="atlas-route" stroke-dasharray="3 5" d="M2 69H45L80 34H134L159 59H195L236 18H274L303 47H354"/>
+        <path class="atlas-route" opacity=".46" d="M45 69H127L161 35H207L253 81H290L303 47"/>
+        <g class="atlas-waypoint">
+          <circle cx="45" cy="69" r="4"/><circle cx="80" cy="34" r="4"/>
+          <circle cx="159" cy="59" r="4"/><circle cx="195" cy="59" r="4"/>
+          <circle cx="236" cy="18" r="4"/><circle cx="253" cy="81" r="4"/>
+        </g>
+        <path stroke="currentColor" d="M119 61L127 69L135 61M127 69V18H145L139 25L145 32H127"/>
+      </g>
+      <g transform="translate(303 47)" class="atlas-compass">
+        <circle r="36" stroke-dasharray="1 4" opacity=".8"/>
+        <circle r="31"/><circle r="26" opacity=".55"/>
+        <path d="M-20 -20L20 20M-20 20L20 -20" opacity=".55"/>
+        <path d="M0 -43L6 -6L40 0L6 6L0 43L-6 6L-40 0L-6 -6Z"/>
+        <path fill="currentColor" d="M0 -43L6 -6L0 0V43L-6 6L0 0H40L6 6L0 0H-40L-6 -6L0 0Z"/>
+        <circle r="4"/>
+      </g>
+    </svg>
+  </template>
 </body>
 </html>

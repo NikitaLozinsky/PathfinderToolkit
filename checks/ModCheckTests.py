@@ -72,6 +72,20 @@ class ModTests(unittest.TestCase):
     def test_clean(self):
         self.verify()
 
+    def test_closed_property_requires_the_exact_parameter(self):
+        self.ref.update(owner="Property`1<Sprite>", name="set_Value",
+                        signature="void Property`1<Sprite>::set_Value(Sprite)")
+        with closing(sqlite3.connect(mc.api.database("WOTR"))) as db:
+            self.assertFalse(mc.member_matches(db, "Assembly-CSharp", self.ref))
+            db.execute("create table types(assembly,owner,data)")
+            db.execute("insert into types values('Assembly-CSharp','Property`1',?)",
+                       (json.dumps(dict(generics=[dict(name="T")])),))
+            db.execute("insert into members values('Assembly-CSharp','Property`1','set_Value',?)",
+                       (json.dumps(dict(signature="void Property`1::set_Value(T)")),))
+            self.assertTrue(mc.member_matches(db, "Assembly-CSharp", self.ref))
+            self.ref["signature"] = "void Property`1<Sprite>::set_Value(Texture)"
+            self.assertFalse(mc.member_matches(db, "Assembly-CSharp", self.ref))
+
     def test_creation_vs_change(self):
         self.doc["AssetId"] = self.a
         self.verify(("GUID_DUPLICATE", "item.jbp", "AssetId", "error"))

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>PfKitCinder</AssemblyName>
+    <Managed>$(WOTR_PATH)\Wrath_Data\Managed</Managed>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(Managed)\UnityModManager\0Harmony.dll;$(Managed)\UnityModManager\UnityModManager.dll;$(Managed)\Assembly-CSharp.dll;$(Managed)\Owlcat.SharedTypes.dll;$(Managed)\UnityEngine.CoreModule.dll;$(Managed)\UnityEngine.dll" Private="false" />
+    <None Update="Info.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

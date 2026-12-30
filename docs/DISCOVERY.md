@@ -82,3 +82,21 @@ py -3.13 -B src/Metadata/discovery.py WOTR Octavia_Companion_AshGiant --source a
 У BrevoySoldierMage и BrevoySoldierSupportMage поле Brain ведёт к BrevoyMageSupportBrain. В Actions есть AcidArrowAiAction с Ability → AcidArrow. Отдельная ветвь AddFacts ведёт к BrevoyMageSupportLevel5 или BrevoyMageSupportLevel7. В обеих есть Components[0].SelectSpells[1] и MemorizeSpells[5–6] с тем же GUID заклинания.
 
 В KM DecisionContext.cs:243 устанавливает начальный балл BaseScore (здесь 1,5). AiAction.cs:69–94 учитывает ActorConsiderations и TargetConsiderations, включая дополнительные проверки. Среди критериев цели есть TrollRegenerationRemoval и AttackTargetsPriority. BlueprintAiCastSpell.cs проверяет способность, книгу и исчерпание через GetAbilityForUse, GetSpellbookForUse и IsExpended. В WOTR начальный балл задаётся в DecisionContext.cs:299, а у AcidArrowAiAction в m_TargetConsiderations только AttackTargetsPriority. Ссылки на исходники типов находятся в code. computedPriority остаётся null до наблюдения боя. Порядок применения шаблонов и фактическая доступность заклинания в конкретном раунде не моделируются.
+
+## Сравнение двух игр
+
+При переносе мода начните с двух независимых записей. Входная игра указывается первой. Нужны локальные индексы blueprints, localization и api обеих игр и их дампы по [переменным окружения](TOOLS.md).
+
+```powershell
+$client = 'src/Client/bin/Release/net8.0-windows/Client.dll'
+dotnet $client compare-games KM Fireball --text
+dotnet $client compare-games WOTR 2d81362af43aeac4387a3d4fced489c3 --type BlueprintAbility
+py -3.13 -B -X utf8 src/Metadata/game_compare.py KM PuzzleDoor --text
+py -3.13 -B -X utf8 checks/GameCompareTests.py
+```
+
+Без `--text` возвращается JSON. При нескольких записях уточните имя коротким типом или GUID. Для явной цели задайте `--target` с GUID либо точным именем во второй игре. Автоматический поиск последовательно проверяет GUID, имя с коротким типом и только имя. Неоднозначная выборка содержит до 20 кандидатов. Если указанная цель отсутствует, поиск не переключается на другой вариант.
+
+`left` и `right` содержат идентификатор [игра, GUID], относительный источник, хеш, ревизию индексов, сведения о сборке, поля и компоненты, переводы, класс и объявленные в нём сигнатуры. Версия установленной сборки берётся из Version.info, совместимость самой DLL проверяется по SHA256. Дамп KM сверяется по идентификатору, имени и типу, так как его индекс не содержит хеша файла. Вложенные значения и длинные строки сравниваются по каноническому JSON и хешу. Изменение формата сериализации тоже попадёт в различия. `diff` разделяет поля только слева, только справа и изменившиеся. В текстовом режиме длинные списки сокращены.
+
+У Fireball совпадает GUID, но различаются поля, переводы и сигнатуры. У PuzzleDoor различаются и типы. При `type_conflict` прямую замену исключите. Даже при `unverified` для переноса проверьте поведение отдельно. `ambiguous` и `not_found` описывают выборку. `partial` и `unavailable` означают нехватку подтверждённых источников и код выхода 1. Мод и индексы остаются без изменений.

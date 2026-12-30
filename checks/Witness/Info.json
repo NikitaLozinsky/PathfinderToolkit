@@ -1,0 +1,8 @@
+{
+  "Id": "PfPlayerWitness",
+  "DisplayName": "WotR isolated player check",
+  "Version": "0.1.0",
+  "ManagerVersion": "0.32.4",
+  "AssemblyName": "PfPlayerWitness.dll",
+  "EntryMethod": "PathfinderToolkit.Entry.Load"
+}

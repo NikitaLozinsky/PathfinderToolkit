@@ -230,6 +230,13 @@ function Copy-Recipe($Obj) {
     $Obj | ConvertTo-Json -Depth 12 | ConvertFrom-Json -AsHashtable
 }
 
+$rLab = Copy-Recipe $validRecipe
+$rLab.steps = @(@{id='mark';kind='mark_dialog_seen';guid='236c03b731a071d4da064274f04c1260'})
+Assert-RejectedRecipe 'route-synthetic' $rLab 'lab_required' 'mark'
+$rLab.mode = 'lab'
+$rLab.steps[0].guid = $ans293
+Assert-RejectedRecipe 'lab-not-dialog' $rLab 'not_a_dialog' 'mark'
+
 # Rejected 1: Incompatible etudes sharing real m_ConflictingGroups (27d10af5650a01b4d803da81799cbc86)
 $rConflictEtude = Copy-Recipe $validRecipe
 $rConflictEtude.id = 'bad-conflicting-etudes'

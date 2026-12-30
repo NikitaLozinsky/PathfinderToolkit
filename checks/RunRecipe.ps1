@@ -8,6 +8,7 @@
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Saves.ps1"
 . "$PSScriptRoot/RecipeSteps.ps1"
+. "$PSScriptRoot/CombatSteps.ps1"
 $repo=Split-Path $PSScriptRoot
 $root="$repo/artifacts/scenario/$ScenarioId"
 Assert-LocalFolder $root
@@ -159,7 +160,11 @@ function Invoke-RecipeV2Run($Plan, $Report, [string]$Dir, [datetime]$Deadline, $
         while ([datetime]::UtcNow -lt $until) {
             Test-RecipeDeadline
             $r = Send-V2 'status'
-            if ($r.state -eq $State -and $r.isolated) { return $r }
+            if ($r.state -eq $State -and $r.isolated) {
+                if ($State -ne 'area_ready' -or !$r.loadingScreen) {return $r}
+                Start-Sleep -Milliseconds 250
+                continue
+            }
             if ($r.state -eq 'blocked' -and $r.reason -eq 'umm' -and !$dismissed -and $State -eq 'menu_ready') {
                 $null = Send-V2 'dismiss'
                 $dismissed = $true
@@ -206,6 +211,13 @@ function Invoke-RecipeV2Run($Plan, $Report, [string]$Dir, [datetime]$Deadline, $
             throw "Invalid source save $SessionSaveId"
         }
         $startParams = @{ Action = 'start'; SaveId = $SessionSaveId }
+        if ($Plan.recipe.mode -eq 'combat') {
+            if ($Plan.recipe.steps[0].op -eq 'ability.use') {$startParams.CombatMode='recipe'}
+            if ($targetMod.modId -cmatch '^[A-Za-z][A-Za-z0-9_]{2,48}$') {
+                # Track only the default UMM entry created during the test. No mod deployment here.
+                $startParams.CompanionIds=@($targetMod.modId)
+            }
+        }
         if ($usesControl) { $startParams.Drive = 'route' }
         if ($usesReload) { $startParams.RecipeMode = $true }
         & $bridge @startParams | Out-Host
@@ -228,7 +240,7 @@ function Invoke-RecipeV2Run($Plan, $Report, [string]$Dir, [datetime]$Deadline, $
         $menu = Wait-V2State 'menu_ready'
         if ($menu.adapter -cne 'WotR' -or !$menu.game -or !$menu.build) { throw 'Expected WotR adapter with version' }
         foreach ($reqCap in $Plan.verifyAtRuntime) {
-            if ($reqCap -in 'load','inspect','unit_state','ui_probe','mod_state','control','save' -and $menu.capabilities -cnotcontains $reqCap) {
+            if ($reqCap -in 'load','inspect','unit_state','ui_probe','mod_state','control','save','combat_state','combat_trace','ability.use' -and $menu.capabilities -cnotcontains $reqCap) {
                 throw "Bridge missing required capability: $reqCap"
             }
         }
@@ -293,6 +305,10 @@ function Invoke-RecipeV2Run($Plan, $Report, [string]$Dir, [datetime]$Deadline, $
     try {
         if ($Report.validation) { $Report.validation.step = 'session-1' }
         $currentBase = Start-V2Session $Plan.saveId 'session-1'
+        if ($Plan.recipe.mode -eq 'combat') {
+            Invoke-CombatPlan $Plan $Report $Dir $ModContext
+            return
+        }
 
         $cbInspect = {
             $reply = Send-V2 'inspect'
@@ -414,6 +430,10 @@ for($n=1;$n -le $MaxAttempts;$n++){
         if ($LASTEXITCODE) {throw "Rejected plan $verified"}
         $plan=($verified |ConvertFrom-Json -DateKind String).plan
         if ($plan.saveId -cne $SaveId) {throw 'Save mismatch'}
+        if ($plan.recipe.mode -eq 'combat') {
+            if ($MaxAttempts -ne 1) {throw 'Automatic combat retries prohibited'}
+            $report.combat=[ordered]@{recipe=$plan.recipe.id;version=$plan.recipe.version;revision=$plan.recipe.revision}
+        }
         if ($n -eq 1) {Publish-RecipeJson $plan "$root/plan.json"}
         $deadline=[datetime]::UtcNow.AddSeconds($plan.timeoutSeconds-$watch.Elapsed.TotalSeconds)
 
@@ -511,14 +531,31 @@ for($n=1;$n -le $MaxAttempts;$n++){
             $report.error="Cleanup: $($_.Exception.Message) $($report.error)"
             $report.status='infrastructure_failed'
         }
+        if ($report.combat -and $report.session -and $plan.recipe.steps[0].op -eq 'ability.use') {
+            try {Read-CombatOrders $report $dir}
+            catch {
+                $report.status='infrastructure_failed'
+                $report.error="Order evidence: $($_.Exception.Message) $($report.error)"
+            }
+        }
         $report.seconds=[int]$watch.Elapsed.TotalSeconds
         $maxTimeout = if ($plan) { $plan.timeoutSeconds } else { 600 }
-        $retry=$n -lt $MaxAttempts -and $report.cleanup -and $report.status -eq 'infrastructure_failed' -and
+        $retry=$plan.recipe.mode -ne 'combat' -and $n -lt $MaxAttempts -and $report.cleanup -and $report.status -eq 'infrastructure_failed' -and
             $report.error -match '^(Timeout waiting|Expected .* got offline)' -and $watch.Elapsed.TotalSeconds -lt $maxTimeout
         if (!$retry) {$summary.status=$report.status}
+        $notes=if ($report.combat) {
+            $report.combat.command=$report.command
+            $report.combat.actionId=$report.actionId
+            "$($report.combat.recipe) v$($report.combat.version) · $($report.combat.revision)"
+            foreach ($file in 'combat.json','verdict.json','action.json','orders.jsonl') {
+                if (Test-Path -LiteralPath "$dir/$file") {"[$file]($file)"}
+            }
+            foreach ($row in $report.checks) {"- $($row.id) · $($row.result.status) · $($row.result.field)"}
+        } else {
+            $report.checks | ForEach-Object {"- $($_.id) · $($_.op) · $($_.status) · expected $($_.expected) · actual $($_.actual)"}
+        }
         Publish-RecipeJson $report "$dir/report.json"
-        @("# $ScenarioId · $($report.status)", "", "Cleanup · $($report.cleanup)", "", $report.error,
-            $($report.checks | ForEach-Object {"- $($_.id) · $($_.op) · $($_.status) · expected $($_.expected) · actual $($_.actual)"})) | Set-Content "$dir/report.md"
+        @("# $ScenarioId · $($report.status)", "", "Cleanup · $($report.cleanup)", "", $report.error, $notes) | Set-Content "$dir/report.md"
         Publish-RecipeJson $summary "$root/index.json"
     }
     if (!$retry) {break}

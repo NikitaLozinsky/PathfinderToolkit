@@ -112,6 +112,8 @@ $report.data.checks | Format-Table id,field,expected,actual,status
 
 ## Рецепты v2 для внешних модификаций WotR
 
+Отдельный [режим `combat`](COMBAT.md) использует тот же `pfkit_run`, проверку DLL и `pfkit_report`. Для него обязательны `requestKey` и одна попытка. Разрешены только `ability.use` либо `level.read` и следующий `verify`. Смешивать их с обычными шагами, переходами и записью копии нельзя.
+
 [Схема рецепта v2](../recipes/recipe-v2.schema.json) и [схема запроса v2](../recipes/request-v2.schema.json) расширяют `RecipeCatalog`, `RunRecipe.ps1` и MCP для проверки произвольных внешних UMM-модов без переписывания Bridge и без произвольного C#. Рецепты v1 сохраняют полную обратную совместимость.
 
 - **Привязка внешнего мода (`targetMod`):** `modId`, `assemblyName` (по умолчанию `<modId>.dll`), `expectedVersion`, `staticCheck`, `allowReview`, `checkLogs`. Машинно-зависимые пути (например `projectDir`, `projectFile`, `buildBeforeRun`, `packageDir`, `baselineSession`) хранятся локально в `artifacts/recipes/mods/<modId>.json` и не передаются через MCP. Если `buildBeforeRun: true`, сборка/деплой (включая цели вроде `DeployMod`) выполняется до `Bridge.ps1 start`, не нарушая сверку `before.csv` / `after.csv`.

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <DefineConstants>PLAYER_WITNESS</DefineConstants>
+    <DebugType>None</DebugType>
+    <Managed>$(WOTR_PATH)\Wrath_Data\Managed</Managed>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/Wire.cs;../../src/Bridge/SaveProfile.cs" />
+    <Reference Include="$(Managed)\UnityModManager\0Harmony.dll;$(Managed)\UnityModManager\UnityModManager.dll;$(Managed)\Assembly-CSharp.dll;$(Managed)\Owlcat.SharedTypes.dll;$(Managed)\Owlcat.Runtime.UI.dll;$(Managed)\UniRx.dll;$(Managed)\UnityEngine.CoreModule.dll;$(Managed)\Owlcat.Runtime.Core.dll;$(Managed)\UnityEngine.dll;$(Managed)\UnityEngine.UI.dll;$(Managed)\Newtonsoft.Json.dll" Private="false" />
+    <None Update="Info.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

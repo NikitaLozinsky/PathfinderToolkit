@@ -1057,9 +1057,9 @@ def validate_and_compile(
         },
         "nodes": [
             {
-                k: v
-                for k, v in node.items()
-                if k not in ("answers", "firstCues", "nextCues", "continue")
+                **{k: v for k, v in node.items() if k not in ("answers", "firstCues", "nextCues", "continue")},
+                **({"cueStrategy": "Random"} if any(node.get(k, {}).get("strategy") == "Random"
+                                                     for k in ("firstCues", "nextCues", "continue")) else {}),
             }
             for node in compiled_nodes
         ],
@@ -1075,7 +1075,8 @@ def validate_and_compile(
 def _emit_conditions_expr(cond_block: dict[str, Any], node_key: str, prefix_tag: str) -> str:
     items = cond_block["items"]
     if not items:
-        return "new ConditionsChecker()"
+        # Unity tolerates null but dialogue previews enumerate the array during view binding.
+        return "new ConditionsChecker { Conditions = Array.Empty<Condition>() }"
     op = f"Operation.{cond_block['operation']}"
     parts: list[str] = []
     for idx, c in enumerate(items):

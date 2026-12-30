@@ -32,6 +32,7 @@ public sealed class StoryRecipe
     public int schemaVersion { get; set; } = 1;
     public string id { get; set; } = "";
     public string gameVersion { get; set; } = "";
+    public string mode { get; set; } = "route";
     public string campaign { get; set; } = "";
     public RecipeBaseSave baseSave { get; set; } = new();
     public string targetAnswer { get; set; } = "";
@@ -53,6 +54,7 @@ public sealed class RecipeValidationResult
 {
     public bool valid { get; set; }
     public string recipeId { get; set; } = "";
+    public string mode { get; set; } = "";
     public string? baseSaveSha256Before { get; set; }
     public string? baseSaveSha256After { get; set; }
     public bool baseCopyUnchanged { get; set; }
@@ -77,10 +79,13 @@ public static class RecipeValidator
         var result = new RecipeValidationResult
         {
             recipeId = recipe.id,
+            mode = recipe.mode,
             stepCount = recipe.steps.Count
         };
 
         // 1. Basic schema & required fields
+        if (recipe.mode is not ("route" or "lab"))
+            AddIssue(result, "invalid_mode", null, null, "Expected route or lab.");
         if (recipe.schemaVersion != 1)
             AddIssue(result, "invalid_schema", null, null, $"Unsupported schemaVersion={recipe.schemaVersion} (expected 1).");
         if (string.IsNullOrWhiteSpace(recipe.gameVersion))
@@ -190,7 +195,14 @@ public static class RecipeValidator
                 stepIndex[s.id] = i;
             }
 
-            if (!AllowedStepKinds.Contains(s.kind))
+            if (s.kind == "mark_dialog_seen")
+            {
+                if (recipe.mode != "lab")
+                    AddIssue(result, "lab_required", s.id, s.guid, "Synthetic dialog history requires lab mode.");
+                if (index.Find(BlueprintIndex.NormalizeGuid(s.guid))?.TypeName != "BlueprintDialog")
+                    AddIssue(result, "not_a_dialog", s.id, s.guid, "Expected a BlueprintDialog.");
+            }
+            else if (!AllowedStepKinds.Contains(s.kind))
                 AddIssue(result, "invalid_step_kind", s.id, s.guid, $"Unknown step kind '{s.kind}' in step '{s.id}'.");
 
             string g = BlueprintIndex.NormalizeGuid(s.guid);

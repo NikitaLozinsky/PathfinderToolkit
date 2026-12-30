@@ -1,6 +1,9 @@
 using System;
 using System.Linq;
+using HarmonyLib;
 using Kingmaker;
+using Kingmaker.Visual.Animation;
+using Kingmaker.Visual.Animation.Kingmaker;
 using Kingmaker.Blueprints;
 using Kingmaker.DialogSystem.Blueprints;
 
@@ -20,7 +23,15 @@ internal static partial class Control
         var hero=game.Player.MainCharacter.Value;
         bool Matches() => dc.Dialog?.AssetGuid.ToString()==dialog && dc.FirstSpeaker==unit;
         string Cue() => dc.CurrentCue?.AssetGuid.ToString();
+        string Clip() => (AccessTools.Field(dc.GetType(),"m_CurrentSpeakerAnimation")?.GetValue(dc)
+            as UnitAnimationActionHandle)?.ActiveAnimation?.GetActiveClip()?.name;
         object Snapshot() => new {instance=unit.UniqueId,dialog,active=dc.Dialog!=null,cue=Cue(),
+            speaker=dc.CurrentSpeaker?.UniqueId,
+            animation=dc.CurrentCue?.Animation.ToString(),clip=Clip(),
+            position=dc.CurrentSpeaker==null ? null :
+                new[]{dc.CurrentSpeaker.Position.x,dc.CurrentSpeaker.Position.y,dc.CurrentSpeaker.Position.z},
+            next=dc.Dialog?.GetContinueAnswer()?.AssetGuid.ToString(),
+            exit=dc.Dialog?.GetExitAnswer()?.AssetGuid.ToString(),
             answers=dc.Dialog==null ? Array.Empty<string>() : dc.Answers.Where(StoryProbe.Available)
                 .Select(a=>a.AssetGuid.ToString()).ToArray()};
         var before=Cue();

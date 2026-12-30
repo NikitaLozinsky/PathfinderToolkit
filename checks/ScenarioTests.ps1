@@ -23,6 +23,9 @@ Copy-Item "$PSScriptRoot/SaveCycle.ps1","$PSScriptRoot/TokenGate.ps1","$PSScript
     function Get-SlotInfo($Path,[switch]$WithPlayer) {
         @{status='indexed';id=('A'*64);Type='Manual'}
     }
+    function Assert-TokenDependency($Path) {
+        if ($Path -cne (Join-Path $PSScriptRoot (('A'*64)+'.zks'))) {throw 'Unexpected test copy'}
+    }
 }.ToString()|Set-Content "$test/checks/Saves.ps1"
 {
     param($Action,$SaveId,$TokenAttempt,$StaleAttempt)

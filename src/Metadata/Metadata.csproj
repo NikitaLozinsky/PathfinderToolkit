@@ -4,5 +4,9 @@
     <OutputType>Exe</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
-  <ItemGroup><PackageReference Include="dnlib" Version="3.1.0" /></ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="dnlib" Version="3.1.0" />
+    <!-- Templates are compiled against WotR by companion_build.py. -->
+    <Compile Remove="companion/**/*.cs;StockPatch.cs" />
+  </ItemGroup>
 </Project>

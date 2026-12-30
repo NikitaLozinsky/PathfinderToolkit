@@ -3,6 +3,8 @@
 (() => {
   "use strict";
 
+  const { tr } = window.AtlasLanguage;
+
   const SVG_NS = "http://www.w3.org/2000/svg";
 
   const DENSITY = {
@@ -191,13 +193,13 @@
     if (node.kind === "Dialog") badges.push({ text: node.dialogType || "Common", cls: "nb-quest" });
     if (node.showOnce) badges.push({ text: node.showOnceCurrentDialog ? "Once/Dlg" : "ShowOnce", cls: "nb-muted" });
     if (node.alignmentReq) badges.push({ text: node.alignmentReq, cls: "nb-warn" });
-    if (node.mythicReq) badges.push({ text: `Mythic: ${node.mythicReq}`, cls: "nb-flag" });
+    if (node.mythicReq) badges.push({ text: `${tr("Мифический путь", "Mythic path")}: ${node.mythicReq}`, cls: "nb-flag" });
     if (node.alignmentShift) badges.push({ text: `${node.alignmentShift.direction} +${node.alignmentShift.value}`, cls: "nb-warn" });
     if (node.showCheck) badges.push({ text: `${node.showCheck.type} DC ${node.showCheck.dc ?? 0}`, cls: "nb-epilogue" });
-    if (node.statType) badges.push({ text: `${node.statType} DC ${node.dc ?? 0}${node.hidden ? " (скр.)" : ""}`, cls: "nb-epilogue" });
+    if (node.statType) badges.push({ text: `${node.statType} DC ${node.dc ?? 0}${node.hidden ? tr(" (скр.)", " (hidden)") : ""}`, cls: "nb-epilogue" });
     if (node.conditions?.length) {
       const hasUnk = node.conditions.some((c) => c.unknown);
-      badges.push({ text: hasUnk ? `Условия (${node.conditions.length}) ?` : `Условия (${node.conditions.length})`, cls: "nb-etude" });
+      badges.push({ text: hasUnk ? `${tr("Условия", "Conditions")} (${node.conditions.length}) ?` : `${tr("Условия", "Conditions")} (${node.conditions.length})`, cls: "nb-etude" });
     }
     if (node.actions?.length) {
       const slots = [...new Set(node.actions.map((a) => a.slot))].slice(0, 2).join("/");
@@ -215,7 +217,7 @@
     const lines = rawText ? wrapLines(rawText, Math.max(20, Math.round((w / spec.w) * spec.lineChars)), spec.maxLines) : [];
     const badges = getNodeBadges(node);
     if (node.kind === "AnswersList" && outCount > 0) {
-      badges.unshift({ text: `Ответов: ${outCount}`, cls: "nb-flag" });
+      badges.unshift({ text: `${tr("Ответов", "Answers")}: ${outCount}`, cls: "nb-flag" });
     }
 
     // Header (alias + name/speaker) + optional body lines + optional badges row
@@ -448,9 +450,9 @@
 
   /* ---------- Edge Label Formatting ---------- */
   function formatEdgeBadge(edge, outList) {
-    if (edge.kind === "success") return { text: "✓ Успех", cls: "el-success" };
-    if (edge.kind === "fail") return { text: "✕ Провал", cls: "el-fail" };
-    if (edge.isBackEdge) return { text: "↺ петля", cls: "el-loop" };
+    if (edge.kind === "success") return { text: tr("✓ Успех", "✓ Success"), cls: "el-success" };
+    if (edge.kind === "fail") return { text: tr("✕ Провал", "✕ Failure"), cls: "el-fail" };
+    if (edge.isBackEdge) return { text: tr("↺ петля", "↺ loop"), cls: "el-loop" };
     if (outList.length > 1) {
       const num = `#${edge.order ?? 0}`;
       if (edge.kind === "answer") return { text: num, cls: "el-order" };
@@ -486,7 +488,7 @@
               if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
               onSelect(node.id);
             },
-          }, `↺ Переход к ${node.id} · ${node.name} (${node.kind})`));
+          }, `${tr("↺ Переход к", "↺ Jump to")} ${node.id} · ${node.name} (${node.kind})`));
         }
         return;
       }
@@ -508,22 +510,22 @@
               type: "button",
               class: "guid-chip",
               text: node.guid.slice(0, 8),
-              title: "Скопировать GUID",
+              title: tr("Скопировать GUID", "Copy GUID"),
               onclick: (ev) => { ev.stopPropagation(); copyText(node.guid, "GUID"); },
             }),
             (topo.fwdOut.get(node.id)?.length > 0 && node.id !== data.rootId)
               ? el("button", {
                   type: "button",
                   class: "guid-chip",
-                  text: "Фокус",
-                  title: "Открыть это поддерево отдельно",
+                  text: tr("Фокус", "Focus"),
+                  title: tr("Открыть это поддерево отдельно", "Open only this branch"),
                   onclick: (ev) => { ev.stopPropagation(); onFocusSubtree(node.guid); },
                 })
               : null
           ),
           txt ? el("p", { class: "script-text", text: txt }) : null,
-          condStr ? el("div", { class: "formula-line", text: `Условия: ${condStr}` }) : null,
-          actStr ? el("div", { class: "formula-line", text: `Действия: ${actStr}` }) : null
+          condStr ? el("div", { class: "formula-line", text: `${tr("Условия", "Conditions")}: ${condStr}` }) : null,
+          actStr ? el("div", { class: "formula-line", text: `${tr("Действия", "Actions")}: ${actStr}` }) : null
         );
         list.append(row);
       }
@@ -542,7 +544,7 @@
 
     walk(data.rootId, 0);
     if (!list.childNodes.length) {
-      list.append(el("p", { class: "pane-meta", text: "Нет узлов, соответствующих фильтру поиска." }));
+      list.append(el("p", { class: "pane-meta", text: tr("Нет узлов, соответствующих фильтру поиска.", "No nodes match the search.") }));
     }
     container.replaceChildren(list);
   }
@@ -586,7 +588,7 @@
     }
 
     // Local view state
-    const ui = {
+    const ui = options.previous?.ui || {
       mode: "graph", // "graph" | "script"
       density: DENSITY[density] ? density : "normal",
       collapsed: new Set(),
@@ -627,14 +629,14 @@
       return changed;
     }
 
-    applyDefaultCollapse();
+    if (!options.previous) applyDefaultCollapse();
 
-    if (focusGuid && topo.nodeByGuid.has(focusGuid)) {
+    if (!options.previous && focusGuid && topo.nodeByGuid.has(focusGuid)) {
       const target = topo.nodeByGuid.get(focusGuid);
       ui.selectedId = target.id;
       expandPathTo(target.id);
     } else {
-      ui.selectedId = data.rootId;
+      ui.selectedId ??= data.rootId;
     }
 
     /* ----- Shell DOM ----- */
@@ -660,7 +662,7 @@
     /* ----- Camera Transform & Minimap Sync ----- */
     function applyTransform() {
       if (panGroup) {
-        panGroup.setAttribute("transform", `translate(${Math.round(ui.tx)} ${Math.round(ui.ty)}) scale(${ui.scale.toFixed(3)})`);
+        panGroup.setAttribute("transform", `translate(${Math.round(ui.tx)} ${Math.round(ui.ty)}) scale(${ui.scale.toFixed(5)})`);
       }
       if (zoomLabel) zoomLabel.textContent = `${Math.round(ui.scale * 100)}%`;
       updateMinimapViewport();
@@ -668,9 +670,9 @@
 
     function fitToViewport(maxScale = 1.05) {
       if (!ui.layout || !viewport.clientWidth) return;
-      const vw = Math.max(300, viewport.clientWidth - 24);
-      const vh = Math.max(240, viewport.clientHeight - 24);
-      const s = Math.max(0.22, Math.min(maxScale, vw / ui.layout.totalW, vh / ui.layout.totalH));
+      const vw = Math.max(1, viewport.clientWidth - 24);
+      const vh = Math.max(1, viewport.clientHeight - 24);
+      const s = Math.min(maxScale, vw / ui.layout.totalW, vh / ui.layout.totalH);
       ui.scale = s;
       ui.tx = Math.round((viewport.clientWidth - ui.layout.totalW * s) / 2);
       ui.ty = Math.max(14, Math.round((viewport.clientHeight - ui.layout.totalH * s) / 2));
@@ -717,7 +719,7 @@
         return;
       }
       if (!node) {
-        detailBar.replaceChildren(el("span", { class: "pane-meta", text: "Кликните на узел графа, чтобы подсветить пути от корня и увидеть детали." }));
+        detailBar.replaceChildren(el("span", { class: "pane-meta", text: tr("Выберите узел, чтобы увидеть путь от корня и подробности.", "Select a node to trace its path from the root and inspect details.") }));
         return;
       }
       const txt = getText(node);
@@ -726,14 +728,14 @@
       const hiddenN = ui.visibility?.hiddenCounts.get(node.id) || 0;
 
       const actionsRow = el("div", { class: "dg-detail-actions" },
-        el("button", { type: "button", class: "guid-chip", text: `GUID: ${node.guid.slice(0, 8)}`, title: node.guid, onclick: () => copyText(node.guid, "GUID узла") }),
-        el("button", { type: "button", class: "guid-chip", text: "Копировать имя", onclick: () => copyText(node.name, "Имя узла") }),
-        node.file ? el("button", { type: "button", class: "guid-chip", text: "Копировать путь", title: node.file, onclick: () => copyText(node.file, "Путь файла") }) : null,
+        el("button", { type: "button", class: "guid-chip", text: `GUID: ${node.guid.slice(0, 8)}`, title: node.guid, onclick: () => copyText(node.guid, tr("GUID узла", "Node GUID")) }),
+        el("button", { type: "button", class: "guid-chip", text: tr("Копировать имя", "Copy name"), onclick: () => copyText(node.name, tr("Имя узла", "Node name")) }),
+        node.file ? el("button", { type: "button", class: "guid-chip", text: tr("Копировать путь", "Copy path"), title: node.file, onclick: () => copyText(node.file, tr("Путь файла", "File path")) }) : null,
         (hasKids && node.id !== data.rootId)
           ? el("button", {
               type: "button",
               class: "btn-outline nav-compact",
-              text: isCol ? `Развернуть ветку (+${hiddenN})` : "Свернуть ветку",
+              text: isCol ? `${tr("Развернуть ветку", "Expand branch")} (+${hiddenN})` : tr("Свернуть ветку", "Collapse branch"),
               onclick: () => toggleCollapse(node.id),
             })
           : null,
@@ -741,7 +743,7 @@
           ? el("button", {
               type: "button",
               class: "btn-outline nav-compact",
-              text: "Фокус на поддереве",
+              text: tr("Фокус на поддереве", "Focus on branch"),
               onclick: () => onFocusSubtree(node.guid),
             })
           : null
@@ -834,24 +836,24 @@
     function renderToolbar() {
       toolbar.replaceChildren();
 
-      const modeGroup = el("div", { class: "seg-group", role: "group", "aria-label": "Режим просмотра" },
+      const modeGroup = el("div", { class: "seg-group", role: "group", "aria-label": tr("Режим просмотра", "View mode") },
         el("button", {
           type: "button",
-          text: "Граф",
+          text: tr("Граф", "Graph"),
           "aria-pressed": String(ui.mode === "graph"),
           onclick: () => { ui.mode = "graph"; renderToolbar(); renderBody(true); },
         }),
         el("button", {
           type: "button",
-          text: "Линейный скрипт",
+          text: tr("Линейный скрипт", "Script"),
           "aria-pressed": String(ui.mode === "script"),
           onclick: () => { ui.mode = "script"; renderToolbar(); renderBody(false); },
         })
       );
 
       const densityGroup = ui.mode === "graph"
-        ? el("div", { class: "seg-group", role: "group", "aria-label": "Плотность карточек" },
-            [["compact", "Компактно"], ["normal", "Стандарт"], ["large", "Крупно"]].map(([k, lbl]) =>
+        ? el("div", { class: "seg-group", role: "group", "aria-label": tr("Плотность карточек", "Card density") },
+            [["compact", tr("Компактно", "Compact")], ["normal", tr("Стандарт", "Standard")], ["large", tr("Крупно", "Large")]].map(([k, lbl]) =>
               el("button", {
                 type: "button",
                 text: lbl,
@@ -870,18 +872,18 @@
       zoomLabel = el("button", {
         type: "button",
         class: "zoom-readout",
-        title: "Сбросить масштаб к 100%",
+        title: tr("Сбросить масштаб к 100%", "Reset zoom to 100%"),
         text: `${Math.round(ui.scale * 100)}%`,
         onclick: () => { ui.scale = 1.0; applyTransform(); },
       });
 
       const zoomGroup = ui.mode === "graph"
-        ? el("div", { class: "seg-group", role: "group", "aria-label": "Масштаб графа" },
-            el("button", { type: "button", text: "−", title: "Уменьшить", onclick: () => { ui.scale = Math.max(0.2, ui.scale - 0.15); applyTransform(); } }),
+        ? el("div", { class: "seg-group", role: "group", "aria-label": tr("Масштаб графа", "Graph zoom") },
+            el("button", { type: "button", text: "−", title: tr("Уменьшить", "Zoom out"), onclick: () => { ui.scale = Math.max(0.001, ui.scale - Math.min(0.15, ui.scale / 3)); applyTransform(); } }),
             zoomLabel,
-            el("button", { type: "button", text: "+", title: "Увеличить", onclick: () => { ui.scale = Math.min(2.0, ui.scale + 0.15); applyTransform(); } }),
-            el("button", { type: "button", text: "Вместить", title: "Поместить весь видимый граф в окно", onclick: () => fitToViewport(1.0) }),
-            el("button", { type: "button", text: "К корню", title: "Центрировать на корне диалога", onclick: () => centerOnNode(data.rootId, 0.95) })
+            el("button", { type: "button", text: "+", title: tr("Увеличить", "Zoom in"), onclick: () => { ui.scale = Math.min(2.0, ui.scale + 0.15); applyTransform(); } }),
+            el("button", { type: "button", text: tr("Вместить", "Fit"), title: tr("Поместить весь видимый граф в окно", "Fit visible nodes to the window"), onclick: () => fitToViewport(1.0) }),
+            el("button", { type: "button", text: tr("К корню", "Root"), title: tr("Центрировать на корне диалога", "Center on the dialogue root"), onclick: () => centerOnNode(data.rootId, 0.95) })
           )
         : null;
 
@@ -890,7 +892,7 @@
         ? el("button", {
             type: "button",
             class: "btn-outline nav-compact",
-            text: hasCollapsed ? `Развернуть всё (${data.nodes.length})` : "Свернуть глубокие",
+            text: hasCollapsed ? `${tr("Развернуть всё", "Expand all")} (${data.nodes.length})` : tr("Свернуть глубокие", "Collapse deep branches"),
             onclick: () => {
               if (hasCollapsed) ui.collapsed.clear();
               else {
@@ -909,7 +911,7 @@
         ? el("button", {
             type: "button",
             class: "btn-primary nav-compact",
-            text: `Выйти из фокуса (${data.focusNode.name})`,
+            text: `${tr("Выйти из фокуса", "Exit focus")} (${data.focusNode.name})`,
             onclick: () => onResetFocus(),
           })
         : null;
@@ -920,10 +922,10 @@
         const catLabels = window.StoryAtlasInspector?.CATEGORY_LABELS || {};
         reactSelect = el("select", {
           class: "dg-react-select",
-          "aria-label": "Подсветка RPG-реактивности",
-          title: "Подсветить узлы диалога по категории RPG-реактивности",
+          "aria-label": tr("Подсветка RPG-реактивности", "Highlight role-playing checks"),
+          title: tr("Подсветить узлы диалога по категории реактивности", "Highlight dialogue nodes by reactivity category"),
         },
-          el("option", { value: "", text: `Реактивность (${(data.reactivity || []).length})` }),
+          el("option", { value: "", text: `${tr("Реактивность", "Reactivity")} (${(data.reactivity || []).length})` }),
           ...[...reactGuidsByCat.entries()].sort((a, b) => b[1].size - a[1].size).map(([cat, gset]) =>
             el("option", {
               value: cat,
@@ -956,8 +958,8 @@
             type: "button",
             class: ui.hooksMode ? "btn-primary nav-compact" : "btn-outline nav-compact",
             "aria-pressed": String(ui.hooksMode),
-            text: `Точки врезки (${hookByGuid.size})`,
-            title: "Подсветить безопасные точки врезки для модов по уровню риска",
+            text: `${tr("Точки врезки", "Mod hooks")} (${hookByGuid.size})`,
+            title: tr("Подсветить безопасные точки врезки для модов по уровню риска", "Highlight possible mod hooks by risk"),
             onclick: () => {
               ui.hooksMode = !ui.hooksMode;
               renderToolbar();
@@ -971,8 +973,8 @@
             type: "button",
             class: ui.inspectorOpen ? "btn-outline nav-compact" : "btn-primary nav-compact",
             "aria-pressed": String(ui.inspectorOpen),
-            text: ui.inspectorOpen ? "Инспектор ▸" : "◂ Инспектор",
-            title: "Показать или скрыть правую панель инспектора",
+            text: ui.inspectorOpen ? tr("Инспектор ▸", "Inspector ▸") : tr("◂ Инспектор", "◂ Inspector"),
+            title: tr("Показать или скрыть правую панель инспектора", "Show or hide the inspector"),
             onclick: () => {
               ui.inspectorOpen = !ui.inspectorOpen;
               split.classList.toggle("inspector-closed", !ui.inspectorOpen);
@@ -985,9 +987,9 @@
       searchInputEl = el("input", {
         type: "search",
         class: "dg-search-input",
-        placeholder: "Поиск по графу (F3 / Shift+F3)...",
+        placeholder: tr("Поиск по графу (F3 / Shift+F3)…", "Find in graph (F3 / Shift+F3)…"),
         value: ui.searchQuery,
-        "aria-label": "Поиск по узлам диалога",
+        "aria-label": tr("Поиск по узлам диалога", "Search dialogue nodes"),
       });
       searchInputEl.addEventListener("input", () => {
         ui.searchQuery = searchInputEl.value;
@@ -1004,12 +1006,12 @@
       const searchBox = el("div", { class: "dg-search-box" },
         searchInputEl,
         searchCountEl,
-        el("button", { type: "button", class: "btn-outline nav-compact", text: "‹", title: "Предыдущее совпадение (Shift+F3)", onclick: () => stepSearch(-1) }),
-        el("button", { type: "button", class: "btn-outline nav-compact", text: "›", title: "Следующее совпадение (F3)", onclick: () => stepSearch(1) })
+        el("button", { type: "button", class: "btn-outline nav-compact", text: "‹", title: tr("Предыдущее совпадение (Shift+F3)", "Previous match (Shift+F3)"), onclick: () => stepSearch(-1) }),
+        el("button", { type: "button", class: "btn-outline nav-compact", text: "›", title: tr("Следующее совпадение (F3)", "Next match (F3)"), onclick: () => stepSearch(1) })
       );
 
       const diffBadge = (saveA && saveB && diffNodeCount > 0)
-        ? el("span", { class: "badge warn", text: `Отличий A→B: ${diffNodeCount}` })
+        ? el("span", { class: "badge warn", text: `${tr("Отличий A→B", "A→B changes")}: ${diffNodeCount}` })
         : null;
 
       toolbar.append(...[modeGroup, densityGroup, zoomGroup, branchBtn, reactSelect, hooksBtn, diffBadge, resetFocusBtn, searchBox, inspToggleBtn].filter(Boolean));
@@ -1061,7 +1063,7 @@
       const svg = svgEl("svg", {
         class: `dg-svg density-${ui.density}`,
         role: "img",
-        "aria-label": `Граф ветвления диалога ${data.dialog.name}`,
+        "aria-label": `${tr("Граф ветвления диалога", "Dialogue graph for")} ${data.dialog.name}`,
       });
 
       // Arrowhead markers
@@ -1221,7 +1223,7 @@
           const cg = svgEl("g", { class: `dg-collapse-btn${isCol ? " is-collapsed" : ""}`, transform: `translate(${p.w - pw - 6} 6)` },
             svgEl("rect", { x: 0, y: 0, width: pw, height: 17, rx: 5 }),
             svgEl("text", { x: pw / 2, y: 12, "text-anchor": "middle", text: pillText }),
-            svgEl("title", { text: isCol ? `Развернуть скрытые узлы (${hiddenN})` : "Свернуть подветвь" })
+            svgEl("title", { text: isCol ? `${tr("Развернуть скрытые узлы", "Expand hidden nodes")} (${hiddenN})` : tr("Свернуть подветвь", "Collapse branch") })
           );
           cg.addEventListener("click", (ev) => {
             ev.stopPropagation();
@@ -1243,7 +1245,7 @@
 
         // Save overlay status / diff pill
         if (sv?.primary) {
-          const stMap = { available: "● доступно", seen: "✓ пройдено", blocked: "✕ блок", unselectable: "✕ невыб.", unknown: "?" };
+          const stMap = { available: tr("● доступно", "● available"), seen: tr("✓ пройдено", "✓ seen"), blocked: tr("✕ блок", "✕ blocked"), unselectable: tr("✕ невыб.", "✕ disabled"), unknown: "?" };
           const pillTxt = sv.diffLabel || stMap[sv.primary.status] || sv.primary.status;
           const pillCls = sv.diff ? `sv-pill diff-${sv.diff}` : `sv-pill st-${sv.primary.status}`;
           const sw = Math.max(22, pillTxt.length * 6.3 + 12);
@@ -1312,10 +1314,10 @@
 
       const hiddenTotal = data.nodes.length - visNodes.length;
       const statusOverlay = el("div", { class: "dg-status-pill" },
-        `Показано узлов: ${visNodes.length}/${data.nodes.length}` + (hiddenTotal > 0 ? ` (свёрнуто: ${hiddenTotal})` : "")
+        `${tr("Показано узлов", "Visible nodes")}: ${visNodes.length}/${data.nodes.length}` + (hiddenTotal > 0 ? ` (${tr("свёрнуто", "collapsed")}: ${hiddenTotal})` : "")
       );
 
-      const minimapBox = el("div", { class: "dg-minimap", title: "Миникарта: клик или перетаскивание для навигации" }, minimapSvg);
+      const minimapBox = el("div", { class: "dg-minimap", title: tr("Щёлкните или перетащите для навигации по миникарте", "Click or drag the minimap to move") }, minimapSvg);
       viewport.replaceChildren(svg, statusOverlay, minimapBox);
 
       applySelectionAndSearchClasses();
@@ -1396,7 +1398,7 @@
       const mx = ev.clientX - rect.left;
       const my = ev.clientY - rect.top;
       const factor = ev.deltaY < 0 ? 1.12 : 0.89;
-      const nextScale = Math.max(0.2, Math.min(2.0, ui.scale * factor));
+      const nextScale = Math.max(0.001, Math.min(2.0, ui.scale * factor));
       const ratio = nextScale / ui.scale;
       ui.tx = mx - (mx - ui.tx) * ratio;
       ui.ty = my - (my - ui.ty) * ratio;
@@ -1445,9 +1447,16 @@
     }
 
     renderToolbar();
-    renderBody(true);
+    renderBody(!options.previous);
+    if (options.previous && ui.searchQuery) {
+      runCanvasSearch();
+      ui.searchIdx = ui.searchHits.indexOf(ui.selectedId);
+      updateSearchBadge();
+      applySelectionAndSearchClasses();
+    }
 
     return {
+      snapshot: () => ({ data, ui, inspector: inspectorApi?.snapshot() }),
       destroy: () => {
         window.removeEventListener("keydown", onKeyDown);
         window.removeEventListener("mousemove", onMove);

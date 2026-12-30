@@ -1,6 +1,7 @@
 """HTTP server, API, security, offline-only, and lifecycle tests for Story Atlas web UI (25.3.1). Run with Python 3.13."""
 from contextlib import contextmanager
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -21,9 +22,10 @@ UI_DIR = ROOT / "src/Metadata/story_atlas_ui"
 
 
 @contextmanager
-def run_viewer():
+def run_viewer(profile=None):
     proc = subprocess.Popen(
         [sys.executable, "-B", str(ROOT / "src/Metadata/story_viewer.py"), "--no-open"],
+        env={**os.environ, "LOCALAPPDATA": profile} if profile else None,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -64,14 +66,44 @@ def http_post(url: str, payload: dict, origin: str | None = None):
 
 class StoryAtlasWebTests(unittest.TestCase):
     def test_offline_assets_have_no_external_urls(self):
-        for name in ("index.html", "app.css", "save_overlay.js", "graph.js", "inspector.js", "app.js"):
+        for name in ("index.html", "app.css", "language.js", "save_overlay.js", "graph.js", "inspector.js", "app.js"):
             text = (UI_DIR / name).read_text(encoding="utf-8")
             cleaned = text.replace("http://www.w3.org/2000/svg", "")
             self.assertNotRegex(cleaned, r"https?://", f"External URL found in {name}")
         # Strict CSP style-src 'self': ensure no inline style attributes in HTML or JS
         self.assertNotRegex((UI_DIR / "index.html").read_text(encoding="utf-8"), r"\bstyle\s*=")
-        for js in ("save_overlay.js", "graph.js", "inspector.js", "app.js"):
+        for js in ("language.js", "save_overlay.js", "graph.js", "inspector.js", "app.js"):
             self.assertNotRegex((UI_DIR / js).read_text(encoding="utf-8"), r"\bstyle\s*:")
+
+    def test_ui_language_is_guarded_and_survives_a_server_restart(self):
+        with TemporaryDirectory() as profile:
+            with run_viewer(profile) as (_, url):
+                origin = "/".join(url.split("/")[:3])
+                self.assertIn(b'<html lang="ru" data-theme="dark"', http_get(url)[2])
+                change = {"action": "ui_language", "locale": "en"}
+                for untrusted in (None, "http://evil.example"):
+                    with self.assertRaises(urllib.error.HTTPError) as err:
+                        http_post(url + "api", change, origin=untrusted)
+                    self.assertEqual(err.exception.code, 403)
+                for bad in ({"locale": "en-us"}, {"locale": None}, {"path": "other"}):
+                    _, reply = http_post(url + "api", {**change, **bad}, origin)
+                    self.assertFalse(reply["ok"])
+                self.assertEqual(list(Path(profile).iterdir()), [])
+                _, reply = http_post(url + "api", change, origin)
+                self.assertEqual(reply, {"ok": True, "data": "en"})
+            with run_viewer(profile) as (_, url):
+                self.assertIn(b'<html lang="en" data-theme="dark"', http_get(url)[2])
+
+    def test_ui_language_write_failure_keeps_atlas_available(self):
+        with TemporaryDirectory() as tmp:
+            blocked = Path(tmp) / "not-a-folder"
+            blocked.write_text("unchanged", encoding="ascii")
+            with run_viewer(str(blocked)) as (_, url):
+                origin = "/".join(url.split("/")[:3])
+                _, reply = http_post(url + "api", {"action": "ui_language", "locale": "en"}, origin)
+                self.assertFalse(reply["ok"])
+                self.assertIn(b'<html lang="ru" data-theme="dark"', http_get(url)[2])
+                self.assertEqual(blocked.read_text(encoding="ascii"), "unchanged")
 
     def test_missing_one_game_degrades_gracefully(self):
         with TemporaryDirectory() as tmp:
@@ -97,7 +129,7 @@ class StoryAtlasWebTests(unittest.TestCase):
             self.assertIn("frame-ancestors 'none'", csp)
             self.assertIn("Сюжетный Атлас", html.decode("utf-8"))
 
-            for asset in ("app.css", "save.js", "save_overlay.js", "graph.js", "inspector.js", "app.js"):
+            for asset in ("app.css", "save.js", "language.js", "save_overlay.js", "graph.js", "inspector.js", "app.js"):
                 acode, _, abody = http_get(base_url + "assets/" + asset)
                 self.assertEqual(acode, 200)
                 self.assertGreater(len(abody), 500)

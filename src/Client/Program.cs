@@ -8,10 +8,11 @@ using PathfinderToolkit;
 [DllImport("kernel32.dll", SetLastError = true)]
 static extern bool GetNamedPipeClientProcessId(SafePipeHandle pipe, out uint pid);
 
-if (args is ["search" or "companion" or "save-diff", ..])
+if (args is ["search" or "companion" or "save-diff" or "compare-games", ..])
 {
     string script = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../Metadata",
-        args[0] switch { "search" => "discovery.py", "save-diff" => "save_story.py", _ => "companion.py" }));
+        args[0] switch { "search" => "discovery.py", "save-diff" => "save_story.py",
+            "compare-games" => "game_compare.py", _ => "companion.py" }));
     var start = new ProcessStartInfo("py.exe") { UseShellExecute = false };
     foreach (string arg in new[] { "-3.13", "-E", "-s", "-B", "-X", "utf8", script }.Concat(args.Skip(1)))
         start.ArgumentList.Add(arg);
@@ -22,6 +23,7 @@ if (args is ["search" or "companion" or "save-diff", ..])
 
 if (args is ["test"])
 {
+    SessionTrace.Test();
     var sample = JsonSerializer.Deserialize<Wire>("""{"version":1,"id":"a","pid":42,"hash":"abcd","state":"loading"}""");
     sample.Validate("a",42,"ABCD");
     foreach (var error in new[]{"protocol","session","build"})
@@ -43,6 +45,15 @@ if (args is ["test"])
         Wire.ControlBlock(false,true,"Default",false,false)!="paused" ||
         Wire.ControlBlock(false,false,"Default",false,false)!=null || Wire.KmCommands.Contains("control"))
         throw new Exception("invalid drive guard");
+    if (Wire.ResumeBlock(false,false,false,false,true,"Pause",true)!=null ||
+        Wire.ResumeBlock(false,false,false,false,true,"Pause",false)!="unconfirmed_pause" ||
+        Wire.ResumeBlock(false,false,false,false,true,"Default",true)!="unconfirmed_pause" ||
+        Wire.ResumeBlock(false,false,false,false,false,"Default",true)!="not_paused" ||
+        Wire.ResumeBlock(true,false,false,false,true,"Pause",true)!="combat" ||
+        Wire.ResumeBlock(false,true,false,false,true,"Pause",true)!="dialog" ||
+        Wire.ResumeBlock(false,false,true,false,true,"Pause",true)!="cutscene" ||
+        Wire.ResumeBlock(false,false,false,true,true,"Pause",true)!="ui")
+        throw new Exception("unsafe arrival resume");
     var bpWire = JsonSerializer.Deserialize<Wire>("""
         {"blueprint":{"guid":"b1cae77a29e4503438dc200b6b8a007e","found":true,"inPack":true,"provenance":"vanilla_pack","issues":[]}}
         """);
@@ -67,13 +78,15 @@ if (args is ["test"])
     if (uiWire.ui?.matchedCount != 1 || uiWire.ui.items?[0].maskableFalse != 0 ||
         uiWire.ui.cursorResize != false || Wire.KmCommands.Contains("ui_probe") || !Wire.WotrCommands.Contains("ui_probe"))
         throw new Exception("invalid ui_probe contract");
+    if (new[]{"combat_state","combat_trace","ability.use"}.Any(c=>!Wire.WotrCommands.Contains(c) || Wire.KmCommands.Contains(c)))
+        throw new Exception("combat capability");
     Console.WriteLine("PASS protocol session build and drive guards");
     return 0;
 }
 if (args.Length < 4 || (args[0] != "cancel" && !Wire.WotrCommands.Contains(args[0]) && !Wire.KmCommands.Contains(args[0]))
     || !int.TryParse(args[1], out var pid) || !Guid.TryParseExact(args[2],"N",out _))
 {
-    Console.Error.WriteLine("status|dismiss|cancel|load|save|inspect|control|grant|inventory|filter|capture|dialog_open|dialog_state|dialog_select|dialog_close|asset_probe|area_units|party_state|unit_state|mod_state|ui_probe|blueprint_state|quest_complete|auto_check PID SESSION SHA256 [timeoutMs] [arg]");
+    Console.Error.WriteLine("status|dismiss|cancel|load|save|inspect|control|combat_state|combat_trace|ability.use|grant|inventory|filter|capture|dialog_open|dialog_state|dialog_select|dialog_close|story_move|story_prepare|asset_probe|area_units|party_state|unit_state|mod_state|ui_probe|blueprint_state|quest_complete|auto_check PID SESSION SHA256 [timeoutMs] [arg]");
     return 2;
 }
 int Fail(string state, string reason)
@@ -95,31 +108,76 @@ if (args.Length > 6 || (args.Length >= 5 && (!int.TryParse(args[4],out timeout) 
 string cmdArg = args.Length == 6 ? args[5] : null;
 using var slot = new EventWaitHandle(false,EventResetMode.ManualReset,"Local\\pfkit-slot-"+args[2],out bool first);
 if (!first) return Fail("busy","request_in_progress");
-using var stop = new CancellationTokenSource(timeout);
-game.Exited += (_,_) => { try { stop.Cancel(); } catch (ObjectDisposedException) { /* request finished */ } };
-game.EnableRaisingEvents = true;
-bool connected = false;
+SessionTrace trace;
+(string command,string actionId) op;
 try
 {
-    using var pipe = new NamedPipeServerStream("pfkit-" + args[2], PipeDirection.InOut, 1,
-        PipeTransmissionMode.Byte, PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous);
-    await pipe.WaitForConnectionAsync(stop.Token);
-    connected = true;
-    if (!GetNamedPipeClientProcessId(pipe.SafePipeHandle,out var peer) || peer != pid)
-        return Fail("unknown","wrong_peer");
-    string id = Guid.NewGuid().ToString("N");
-    var request = new Wire { adapter=adapter, version=Wire.Protocol, id=id, command=args[0]=="cancel" ? "status" : args[0], arg=cmdArg };
-    await pipe.WriteAsync(JsonSerializer.SerializeToUtf8Bytes(request).Concat(new byte[]{10}).ToArray(),stop.Token);
-    if (args[0]=="cancel") return Fail("cancelled","client");
-    using var reader = new StreamReader(pipe);
-    string line = await reader.ReadLineAsync(stop.Token) ?? throw new IOException("disconnect");
-    var response = JsonSerializer.Deserialize<Wire>(line) ?? throw new IOException("empty");
-    response.Validate(id,pid,args[3]);
-    if (response.adapter != adapter) return Fail("blocked","wrong_adapter");
-    if (game.HasExited) return Fail("offline","exit");
-    if (args[0] is "control" or "dialog_state" or "dialog_select" or "blueprint_state" or "unit_state" or "mod_state" or "ui_probe" or "party_state") Console.OutputEncoding=new System.Text.UTF8Encoding(false);
-    Console.WriteLine(line);
+    trace=new SessionTrace(game,adapter,args[2],args[3]);
+    op=SessionTrace.Operation(args[0],cmdArg);
+    var refusal=trace.Guard(op.command,op.actionId);
+    if (refusal!=null) return Fail("blocked",refusal);
+}
+catch (Exception e) {return Fail("blocked","journal:"+e.Message);}
+
+using var exited=new CancellationTokenSource();
+game.Exited += (_,_) => { try { exited.Cancel(); } catch (ObjectDisposedException) { /* request finished */ } };
+game.EnableRaisingEvents=true;
+async Task<(Wire response,string raw)> Exchange(string command,string arg,int milliseconds)
+{
+    using var stop=CancellationTokenSource.CreateLinkedTokenSource(exited.Token);
+    stop.CancelAfter(milliseconds);
+    bool connected=false;
+    (Wire,string) Error(string state,string reason) => (new Wire {state=state,reason=reason,pid=pid},null);
+    try
+    {
+        using var pipe=new NamedPipeServerStream("pfkit-"+args[2],PipeDirection.InOut,1,
+            PipeTransmissionMode.Byte,PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous);
+        await pipe.WaitForConnectionAsync(stop.Token);
+        connected=true;
+        if (!GetNamedPipeClientProcessId(pipe.SafePipeHandle,out var peer) || peer!=pid)
+            return Error("unknown","wrong_peer");
+        string id=Guid.NewGuid().ToString("N");
+        var request=new Wire {adapter=adapter,version=Wire.Protocol,id=id,command=command=="cancel"?"status":command,arg=arg};
+        await pipe.WriteAsync(JsonSerializer.SerializeToUtf8Bytes(request).Concat(new byte[]{10}).ToArray(),stop.Token);
+        if (command=="cancel") return Error("cancelled","client");
+        using var reader=new StreamReader(pipe);
+        string line=await reader.ReadLineAsync(stop.Token) ?? throw new IOException("disconnect");
+        var response=JsonSerializer.Deserialize<Wire>(line) ?? throw new IOException("empty");
+        response.Validate(id,pid,args[3]);
+        if (response.adapter!=adapter) return Error("blocked","wrong_adapter");
+        if (game.HasExited) return Error("offline","exit");
+        return (response,line);
+    }
+    catch (OperationCanceledException) {return game.HasExited?Error("offline","exit"):Error(connected?"timeout":"connecting","deadline");}
+    catch (Exception e) {return Error(game.HasExited?"offline":"unknown",e.Message);}
+}
+
+try
+{
+    if (op.command is "save" or "dialog_select" or "story_select")
+        trace.Record(op.command,op.actionId,new Wire {state="in_flight"});
+    if (args[0] is "combat_state" or "combat_trace" or "ability.use")
+    {
+        // v1 wire stays compatible. A v1 bridge without this capability must only see a status read.
+        var info=(await Exchange("status",null,timeout)).response;
+        if (info.capabilities?.Contains(args[0])!=true) return Fail("blocked","combat_capability_missing");
+        if (!info.isolated || info.state!="area_ready") return Fail("blocked","isolated_area_required");
+    }
+    var (result,raw)=await Exchange(args[0],cmdArg,timeout);
+    Wire probe=null;
+    // A newer status can explain a timeout but cannot confirm a lost choice or save reply.
+    if ((result.state=="timeout" || result.state=="connecting" && args[0]!="status" ||
+         result.state=="unknown" && result.reason=="disconnect") && !game.HasExited)
+        probe=(await Exchange("status",null,2000)).response;
+    trace.Record(op.command,op.actionId,result,probe);
+    if (args[0]=="dismiss" && probe?.state=="blocked" && probe.reason=="umm" && probe.umm==true)
+    {
+        (result,raw)=await Exchange("dismiss",null,1400);
+        trace.Record("dismiss_retry",null,result);
+    }
+    if (raw==null) return Fail(result.state,result.reason);
+    if (args[0] is "control" or "combat_state" or "combat_trace" or "ability.use" or "dialog_state" or "dialog_select" or "blueprint_state" or "unit_state" or "mod_state" or "ui_probe" or "party_state") Console.OutputEncoding=new System.Text.UTF8Encoding(false);
+    Console.WriteLine(raw);
     return 0;
 }
-catch (OperationCanceledException) { return game.HasExited ? Fail("offline","exit") : Fail(connected ? "timeout" : "connecting","deadline"); }
-catch (Exception e) { return Fail(game.HasExited ? "offline" : "unknown",e.Message); }
+catch (Exception e) {return Fail("unknown","journal:"+e.Message);}

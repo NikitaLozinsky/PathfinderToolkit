@@ -1,5 +1,6 @@
 """Read-only .zks save evaluator (3-valued logic) and etude conflict checker for Story Atlas (25.2.3)."""
 import hashlib
+from io import BytesIO
 import json
 from pathlib import Path
 import re
@@ -53,7 +54,7 @@ def resolve_save_path(game: str, save_id: str, repo_root: Path) -> Path:
     return resolved_file
 
 
-def load_save_state(game: str, save_id: str, repo_root: Path) -> dict:
+def load_save_state(game: str, save_id: str, repo_root: Path, *, companion=False) -> dict:
     """Read header.json and player.json from a verified .zks archive without modifying disk."""
     path = resolve_save_path(game, save_id, repo_root)
     size = path.stat().st_size
@@ -66,16 +67,23 @@ def load_save_state(game: str, save_id: str, repo_root: Path) -> dict:
         raise ValueError("invalid_save: SHA-256 does not match saveId")
 
     try:
-        with zipfile.ZipFile(path, "r") as zf:
-            names = set(zf.namelist())
+        with zipfile.ZipFile(BytesIO(raw_bytes), "r") as zf:
+            names = zf.namelist()
             if "header.json" not in names or "player.json" not in names:
                 raise ValueError("invalid_save: missing header.json or player.json")
-            for member in ("header.json", "player.json"):
+            def read(member):
+                if names.count(member) != 1:
+                    raise ValueError(f"invalid_save: missing or duplicate {member}")
                 info = zf.getinfo(member)
                 if info.file_size <= 0 or info.file_size > MAX_MEMBER_BYTES:
                     raise ValueError(f"invalid_save: {member} size out of bounds")
-            header = json.loads(zf.read("header.json").decode("utf-8"))
-            player = json.loads(zf.read("player.json").decode("utf-8"))
+                return json.loads(zf.read(member).decode("utf-8-sig"))
+            header, player = read("header.json"), read("player.json")
+            if not isinstance(header, dict) or not isinstance(player, dict):
+                raise ValueError("invalid_save: expected header and player objects")
+            if companion:
+                party = read("party.json")
+                mods = read("header.json.ModList.json") if "header.json.ModList.json" in names else None
     except (zipfile.BadZipFile, UnicodeDecodeError, json.JSONDecodeError, KeyError) as exc:
         raise ValueError(f"invalid_save: {exc}") from exc
 
@@ -173,7 +181,7 @@ def load_save_state(game: str, save_id: str, repo_root: Path) -> dict:
                 else:
                     etudes[k] = val
 
-    return {
+    result = {
         "game": game,
         "saveId": actual_sha.upper(),
         "name": header.get("Name") or "",
@@ -193,6 +201,13 @@ def load_save_state(game: str, save_id: str, repo_root: Path) -> dict:
         "failed_checks": failed_checks,
         "visited_areas": visited_areas,
     }
+    if companion:
+        if not isinstance(party, dict) or not isinstance(party.get("m_EntityData"), list):
+            raise ValueError("invalid_save: missing party data")
+        result.update(entities=party["m_EntityData"], travelling=player.get("PartyCharacters"),
+                      mods=mods, banters=(player.get("m_Camping") or {}).get("PlayedBanters"),
+                      raw_flags=uf, history=dlg)
+    return result
 
 
 def _flip(verdict: str) -> str:

@@ -62,8 +62,10 @@ const StorySave = (() => {
   const hero=files['party.json'].m_EntityData.find(e=>e.UniqueId===uid);
   requireValue(uid && hero,'Не найден главный герой.');
   const state={game,gameId:h.GameId,chapter:p.Chapter,gender:hero.Descriptor?.CustomGender,
+   gameTime:h.GameSaveTime,area:h.Area,
    version:h.CompatibilityVersion,versions:h.Versions,campaign:h.Campaign||h.CampaignDLC||null,
    flags:{},quests:{},objectives:{},etudes:{},answers:{},answerLists:{},cues:{},dialogs:{}};
+  if(km)state.imports=Array.isArray(p.ImportedCampaignSaves)?p.ImportedCampaignSaves:null;
   if(!km)state.companions=files['party.json'].m_EntityData.flatMap(unit=>
    (unit.Parts?.m_Parts||[]).filter(part=>part?.$type?.startsWith('Kingmaker.UnitLogic.Parts.UnitPartCompanion,'))
     .map(part=>[unit.Descriptor?.OriginalBlueprint,part.State]));
@@ -128,26 +130,41 @@ const StorySave = (() => {
  }
  function test(c,s){
   let yes=null,actual=null;
-  const type=c.$type?.split(',')[s.game==='KM'?0:1]?.trim().split('.').pop();
-  const ref=key=>(c['m_'+key]||c[key]||'').match?.(/[a-f0-9]{32}/i)?.[0]?.toLowerCase();
+  const kind=x=>x?.$type?.split(',')[s.game==='KM'?0:1]?.trim().split('.').pop();
+  const type=kind(c);
+  const ref=(key,x=c)=>(x['m_'+key]||x[key]||'').match?.(/[a-f0-9]{32}/i)?.[0]?.toLowerCase();
   if(c.Conditions?.length && ['And','Or',undefined].includes(c.Operation)){
    const parts=c.Conditions.map(x=>test(x,s).yes), or=c.Operation==='Or';
    yes=parts.includes(or)?or:parts.includes(null)?null:!or;
+  }else if(type==='OrAndLogic'&&c.ConditionsChecker){
+   yes=test(c.ConditionsChecker,s).yes;
+  }else if(type==='LessThan'&&!c.FloatValues){
+   const number=x=>{
+    if(kind(x)==='IntConstant')return x.Value??0;
+    // UnlockableFlags.GetFlagValue returns zero for a locked flag. FlagInRange requires unlock.
+    if(kind(x)==='FlagValue'&&ref('Flag',x)&&s.flags)return s.flags[ref('Flag',x)]??0;
+    return null;
+   };
+   const left=number(c.Value),right=number(c.MaxValue);
+   if(Number.isSafeInteger(left)&&Number.isSafeInteger(right)){actual=left;yes=left<right}
   }else if(type==='PcMale'||type==='PcFemale'){
    actual=s.gender;
    if(['Male','Female'].includes(actual))yes=actual===type.slice(2);
-  }else if(type==='EtudeStatus' && s.game==='WOTR' && ref('Etude')){
+  }else if(type==='EtudeStatus' && s.game==='WOTR' && s.etudes && ref('Etude')){
    actual=s.etudes[ref('Etude')]||'NotStarted';
    if(actual==='NotStarted')yes=!!c.NotStarted;
    else if(actual.endsWith('Completed'))yes=!!c.Completed;
    else yes=!!c.Started || (actual==='Playing'&&!!c.Playing) || (actual==='CompletionInProgress'&&!!c.CompletionInProgress);
   }else if(type==='QuestStatus'||type==='ObjectiveStatus'){
    const quest=type==='QuestStatus',id=ref(quest?'Quest':'QuestObjective');
-   actual=(quest?s.quests:s.objectives)[id];
-   if(actual!=null && c.State!=null)yes=actual===c.State;
+   const book=quest?s.quests:s.objectives;
+   if(id&&book){
+    actual=book[id]??'None';
+    yes=actual===(c.State??'None');
+   }
   }else if(type==='FlagInRange'||type==='FlagUnlocked'){
    const id=ref(type==='FlagInRange'?'Flag':'ConditionFlag');
-   if(id){
+   if(id&&s.flags){
     actual=s.flags[id]??'Locked';
     if(actual==='Locked')yes=false;
     else if(type==='FlagInRange')yes=actual>=(c.MinValue??0) && actual<=(c.MaxValue??0);
@@ -161,25 +178,141 @@ const StorySave = (() => {
  }
  function availability(record,state,id){
   const logic=record.logic||{};
-  if(logic.ShowOnce&&id&&state.answers?.[id])return false;
-  if(record.unverified||logic.AlignmentRequirement||logic.MythicRequirement||logic.ShowOnceCurrentDialog)return null;
+  if(logic.ShowOnce&&id){
+   const history=state[{AnswersList:'answerLists',Cue:'cues',BookPage:'cues'}[record.kind]||'answers'];
+   if(!history)return null;
+   if(history[id])return false;
+  }
+  if(record.unverified||logic.RequireValidCue||logic.AlignmentRequirement||logic.MythicRequirement||logic.ShowOnceCurrentDialog)return null;
   const tests=['ShowConditions','SelectConditions','Conditions']
    .filter(key=>logic[key]?.Conditions?.length).map(key=>test(logic[key],state).yes);
   return tests.includes(false)?false:tests.includes(null)?null:true;
  }
- function decision(pair,records,state,earlier){
+ // GameSaveTime is a .NET TimeSpan. Retain all seven fractional digits, even between branches.
+ function ticks(value){
+  if(typeof value!=='string')return null;
+  const m=/^(?:(\d{1,8})\.)?([01]\d|2[0-3]):([0-5]\d):([0-5]\d)(?:\.(\d{1,7}))?$/.exec(value);
+  if(!m)return null;
+  return BigInt((+m[1]||0)*86400 + m[2]*3600 + m[3]*60 + +m[4])*10000000n+BigInt((m[5]||'').padEnd(7,'0'));
+ }
+ function duration(n){
+  const s=Number(n/10000000n),fraction=String(n%10000000n).padStart(7,'0').replace(/0+$/,'');
+  return Math.floor(s/86400)+' д. '+[Math.floor(s/3600)%24,Math.floor(s/60)%60,s%60]
+   .map(x=>String(x).padStart(2,'0')).join(':')+(fraction?','+fraction:'');
+ }
+ function campaignStatus(meta,s){
+  if(!meta?.campaign||s?.game!=='KM'||s.campaign===meta.campaign)return '';
+  if(meta.campaign!=='Varnhold')return 'Нужна основная кампания';
+  // Both CancelImport and DoImport mark the slot. Check the ending separately.
+  if(s.campaign==='None'&&s.imports?.includes('Varnhold')&&Number.isInteger(s.flags?.[meta.dlcEnding])){
+   const score=s.flags[meta.counter];
+   return 'Финал DLC · '+s.flags[meta.dlcEnding]+(Number.isInteger(score)?' · симпатия '+score:'');
+  }
+  return 'Нужна копия кампании Варна';
+ }
+ function sourceAnswer(records,id,state){
+  const parents=records[id]?.before||[];
+  if(!parents.every(i=>records[i]?.kind==='Answer'))return null;
+  const selected=parents.filter(i=>state.answers?.[i]);
+  return selected.length===1?selected[0]:null;
+ }
+ function confirmedReply(pair,records,state){
+  if(!pair.stopCue)return true;
+  return !!state.cues?.[pair.stopCue]&&sourceAnswer(records,pair.stopCue,state)===pair.bad&&
+   !(pair.warningCue&&state.cues[pair.warningCue]);
+ }
+ function decision(pair,records,state,earlier,meta={}){
   const {bad,good}=pair;
   const selected=s=>!s?.answers?'unknown':s.answers[bad]&&s.answers[good]?'both':
    s.answers[bad]?'bad':s.answers[good]?'good':'unseen';
-  const same=!!state.gameId&&state.gameId===earlier?.gameId;
+  const same=!!state.gameId&&state.gameId===earlier?.gameId&&state.game===earlier.game&&state.campaign===earlier.campaign;
   const before=same?selected(earlier):'unknown';
   const now=selected(state);
-  const candidate=before==='unseen'&&now==='bad'&&earlier.chapter<=state.chapter
-   &&availability(records[good],earlier)===true
-   &&availability(records[bad],earlier)===true;
-  return {now,before,candidate};
+  const reject=reason=>({now,before,candidate:false,reason});
+  if(campaignStatus(meta,state))return reject('Нужна исходная кампания');
+  if(pair.optional)return reject('Это дополнительный вариант, откат не требуется');
+  if(!confirmedReply(pair,records,state))return reject('Связь ответа с завершающей репликой не подтверждена');
+  if(meta.final?.some(k=>['Playing','Started','Completed'].includes(state.etudes?.[k])))
+   return reject('Уже отмечен финал');
+  if(meta.active&&state.etudes?.[meta.active]==='Playing')return reject('Роман ещё активен');
+  if(!earlier)return reject('Нет второй копии');
+  if(state.game!==earlier.game||state.campaign!==earlier.campaign)return reject('Другая игра или кампания');
+  if(!same)return reject('Другое прохождение');
+  if(state.version!==earlier.version||JSON.stringify(state.versions)!==JSON.stringify(earlier.versions))
+   return reject('Не совпадают версии');
+  const a=ticks(earlier.gameTime),b=ticks(state.gameTime);
+  if(a===null||b===null)return reject('Нет игрового времени');
+  if(a===b)return reject('Одинаковое игровое время');
+  if(a>b||earlier.chapter>state.chapter)return reject('Более поздняя копия');
+  if(before==='unknown'||now==='unknown')return reject('Неполная история');
+  if(now!=='bad')return reject('В текущей копии нет однозначного отказа');
+  if(before!=='unseen')return reject('Выбор уже записан');
+  const lists=(records[bad]?.before||[]).filter(k=>['AnswersList','Cue','BookPage'].includes(records[k]?.kind)&&
+   (records[good]?.before?.includes(k)||records[pair.entry]?.before?.includes(k)));
+  const history=(s,id)=>records[id].kind==='AnswersList'?s.answerLists:s.cues;
+  if(!lists.length||lists.some(id=>!history(state,id)||!history(earlier,id)))return reject('Неполная история выбора');
+  if(!lists.some(k=>history(state,k)[k]))return reject('Нет подтверждения списка выбора');
+  const seen=lists.some(k=>history(earlier,k)[k]);
+  if(seen&&(!pair.repeatable||lists.some(k=>records[k].logic?.ShowOnce)))return reject('Список или реплика уже показывались');
+  if(meta.counter){
+   const bounds=[meta.counter,meta.min,meta.max].map(id=>earlier.flags?.[id]);
+   if(!bounds.every(Number.isInteger))return reject('Неизвестно состояние счётчика');
+   if(bounds.some(x=>x<0))return reject('Счётчик заблокирован');
+  }
+  if(meta.gender&&earlier.gender!==meta.gender)return reject('Пол героя не подтверждён или не подходит');
+  if((meta.start||meta.active)&&!earlier.etudes)return reject('Нет истории этюдов');
+  const stages=earlier.etudes||{};
+  if([meta.start,meta.active].some(k=>['Completed','PreCompleted'].includes(stages[k]))||
+    meta.final?.some(k=>['Playing','Started','Completed'].includes(stages[k])))return reject('Ветка уже закрыта');
+  if(!lists.some(id=>history(state,id)[id]&&availability(records[id],earlier,id)===true))
+   return reject('Условия списка не подтверждены');
+  for(const id of [good,bad,pair.entry].filter(Boolean)){
+   const ok=records[id]&&availability(records[id],earlier,id);
+   if(ok!==true)return reject(ok===false?'Условие не выполнено':'Условие не проверено');
+  }
+  const sameArea=state.area&&earlier.area?earlier.area===state.area:null;
+  const scene=[sameArea===false?'Область отличается от контрольной копии.':null,pair.scene].filter(Boolean).join(' ');
+  return {now,before,candidate:true,gap:duration(b-a),lineage:'unknown',sameArea,scene,
+   reason:seen?'Разговор уже был, но ни один ответ не записан. Проверьте возможность повторить разговор.':
+    'Раньше по игровому времени, список ещё не отмечен, проверены условия ответов в архиве'};
  }
- return {read,compare,extract,test,availability,decision};
+ function branches(data){
+  const rows=[...(data.decisions||[])];
+  for(const step of data.guide||[])for(const [bad,good] of Object.entries(step.alternatives||{})){
+   if(!rows.some(row=>row.bad===bad&&row.good===good&&row.entry===step.entry))
+    rows.push({bad,good,entry:step.entry,step:step.title,repeatable:step.repeatable});
+  }
+  return rows;
+ }
+ // Only report unconditional actions with a matching history witness. A shown cue does
+ // not prove its exit action ran, and a completed etude can also be a successful ending.
+ function closures(records,meta,state){
+  const result=[];
+  for(const [group,moments] of [['answers',['OnSelect']],['cues',['OnShow','OnStop']]]){
+   for(const id of Object.keys(state[group]||{})){
+    if(!state[group][id])continue;
+    const row=records[id];
+    for(const [dst,rel,path,op] of row?.links||[]){
+     if(rel!=='action'||!((op==='RomanceLock'&&meta.counterId===dst)||
+        (op==='CompleteEtude'&&[meta.start,meta.active].includes(dst))))continue;
+     const when=path.match(/^\$(?:\.Data)?\.(OnSelect|OnShow|OnStop)\.Actions\[\d+\]\.\w+$/)?.[1];
+     if(!moments.includes(when))continue;
+     const answer=group==='answers'?id:sourceAnswer(records,id,state);
+     result.push({id,answer,when,dst});
+    }
+   }
+  }
+  return result;
+ }
+ function rank(rows){
+  const candidates=rows.filter(x=>x.candidate).sort((x,y)=>{
+   const diff=ticks(y.gameTime)-ticks(x.gameTime);
+   return diff>0n?1:diff<0n?-1:x.hash.localeCompare(y.hash);
+  });
+  const nearest=candidates.filter(x=>ticks(x.gameTime)===ticks(candidates[0].gameTime));
+  return {nearest,candidates,excluded:rows.filter(x=>!x.candidate),lineage:'unknown'};
+ }
+ return {read,compare,extract,test,availability,decision,branches,closures,confirmedReply,rank,campaignStatus};
 
 })();
 if(typeof module!=='undefined')module.exports=StorySave;

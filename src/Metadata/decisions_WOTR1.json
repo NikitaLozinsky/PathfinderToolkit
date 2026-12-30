@@ -7,16 +7,170 @@
       "step": "Глава 4 · сон под охраной, Arueshalae_Romance_C4_Nightmares",
       "proof": "World/Dialogs/Companions/CompanionRomances/Arueshalae/Main_C4/Nightmares/AnswersList_0048.jbp:Data.Answers содержит оба GUID; Answer_0041.jbp:Data.OnSelect.Actions[0].Etude",
       "repair": "Вернитесь к разговору о кошмарах в четвёртой главе и подтвердите любовь вместо дружбы."
+    },
+    {
+      "bad": "9e47810e9e8cca04da2f976e1517d557",
+      "good": "ea6ffd78a5da21e47a4e242f52230375",
+      "step": "Глава 3 · привал после Зимнего солнца, об иллюзии",
+      "reason": "При первой настойчивости появляется общее предупреждение. Ещё одна такая попытка при активном предупреждении завершает роман.",
+      "repair": "Если роман закрылся, загрузите копию перед этой сценой. Вместо приглашения в палатку обсудите с Арушалай, что в походе реально. Продолжайте разговор до возможности коснуться её руки.",
+      "proof": "Arueshalae_Romance_C3_After_Wintersun_Dialogue · 055f4dffcad30154aad432f4df0ff8cf · CompleteEtude",
+      "stopCue": "055f4dffcad30154aad432f4df0ff8cf",
+      "warningCue": "168f52007e7d95c44ba880a2c0054e5b"
+    },
+    {
+      "bad": "855a1f755b01cfa4686696be695f4867",
+      "good": "d7349c3262e1d40448abe66099db70b8",
+      "step": "Глава 3 · тот же привал, о реальности собеседника",
+      "reason": "При первой настойчивости появляется общее предупреждение. Ещё одна такая попытка при активном предупреждении завершает роман.",
+      "repair": "Если роман закрылся, загрузите копию перед этой сценой. Сравните ощущения от иллюзии и реального человека. Если доступен разговор о друзьях, вернитесь к нему до окончания привала.",
+      "proof": "Arueshalae_Romance_C3_After_Wintersun_Dialogue · a446fc1d406f35843bc638ec2355a149 · CompleteEtude",
+      "stopCue": "a446fc1d406f35843bc638ec2355a149",
+      "warningCue": "8e76c70d1a932864bb95c278f853f8ca"
+    },
+    {
+      "bad": "1de496ae5a765e044a12fa91ae11abcf",
+      "good": "04531f7f5ebff6e41a2e6fc0f3eea0ff",
+      "step": "Глава 3 · Дрезен, у двери темницы",
+      "reason": "При этом ответе завершается основной этюд романа.",
+      "repair": "Вернитесь к началу разговора. Расспросите Арушалай о случившемся до ухода из темницы.",
+      "proof": "Arueshalae_Romance_C3_Jailed_Dialogue · 1de496ae5a765e044a12fa91ae11abcf · CompleteEtude"
+    },
+    {
+      "bad": "fd5df8d65288741418dbd834aae89605",
+      "good": "ab1a1e90585557f498db95ee0fcaee10",
+      "step": "Глава 3 · темница, рассказ о желаниях",
+      "reason": "Ответ ведёт к реплике с завершением основного этюда романа.",
+      "repair": "Вернитесь к началу разговора. Выслушайте Арушалай и скажите, что не сердитесь. Не оставляйте её под замком.",
+      "proof": "Arueshalae_Romance_C3_Jailed_Dialogue · 29edb646b22bc434eb92ecee5025e97f · CompleteEtude",
+      "stopCue": "29edb646b22bc434eb92ecee5025e97f"
+    },
+    {
+      "bad": "f78d89e30d1929d42b01be7d4c3c592c",
+      "good": "7d71dbb7a813ba94f93fea073d0d7870",
+      "step": "Глава 3 · темница, просьба разделить желания",
+      "reason": "При первой настойчивости появляется общее предупреждение. Ещё одна такая попытка при активном предупреждении завершает роман.",
+      "repair": "Если роман закрылся, загрузите копию перед этой сценой. Говорите о собственных слабостях. Выслушайте её и помогите выйти из темницы.",
+      "proof": "Arueshalae_Romance_C3_Jailed_Dialogue · 431e40e3ba586494eb47f857b4acdb58 · CompleteEtude",
+      "stopCue": "431e40e3ba586494eb47f857b4acdb58",
+      "warningCue": "295c26e3633cd9541af225aeb210ea58"
+    },
+    {
+      "bad": "4898d3ae474d3434792b1457ae1e44b8",
+      "good": "960f6d821e0b856468db1cd4908f036d",
+      "step": "Глава 3 · темница, решение остаться в камере",
+      "reason": "Ответ ведёт к реплике с завершением основного этюда романа.",
+      "repair": "Вернитесь к началу разговора. Объясните разницу между желаниями и поступками. Убедите Арушалай покинуть камеру до штурма капища.",
+      "proof": "Arueshalae_Romance_C3_Jailed_Dialogue · 29edb646b22bc434eb92ecee5025e97f · CompleteEtude",
+      "stopCue": "29edb646b22bc434eb92ecee5025e97f"
+    },
+    {
+      "bad": "aad84a5ab8e126e4babe1e2fa5f5d7c0",
+      "good": "40d80e4e31fb5d24bb872f00a2c130b0",
+      "step": "Глава 3 · темница, соблазн поддаться желанию",
+      "reason": "При первой настойчивости появляется общее предупреждение. Ещё одна такая попытка при активном предупреждении завершает роман.",
+      "repair": "Если роман закрылся, загрузите копию перед этой сценой. Напомните Арушалай о её цели жить среди смертных. Доведите разговор до выхода из камеры.",
+      "proof": "Arueshalae_Romance_C3_Jailed_Dialogue · 431e40e3ba586494eb47f857b4acdb58 · CompleteEtude",
+      "stopCue": "431e40e3ba586494eb47f857b4acdb58",
+      "warningCue": "6d9cf7de4ddc8544aa8f6974d72f34bb"
+    },
+    {
+      "bad": "8bfa8e3386d12e0458b84af219a35af8",
+      "good": "1761e9456aea6a14b82bab61ca4ba17f",
+      "step": "Глава 4 · Нексус, начало разговора перед сном",
+      "reason": "Ответ ведёт к реплике с завершением основного этюда романа.",
+      "repair": "Вернитесь к началу разговора. Успокойте Арушалай и дайте ей договорить. Не завершайте встречу из-за спешки.",
+      "proof": "KTC_Arueshalae_Romance_C4_Dialogue · 65a66f6dc8fcdeb4fb18ee13d222786b · CompleteEtude",
+      "stopCue": "65a66f6dc8fcdeb4fb18ee13d222786b"
+    },
+    {
+      "bad": "39c78b2a04f12e948af54f7860cceccc",
+      "good": "94bd89839b570224a91610a2cd0fe127",
+      "step": "Глава 4 · Нексус, просьба о помощи со сном",
+      "reason": "Ответ ведёт к реплике с завершением основного этюда романа.",
+      "repair": "Вернитесь к началу разговора. Напомните Арушалай о совместных снах и выслушайте просьбу.",
+      "proof": "KTC_Arueshalae_Romance_C4_Dialogue · 5844d38b0f4fa0a4495e00439d76758e · CompleteEtude",
+      "stopCue": "5844d38b0f4fa0a4495e00439d76758e"
+    },
+    {
+      "bad": "3dadfdb94aa2f014683423cd2e624fcd",
+      "good": "5a4409293595ba6469d479694d9c61e0",
+      "step": "Глава 4 · Нексус, выбор защитника",
+      "reason": "Ответ ведёт к реплике с завершением основного этюда романа.",
+      "repair": "Вернитесь к началу разговора. Согласитесь сопровождать Арушалай. Вход в сон проверяйте по следующей сцене.",
+      "proof": "KTC_Arueshalae_Romance_C4_Dialogue · 5844d38b0f4fa0a4495e00439d76758e · CompleteEtude",
+      "stopCue": "5844d38b0f4fa0a4495e00439d76758e"
+    },
+    {
+      "bad": "90ef4c55cea452047b2f5776773559e1",
+      "good": "c390cd564b65c2b4aa9db63aa735d4da",
+      "step": "Глава 4 · Нексус, намёк перед сном",
+      "reason": "При первой настойчивости появляется общее предупреждение. Ещё одна такая попытка при активном предупреждении завершает роман.",
+      "repair": "Если роман закрылся, загрузите копию перед этой сценой. Подтвердите, что Арушалай нужен человек, которому она доверяет. Согласитесь остаться рядом.",
+      "proof": "KTC_Arueshalae_Romance_C4_Dialogue · f35d207b6a137bc44a2cd7c2d7d3eea8 · CompleteEtude",
+      "stopCue": "f35d207b6a137bc44a2cd7c2d7d3eea8",
+      "warningCue": "258cbd3822bf0d649827cb65172c4ee3"
+    },
+    {
+      "bad": "86c0ddfdcc23a4a46b8d19400ca70e39",
+      "good": "ba6542cacb69ad7498484025fb0ad74c",
+      "step": "Глава 4 · внутри сна, перед кошмаром",
+      "reason": "Ответ ведёт к реплике с завершением основного этюда романа.",
+      "repair": "Вернитесь к началу разговора. Пообещайте охранять сон Арушалай и не целуйте её. Дождитесь следующей сцены.",
+      "proof": "Arueshalae_Romance_C4_Nightmares_Dialogue · 4d032a72e7735434faec60f256587561 · CompleteEtude",
+      "stopCue": "4d032a72e7735434faec60f256587561"
     }
   ],
   "Daeran": [
     {
       "bad": "4fe7171ef0cd79b42a0a385248f2fdb9",
       "good": "9dc73164501b10e4fa5c8c4cbfcd0344",
-      "reason": "Отказ сводит связь к развлечению; альтернативный ответ выражает заботу, а его OnSelect запускает этюд Daeran_LetsHideTrue.",
+      "reason": "Отказ сводит связь к развлечению; альтернативный ответ выражает заботу, а его OnSelect запускает этюд DaeranRomance_LetsHideTrue.",
       "step": "Глава 4 · спрятаться вместе, Event2_LetsHide",
       "proof": "World/Dialogs/Companions/CompanionRomances/Daeran/Event2_LetsHide/Answer_0022.jbp:Data.ParentAsset,Text; Answer_0028.jbp:Data.ParentAsset,OnSelect.Actions[0].Etude",
       "repair": "Перед сценой в четвёртой главе повторите разговор, проявите заботу и проверьте отметку LetsHideTrue."
+    },
+    {
+      "bad": "f9f87aa600a9ce043b9e7e850e365dcd",
+      "good": "efcb303078ba6bc429c7296cf3f019de",
+      "step": "Личный разговор с Дейраном · подтверждение разрыва",
+      "reason": "Подтверждение завершает активный этап романа Дейрана. Уточнение оставляет его открытым.",
+      "repair": "Если активный этап уже завершён этим ответом, вернитесь к беседе до подтверждения и объясните, что не имели в виду разрыв.",
+      "proof": "Daeran_Main_dialog · AnswersList_0187 (f4f72c9885b7cbd4a890c3f91fdfddc8) → Answer_0188 (f9f87aa600a9ce043b9e7e850e365dcd) · OnSelect.Actions[0] → CompleteEtude DaeranRomance_Active"
+    },
+    {
+      "bad": "ac94a911a54f4ef46b873539daa5c614",
+      "good": "c4cfb884feba21c458ca831cd98cb5ae",
+      "step": "Глава 2 · лагерь после Кенабреса, прощание",
+      "reason": "При выборе ответа завершается активный этап романа.",
+      "repair": "Для изменения выбора вернитесь до разговора. Попросите Дейрана остаться и скажите, что он вас интригует.",
+      "proof": "Daeran_Leaving_Autostart_dialog · ac94a911a54f4ef46b873539daa5c614 · OnSelect.Actions[0].Etude · DaeranRomance_Active"
+    },
+    {
+      "bad": "ebb75ba905736d74f88cea04c1a3cbb0",
+      "good": "a3f999b7c2ad4a246b2021eba0b8a45a",
+      "step": "Глава 2 · лагерь, прямой отказ от флирта",
+      "reason": "При выборе ответа завершается активный этап романа.",
+      "repair": "Для изменения выбора вернитесь до разговора. Предложите встретиться после победы в Дрезене.",
+      "proof": "Daeran_Leaving_Autostart_dialog · ebb75ba905736d74f88cea04c1a3cbb0 · OnSelect.Actions[0].Etude · DaeranRomance_Active"
+    },
+    {
+      "bad": "f01268e0a12942de9aba2b5de336f653",
+      "good": "7e6e8cbdd96bca84b94f78c1267525ca",
+      "step": "Глава 3 · Дрезен, разговор с Дейраном о розах",
+      "reason": "При выходе из следующей реплики завершается активный этап романа.",
+      "repair": "Для изменения выбора вернитесь до разговора. Поговорите с Дейраном о цветах, не отказываясь от ухаживаний.",
+      "proof": "MillionRedRoses_ktc_dialog · f62c84439a6a5894ebc12d38c84dd65d · OnStop.Actions[0].Etude · DaeranRomance_Active",
+      "stopCue": "f62c84439a6a5894ebc12d38c84dd65d"
+    },
+    {
+      "bad": "c662e9e6b772e1e4c98089b38fdfabfe",
+      "good": "669967b7b6497ef47ac1ce1129c33f50",
+      "step": "Глава 3 · Дрезен, розы при Ирабет",
+      "reason": "При выходе из следующей реплики завершается активный этап романа.",
+      "repair": "Для изменения выбора вернитесь до разговора. Оставьте цветы и продолжите разговор.",
+      "proof": "MillionRedRoses_ktc_dialog · f62c84439a6a5894ebc12d38c84dd65d · OnStop.Actions[0].Etude · DaeranRomance_Active",
+      "stopCue": "f62c84439a6a5894ebc12d38c84dd65d"
     }
   ],
   "Galfrey": [
@@ -35,6 +189,74 @@
       "step": "Рубеж · окончательный выбор Голфри",
       "proof": "World/Dialogs/c6/ThresholdExterior/GalfreyThreshold/AnswersList_0023.jbp:Data.Answers содержит оба GUID; Answer_0029.jbp:Data.OnSelect.Actions[0].Etude и Answer_0028.jbp:Data.OnSelect.Actions[0].Etude",
       "repair": "На Рубеже повторите разговор до отказа, подтвердите любовь и проверьте следующий этюд."
+    },
+    {
+      "bad": "c33e942b7b14bd24c8932467c34a662b",
+      "good": "3af835c5c876ef74bb022615c62f394d",
+      "step": "Глава 3 · Дрезен, перед штурмом Полуночного капища",
+      "reason": "При выборе ответа завершается активный этап романа.",
+      "repair": "Для изменения выбора вернитесь до разговора. До отправления на штурм согласитесь поговорить с Голфри.",
+      "proof": "GalfreyArrives_Drezen_c3_dialog · c33e942b7b14bd24c8932467c34a662b · OnSelect.Actions[0].Etude · GalfreyRomance_Active"
+    },
+    {
+      "bad": "25357292142eb32479a4536c31156c8e",
+      "good": "7414bd13078d5974ab91b827f9830d6a",
+      "step": "Глава 5 · после спасения Голфри в Изе",
+      "reason": "При выборе ответа завершается активный этап романа.",
+      "repair": "Для изменения выбора вернитесь до разговора. Примите объяснения королевы. Дальше ищите её в Дрезене.",
+      "proof": "GalfreyAfter_Iz_c5_dialog · 25357292142eb32479a4536c31156c8e · OnSelect.Actions[0].Etude · GalfreyRomance_Active"
+    },
+    {
+      "bad": "951bcb47345a08f4fb22f6fd8ffa3de3",
+      "good": "8ad71b0e773882c43b33de827c01b043",
+      "step": "Глава 5 · Дрезен, решение королевы",
+      "reason": "При выходе из следующей реплики завершается основной этюд романа.",
+      "repair": "Для изменения выбора вернитесь до разговора. Продолжите разговор с Голфри и прямо скажите о чувствах.",
+      "proof": "Galfrey_Drezen_c5_dialog · 5971de5e016fc9e469439d03d48d961c · OnStop.Actions[0].Etude · GalfreyRomance",
+      "stopCue": "5971de5e016fc9e469439d03d48d961c"
+    },
+    {
+      "bad": "72f9dd7f7c311f24eb5cb6fd11493310",
+      "good": "8b03625efce78444499a090c272b14df",
+      "step": "Глава 5 · Дрезен, ответ на предложение дружбы",
+      "reason": "При выходе из следующей реплики завершается основной этюд романа.",
+      "repair": "Для изменения выбора вернитесь до разговора. Уточните, возможна ли близость. Проверьте незавершённые романы и письмо.",
+      "proof": "Galfrey_Drezen_c5_dialog · d2e9344e58d335940b1eb63592271f5c · OnStop.Actions[0].Etude · GalfreyRomance",
+      "stopCue": "d2e9344e58d335940b1eb63592271f5c"
+    },
+    {
+      "bad": "2773f1d188b87ab42b8c3d772bb3b32c",
+      "good": "ab83f17b66128f844bb2279c9358dcf5",
+      "step": "Глава 5 · свидание с Голфри в таверне",
+      "reason": "При выборе ответа завершается основной этюд романа.",
+      "repair": "Для изменения выбора вернитесь до разговора. Ответьте на вопрос королевы, не прерывайте свидание.",
+      "proof": "GalfreyDrink_dialogue · 2773f1d188b87ab42b8c3d772bb3b32c · OnSelect.Actions[0].Etude · GalfreyRomance"
+    },
+    {
+      "bad": "eb85ef422d1347e43a9868d41f35295f",
+      "good": "ae8feb3797241994eae71650eb7082db",
+      "step": "Глава 5 · таверна, благодарность за вечер",
+      "reason": "Только при четырёх предыдущих реакциях при выходе из следующей реплики завершается основной этюд романа.",
+      "repair": "До ответа проверьте условие следующей реплики. Если все четыре реакции уже записаны, вернитесь к началу свидания. В конце задайте вопрос о мечтах.",
+      "proof": "GalfreyDrink_dialogue · 2500df40bc2717b46b61abb9c0ae5a8f · OnStop.Actions[0].Etude · GalfreyRomance",
+      "stopCue": "2500df40bc2717b46b61abb9c0ae5a8f"
+    },
+    {
+      "bad": "68913d8a3ea28954aa6073f0392744e3",
+      "good": "563661e34672b674e82f4bf6d5af6966",
+      "step": "Глава 5 · таверна, приглашение в кабинет",
+      "reason": "Только при четырёх предыдущих реакциях при выходе из следующей реплики завершается основной этюд романа.",
+      "repair": "До ответа проверьте условие следующей реплики. Повторите свидание с начала, не собирая четыре неблагоприятные реакции. Поддержите беседу вопросом об увлечениях.",
+      "proof": "GalfreyDrink_dialogue · 56a68e74f9d23604c874e1e2d83d9d3a · OnStop.Actions[0].Etude · GalfreyRomance",
+      "stopCue": "56a68e74f9d23604c874e1e2d83d9d3a"
+    },
+    {
+      "bad": "861d0e88764e1c249908b9ef60d55289",
+      "good": "a282d0be53d794e4e98a915f8738625f",
+      "step": "Глава 5 · Лич, разговор у тела Голфри",
+      "reason": "При выборе ответа завершается основной этюд романа. Это последствие смерти королевы. Отказ от поднятия сам по себе не спасает роман.",
+      "repair": "Для изменения выбора вернитесь до разговора. Отказ от поднятия меняет исход этой сцены. Для романа с живой королевой нужна более ранняя копия до гибели и совместимый путь.",
+      "proof": "Galfrey_Zombie_dialogue · 861d0e88764e1c249908b9ef60d55289 · OnSelect.Actions[0].Etude · GalfreyRomance"
     }
   ],
   "Ulbrig": [
@@ -45,6 +267,14 @@
       "step": "Глава 2 · начало романа, DLC The Last Sarkorians, UlbrigMourning",
       "proof": "World/Dialogs/DLC4_Shifter/UlbrigRomance/RomanceMain_c2/UlbrigMourning/Answer_0031.jbp и Answer_0032.jbp:Data.ParentAsset,Text; Answer_0032.jbp:Data.OnSelect.Actions[0].Etude",
       "repair": "Повторите разговор во второй главе до выбора дружбы и проверьте, стал ли роман активным."
+    },
+    {
+      "bad": "67d84880220e49918e7a10e54631c083",
+      "good": "de59299b578b4a4b8caad0c2b0a4c75d",
+      "step": "Личный разговор с Ульбригом · второй шанс",
+      "reason": "Твёрдый отказ завершает роман при показе следующей реплики Ульбрига. Предложение дать отношениям шанс не включает это завершение.",
+      "repair": "Вернитесь до подтверждения отказа и дайте отношениям шанс. Условия встречи в Саду богов проверяются отдельно.",
+      "proof": "Shifter_CompanionDialogue · AnswersList_0003 (587b1029b12e4b41ba59e16fd1feec39) → Cue_16 (6db5c4f5df4a44409efed01461b3a9b9) · OnShow.Actions[0] → CompleteEtude UlbrigRomance"
     }
   ]
 }

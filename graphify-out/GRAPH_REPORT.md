@@ -1,4 +1,4 @@
-# Graph Report - PathfinderToolkit  (2026-12-28)
+# Graph Report - PathfinderToolkit  (2026-12-30)
 
 ## Навигация по проекту
 
@@ -9,631 +9,674 @@
 Состояние карточек и зависимости читаются из Markdown. Структура кода получена из AST Graphify. Архитектурные соответствия между этапами и реализацией помечены INFERRED. Файл checks/token.sculta представлен только ссылкой из Model.ps1. Для обновления запустите `./checks/Graph.ps1` в корне проекта после проверки статусов.
 
 ## Corpus Check
-- Large corpus: 576 files · ~399,255 words. Semantic extraction will be expensive (many Claude tokens). Consider running on a subfolder.
+- Large corpus: 713 files · ~531,741 words. Semantic extraction will be expensive (many Claude tokens). Consider running on a subfolder.
 
 ## Summary
-- 3275 nodes · 8727 edges · 157 communities (109 shown, 48 thin omitted)
-- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 429 edges (avg confidence: 0.79)
+- 4410 nodes · 12471 edges · 192 communities (113 shown, 79 thin omitted)
+- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 793 edges (avg confidence: 0.82)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
 - checks/StoryAtlasIndexTests.py
-- src/Metadata/progressions.py
-- src/Bridge/UiControl.cs
-- src/Wire.cs
 - 02. Изоляция и загрузка
-- src/Metadata/dialog_builder.py
-- src/Metadata/patch_map.py
-- checks/BlueprintMcpTests.py
-- src/Mcp/SceneSnapshot.cs
-- src/Metadata/story_atlas_ui/app.js
-- src/Mcp/ToolkitEngine.cs
-- 03. Автономный тест мода
-- checks/RoomProbe.ps1
-- 05. Генератор сюжетных сохранений
-- 09. Интерактивный браузер блюпринтов
-- src/Mcp/RecipeCatalog.cs
-- src/Story/SaveRanker.cs
+- src/Metadata/class_evidence.py
+- src/Metadata/companion/Story.cs
+- src/Metadata/progressions.py
 - src/Wire.cs
-- 00. Среда разработки
-- checks/RecruitmentCheck.py
 - src/TestCompanion/Book.cs
-- checks/BladeCompare.py
-- recipes/recipe-v2.schema.json
-- src/Story/BlueprintIndex.cs
-- 04. Интерфейс агента
-- 23. Лаборатория классов и геймдизайна
-- src/Metadata/story_atlas.py
-- src/Mcp/Mcp.csproj
-- src/Story/SaveRanker.cs
-- checks/RunRecipe.ps1
 - src/Metadata/refresh.py
+- 03. Автономный тест мода
+- src/Metadata/story_atlas_save.py
+- 05. Генератор сюжетных сохранений
 - 11. Доступ агентов к игровой базе
-- checks/DialogAuthoringLive.ps1
+- 09. Интерактивный браузер блюпринтов
+- checks/RoomProbe.ps1
+- src/Metadata/combat.py
+- src/Metadata/story_atlas_ui/inspector.js
+- src/Metadata/companion/Models.cs
+- src/Metadata/story_atlas_ui/app.js
+- src/Mcp/RecipeCatalog.cs
 - src/TestCompanion/TestCompanion.csproj
-- src/TestCompanion/Finale.cs
-- src/Bridge/AssetProbe.cs
+- src/Mcp/ToolkitEngine.cs
+- checks/CombatMod/CombatMod.csproj
+- src/Story/RecipeValidator.cs
+- 13. Рецепты и диагностика модов
+- checks/McpConfig.ps1
+- src/Metadata/patch_map.py
+- src/Metadata/blueprint_diff.py
+- src/Wire.cs
+- 08. Конструктор тестовых сценариев
+- src/Mcp/SceneSnapshot.cs
+- src/Token/Entry.cs
+- src/Wire.cs
+- checks/fixtures/TestCompanionV2/Entry.cs
+- src/Bridge/RomanceLab.cs
+- src/Metadata/game_compare.py
+- src/Metadata/story_atlas.py
+- src/Metadata/companion_story.py
+- src/Bridge/PartyProbe.cs
+- src/Bridge/CombatTrace.cs
+- src/Bridge/Bridge.csproj
+- 00. Среда разработки
+- checks/StoryAtlasWebTests.py
+- checks/CompanionRun.ps1
+- src/Metadata/dialog_builder.py
+- src/Mcp/SceneSnapshot.cs
+- src/Bridge/StoryTimeline.cs
+- src/Mcp/SceneSnapshot.cs
+- src/Metadata/companion_studio.py
+- checks/Witness/PfPlayerWitness.csproj
+- src/Bridge/CombatLab.cs
+- recipes/lantern/authored/Prism.cs
+- src/Metadata/companion_project.py
 - recipes/request.schema.json
 - src/Metadata/story_atlas_ui/graph.js
-- checks/ControlCheck.ps1
-- src/Metadata/companion_scaffold.py
-- 19. Диалоги, квесты и отношения
+- src/Story/SaveRanker.cs
+- src/Bridge/AssetProbe.cs
 - recipes/request-v2.schema.json
-- src/Metadata/blueprint_diff.py
-- checks/McpConfig.ps1
-- src/Metadata/class_evidence.py
-- src/Token/Entry.cs
-- src/Bridge/SaveProfile.cs
-- src/Story/ConditionModels.cs
-- checks/ModRecipeCheck.ps1
+- src/Mcp/Models.cs
+- src/Story/SaveRanker.cs
+- 04. Интерфейс агента
+- src/Metadata/companion/Party.cs
+- .serena/project.yml
+- src/Metadata/tk_ui.py
+- checks/BladeCompare.py
 - src/Metadata/update_impact.py
-- src/Story/RecipeValidator.cs
-- src/Mcp/SceneSnapshot.cs
-- checks/fixtures/TestCompanionV2/Entry.cs
-- src/Bridge/PartyProbe.cs
+- src/Bridge/SaveProfile.cs
 - src/Metadata/companion.py
-- src/Wire.cs
-- src/Bridge/BladePoses.cs
-- checks/StoryAtlasBenchmark.py
-- .github/workflows/offline.yml
-- recipes/recipe.schema.json
-- src/Story/RecipeValidator.cs
-- src/Metadata/story_atlas_query.py
+- src/Metadata/dialog_editor.py
 - src/Story/ConditionModels.cs
-- src/Metadata/story_atlas_ui/inspector.js
-- src/Mcp/Models.cs
-- src/Metadata/story_viewer.py
-- checks/ModCheckTests.py
-- src/Metadata/story_atlas_save.py
-- src/Story/SaveComparer.cs
-- src/Wire.cs
-- src/Kingmaker/KmDialog.cs
-- src/Mcp/PathGuard.cs
-- src/Bridge/BlueprintProbe.cs
-- src/Mcp/Models.cs
-- checks/DialogBuilderTests.py
-- checks/SaveStory.cjs
-- src/Metadata/modcheck.py
-- src/Mcp/McpServer.cs
-- checks/CompanionMigration.ps1
-- src/Bridge/TokenProbe.cs
-- checks/RomanceTests.cjs
-- checks/StoryAtlasViewerTests.cjs
-- src/Mcp/SceneSnapshot.cs
-- src/Story/ConditionModels.cs
-- src/Story/ConditionModels.cs
-- checks/MechanicsTests.py
-- src/Metadata/progress.js
-- src/Metadata/story_atlas.py
-- src/Wire.cs
-- src/Wire.cs
-- checks/BondTests.cjs
-- checks/PatchMapTests.py
-- checks/UpdateImpactTests.py
-- checks/ViewerTests.cjs
-- src/Bridge/WeaponProbe.cs
+- checks/CompanionStateTests.py
+- checks/ModRecipeCheck.ps1
+- src/Story/BlueprintIndex.cs
 - src/Kingmaker/Kingmaker.csproj
 - src/Wire.cs
+- .github/workflows/offline.yml
+- recipes/recipe.schema.json
+- src/Metadata/story_viewer.py
+- src/Metadata/companion_scaffold.py
+- src/Story/SaveRanker.cs
+- checks/CompanionMigration.ps1
+- src/Metadata/story_atlas_query.py
+- src/Story/ConditionModels.cs
+- src/Bridge/CameraControl.cs
+- checks/ModCheckTests.py
+- src/Story/ConditionModels.cs
+- src/Metadata/story_viewer.py
+- src/Bridge/CameraControl.cs
+- recipes/lantern/art/make_models.py
+- src/Story/BranchTracer.cs
+- src/Story/SaveComparer.cs
+- src/Wire.cs
+- checks/CombatTests.py
+- checks/RomanceLab.cjs
+- src/Metadata/checkpoint_decision.cjs
+- checks/unity/CompanionAssets.cs
+- src/Bridge/StoryProbe.cs
+- checks/DialogBuilderTests.py
+- checks/Graph.py
+- src/Mcp/McpServer.cs
+- checks/RomanceTests.cjs
+- src/Bridge/TokenProbe.cs
+- src/Bridge/BlueprintProbe.cs
+- src/Client/SessionTrace.cs
+- src/Metadata/progress.js
+- src/Bridge/TransitionPause.cs
+- checks/unity/PfKitAssetBuild.cs
+- src/Mcp/PathGuard.cs
+- src/Metadata/story_atlas.py
+- src/Metadata/story_atlas_ui/save_overlay.js
+- src/Story/ConditionModels.cs
+- src/Story/ConditionModels.cs
+- checks/CompanionStoryTests.py
+- checks/DossierUiTests.cjs
+- checks/McpTestClient.ps1
+- checks/MechanicsTests.py
+- checks/StoryAtlasViewerTests.cjs
+- checks/ViewerTests.cjs
+- src/Wire.cs
+- src/Mcp/CombatCheck.cs
+- src/Metadata/tk_ui.py
+- checks/PatchMapTests.py
+- checks/UpdateImpactTests.py
+- src/Bridge/Entry.cs
+- checks/BondTests.cjs
+- checks/TimelineTests.cjs
+- src/Metadata/Metadata.csproj
+- src/Bridge/TravelControl.cs
 - src/Wire.cs
 - src/Bridge/BlueprintProbe.cs
-- src/Mcp/DetachedProcess.cs
-- src/Metadata/Metadata.csproj
-- src/Mcp/SceneSnapshot.cs
-- src/Wire.cs
-- src/Wire.cs
+- checks/CompanionRouteTests.py
 - src/Story/SaveRanker.cs
 - src/Mcp/SceneSnapshot.cs
 - src/Mcp/ToolkitEngine.cs
-- src/Metadata/save_panel.js
-- checks/BlueprintDiffTests.py
 - checks/BlueprintIndexTests.py
-- checks/StoryAtlasWebTests.py
-- src/Metadata/story_atlas_ui/save_overlay.js
-- src/Story/ConditionModels.cs
+- checks/CompanionBuildTests.py
+- checks/SaveStory.cjs
+- src/Mcp/DetachedProcess.cs
+- src/Metadata/dialog_editor.py
+- src/Metadata/companion/Talk.cs
 - checks/ClassCombatTests.py
 - checks/ClassRegistryTests.py
-- src/Mcp/SceneSnapshot.cs
+- checks/ProgressionsTests.py
 - src/Bridge/BlueprintProbe.cs
-- src/Metadata/story_viewer.py
 - src/Metadata/viewer.py
 - src/Wire.cs
-- src/Wire.cs
 - checks/ClassEvidenceTests.py
-- checks/SceneSnapshotLive.ps1
-- checks/unity/PfKitAssetBuild.cs
-- src/Mcp/RecipeCatalog.cs
-- checks/DialogEditorTests.py
-- checks/ProgressionsTests.py
-- checks/ResourceTests.py
+- checks/ControlCheck.ps1
+- checks/unity/RoomBuild.cs
 - src/Bridge/BlueprintProbe.cs
-- src/TestCompanion/Bond.cs
-- src/Wire.cs
+- checks/CombatTests.py
+- checks/DialogEditorTests.py
+- checks/UnityResourceSurvey.py
+- src/Bridge/WorldControl.cs
+- src/Metadata/companion_studio.py
+- src/Bridge/CameraControl.cs
+- checks/CombatTests.py
+- checks/DialogAuthoringLive.ps1
+- checks/ResourceTests.py
 - tasks/graph/DEPENDENCIES.md
 
 ## God Nodes (most connected - your core abstractions)
-1. `Журнал проверок` - 311 edges
-2. `Pathfinder Toolkit · Память проекта` - 164 edges
-3. `Дорожная карта` - 101 edges
-4. `Wire` - 100 edges
-5. `Entry` - 92 edges
-6. `Статусы задач Pathfinder Toolkit` - 66 edges
-7. `ToolkitErrorException` - 53 edges
-8. `Control` - 50 edges
-9. `Независимый спутник WotR · минимальный состав` - 46 edges
-10. `23. Лаборатория классов и геймдизайна` - 44 edges
+1. `Журнал проверок` - 385 edges
+2. `Pathfinder Toolkit · Память проекта` - 184 edges
+3. `Entry` - 136 edges
+4. `Wire` - 122 edges
+5. `Дорожная карта` - 101 edges
+6. `Entry` - 89 edges
+7. `Control` - 74 edges
+8. `Статусы задач Pathfinder Toolkit` - 66 edges
+9. `Новый сюжетный спутник WotR` - 62 edges
+10. `Recorder` - 54 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Invoke-TestBuild()` --calls--> `dotnet`  [INFERRED]
-  checks/BlueprintIdTests.ps1 → .mcp.json
 - `changes()` --calls--> `diff_class_and_archetype()`  [INFERRED]
   checks/ClassBuildTests.py → src/Metadata/progressions.py
-- `Invoke-DialogCheck()` --calls--> `dotnet`  [INFERRED]
-  checks/DialogCheck.ps1 → .mcp.json
-- `MechanicsTests` --uses--> `Reports`  [INFERRED]
-  checks/MechanicsTests.py → src/Metadata/mechanics.py
-- `Invoke-StageTool()` --calls--> `dotnet`  [INFERRED]
-  checks/RecipeLive.ps1 → .mcp.json
+- `compare()` --calls--> `query()`  [INFERRED]
+  checks/BladeHierarchy.py → src/Metadata/resources.py
+- `reject()` --calls--> `read_project()`  [INFERRED]
+  checks/CompanionProjectTests.py → src/Metadata/companion_project.py
+- `check()` --calls--> `read_project()`  [INFERRED]
+  checks/CompanionProjectTests.py → src/Metadata/companion_project.py
+- `observe()` --calls--> `snapshot()`  [INFERRED]
+  checks/CompanionUpgrade.py → src/Metadata/companion_state.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (157 total, 48 thin omitted)
+## Communities (192 total, 79 thin omitted)
 
 ### Community 0 - "checks/StoryAtlasIndexTests.py"
 Cohesion: 0.03
-Nodes (11): changes(), audit(), page(), write(), StoryAtlasCliTests, materialize_fixture(), StoryAtlasIndexTests, sha256_file() (+3 more)
+Nodes (19): check(), inspect(), mesh(), BladeTests, compare(), diagnose(), inspect(), validate() (+11 more)
 
-### Community 1 - "src/Metadata/progressions.py"
+### Community 1 - "02. Изоляция и загрузка"
+Cohesion: 0.05
+Nodes (61): Send-Bridge(), Wait-BridgeState(), Restore-CleanPlayerDirectory(), Restore-PlayerFile(), Set-CleanPlayerDirectory(), Other-Entries(), Restore-CombatPortraitCache(), Run-Session() (+53 more)
+
+### Community 2 - "src/Metadata/class_evidence.py"
 Cohesion: 0.06
-Nodes (53): ClassLabTests, report(), Досье классов и обработчики движка, references(), compare(), main(), replay(), requirements() (+45 more)
+Nodes (53): main(), make_agate_dump(), make_runtime_agate_data(), make_test_index(), make_wire(), audit(), page(), build() (+45 more)
 
-### Community 2 - "src/Bridge/UiControl.cs"
+### Community 3 - "src/Metadata/companion/Story.cs"
+Cohesion: 0.05
+Nodes (15): RememberLight, Entry, AtCamp, HasEnding, AtAnchor, Assets, Identity, RosterChoice (+7 more)
+
+### Community 4 - "src/Metadata/progressions.py"
 Cohesion: 0.06
-Nodes (7): Control, View, ActionState, Entry, Request, StoryProbe, RestObserver
+Nodes (51): ClassLabTests, compare(), main(), replay(), requirements(), export(), profile(), classify() (+43 more)
 
-### Community 3 - "src/Wire.cs"
+### Community 5 - "src/Wire.cs"
 Cohesion: 0.03
-Nodes (67): Wire, adapter, answerLists, answers, area, arg, assetBounds, assetDetail (+59 more)
+Nodes (75): Wire, adapter, answerLists, answers, area, arg, assetBounds, assetDetail (+67 more)
 
-### Community 4 - "02. Изоляция и загрузка"
-Cohesion: 0.08
-Nodes (40): Send-Bridge(), Wait-BridgeState(), Run-Session(), Send-Cmd(), Wait-Until(), Assert-KmActive(), Invoke-KmSession(), Publish-KmSession() (+32 more)
+### Community 6 - "src/TestCompanion/Book.cs"
+Cohesion: 0.06
+Nodes (12): Entry, BondAvailable, CanComment, RestListener, JoinParty, HasEnding, PageObserver, RoomInstalled (+4 more)
 
-### Community 5 - "src/Metadata/dialog_builder.py"
-Cohesion: 0.08
-Nodes (28): check_vanilla_conflicts(), cs_ident(), cs_str(), _emit_actions_expr(), _emit_conditions_expr(), emit_csharp(), _emit_cue_selection_expr(), JsonLineParser (+20 more)
+### Community 7 - "src/Metadata/refresh.py"
+Cohesion: 0.05
+Nodes (47): main(), compare(), rpc(), classes(), compare(), mechanics(), session(), call() (+39 more)
 
-### Community 6 - "src/Metadata/patch_map.py"
+### Community 8 - "03. Автономный тест мода"
+Cohesion: 0.06
+Nodes (20): Assert-TokenCount(), Invoke-TokenAction(), Read-Token(), Test-TokenPhase(), Complete-Scenario(), Export-TokenPackage(), Get-LogExceptions(), Get-SessionEvidence() (+12 more)
+
+### Community 9 - "src/Metadata/story_atlas_save.py"
 Cohesion: 0.07
-Nodes (44): build(), decode(), files(), linked(), neighbors(), objects(), query(), scan() (+36 more)
+Nodes (31): SimulationTests, bindings(), conflict(), contradiction(), external(), graph(), path(), walk() (+23 more)
 
-### Community 7 - "checks/BlueprintMcpTests.py"
+### Community 10 - "05. Генератор сюжетных сохранений"
+Cohesion: 0.10
+Nodes (31): PathfinderToolkit.Mcp, Pathfinder Toolkit · Память проекта, Авторское описание диалогов и сборка блюпринтов WotR (19.1.1 и 19.1.2), Журнал проверок, Kingmaker · развилки романов, Спецификация Сюжетного Атласа (`story_atlas` · схема v1), Генератор сюжетных сохранений · Полный контур (05.1–05.2), 05. Генератор сюжетных сохранений (+23 more)
+
+### Community 11 - "11. Доступ агентов к игровой базе"
+Cohesion: 0.09
+Nodes (58): Где искать данные Kingmaker и WotR, 11. Доступ агентов к игровой базе, 12. Механики, персонажи и ресурсы, 23. Лаборатория классов и геймдизайна, 11.1.1 · Карта локальных индексов обеих игр, 11.1.2 · Проверка чтения метаданных .NET, 11.2.1 · Единый поиск по локальным источникам, 11.2.2 · Поиск через действующий MCP Toolkit (+50 more)
+
+### Community 12 - "09. Интерактивный браузер блюпринтов"
+Cohesion: 0.09
+Nodes (52): Pathfinder Toolkit, Дорожная карта, Форматы блюпринтов WotR и Kingmaker, Как вести задачи, НОМЕР · Название, 09. Интерактивный браузер блюпринтов, 14. Наблюдение за объектами WotR, 15. Управление персонажем и камерой (+44 more)
+
+### Community 13 - "checks/RoomProbe.ps1"
 Cohesion: 0.07
-Nodes (34): main(), compare(), rpc(), classes(), compare(), mechanics(), session(), call() (+26 more)
+Nodes (42): Read-Units(), Test-AreaUnits(), Test-BondChoice(), Test-SentryBond(), Assert-CompanionLog(), Read-MeetingDialog(), Test-CompanionChoice(), Test-CompanionRoster() (+34 more)
 
-### Community 8 - "src/Mcp/SceneSnapshot.cs"
+### Community 14 - "src/Metadata/combat.py"
+Cohesion: 0.09
+Nodes (43): Invoke-CombatCast(), Invoke-CombatPlan(), Read-CombatOrders(), Read-CombatReply(), Receive-CombatTrace(), Send-V2(), Compare-RecipeOrder(), Compare-RecipeValues() (+35 more)
+
+### Community 15 - "src/Metadata/story_atlas_ui/inspector.js"
+Cohesion: 0.06
+Nodes (35): clearSave, commitSave(), drawLanguage(), drawSave(), englishNames, localeBox, message, panel (+27 more)
+
+### Community 16 - "src/Metadata/companion/Models.cs"
+Cohesion: 0.07
+Nodes (6): BladePoses, FindUiObjects(), GetHierarchyPath(), WeaponProbe, Wear, RoomEffect
+
+### Community 17 - "src/Metadata/story_atlas_ui/app.js"
 Cohesion: 0.12
-Nodes (11): SceneSnapshot, BridgeSessionInfo, Hash, Key, Pid, SaveId, StartTicks, SavedEquipmentSlot (+3 more)
+Nodes (50): api(), applyAccent(), applyDensity(), applyLang(), applySidebar(), applyTheme(), applyZoom(), buildMacroMapSvg() (+42 more)
 
-### Community 9 - "src/Metadata/story_atlas_ui/app.js"
-Cohesion: 0.13
-Nodes (47): api(), applyAccent(), applyDensity(), applyLang(), applySidebar(), applyTheme(), applyZoom(), buildMacroMapSvg() (+39 more)
+### Community 18 - "src/Mcp/RecipeCatalog.cs"
+Cohesion: 0.11
+Nodes (15): RecipeCatalog, FieldRef, Recipe, FieldKind, Bool, Guid, Int, Number (+7 more)
 
-### Community 10 - "src/Mcp/ToolkitEngine.cs"
-Cohesion: 0.17
+### Community 19 - "src/TestCompanion/TestCompanion.csproj"
+Cohesion: 0.16
+Nodes (4): CompanionMod, PathfinderTestCompanion, net48, Microsoft.NET.Sdk
+
+### Community 20 - "src/Mcp/ToolkitEngine.cs"
+Cohesion: 0.16
 Nodes (6): ToolkitErrorException, Code, Details, ToolkitEngine, KmBridge, RepoRoot
 
-### Community 11 - "03. Автономный тест мода"
-Cohesion: 0.08
-Nodes (20): Invoke-TestBuild(), Invoke-McpTool(), Send-Mcp(), Assert-TokenCount(), Invoke-TokenAction(), Read-Token(), Test-TokenPhase(), Complete-Scenario() (+12 more)
-
-### Community 12 - "checks/RoomProbe.ps1"
-Cohesion: 0.09
-Nodes (38): Read-Units(), Test-AreaUnits(), Test-BondChoice(), Test-SentryBond(), Assert-CompanionLog(), Read-MeetingDialog(), Test-CompanionChoice(), Test-CompanionRoster() (+30 more)
-
-### Community 13 - "05. Генератор сюжетных сохранений"
-Cohesion: 0.12
-Nodes (38): Pathfinder Toolkit · Память проекта, Передача работы · 29.12.2026, Замысел класса · защитник за счёт парирований, Журнал проверок, Kingmaker · развилки романов, Спецификация Сюжетного Атласа (`story_atlas` · схема v1), Генератор сюжетных сохранений · Полный контур (05.1–05.2), 05. Генератор сюжетных сохранений (+30 more)
-
-### Community 14 - "09. Интерактивный браузер блюпринтов"
-Cohesion: 0.11
-Nodes (44): Дорожная карта, Форматы блюпринтов WotR и Kingmaker, Реестр идентификаторов модификации, 09. Интерактивный браузер блюпринтов, 14. Наблюдение за объектами WotR, 15. Управление персонажем и камерой, 16. Лаборатория 3D-моделей, 18. Независимый спутник WotR (+36 more)
-
-### Community 15 - "src/Mcp/RecipeCatalog.cs"
-Cohesion: 0.12
-Nodes (9): FieldRef, Recipe, RecipeCatalog, RecipePlan, verifyAtRuntime, RecipeStep, RecipeTargetMod, UiSelector (+1 more)
-
-### Community 16 - "src/Story/SaveRanker.cs"
+### Community 21 - "checks/CombatMod/CombatMod.csproj"
 Cohesion: 0.06
-Nodes (38): BranchTargetSpec, alternativeGroups, campaign, irreversiblePoints, requiredConditions, schemaVersion, targetAnswerGuid, unknownConditions (+30 more)
+Nodes (4): net48, Microsoft.NET.Sdk, LanternWarden, PfKitCinder
 
-### Community 17 - "src/Wire.cs"
+### Community 22 - "src/Story/RecipeValidator.cs"
+Cohesion: 0.06
+Nodes (43): ExpectedChange, guid, kind, state, value, RecipeBaseSave, file, saveId (+35 more)
+
+### Community 23 - "13. Рецепты и диагностика модов"
+Cohesion: 0.10
+Nodes (48): Статическая проверка мода до запуска игры, Карта пересечений Harmony и патчей Owlcat, 13. Рецепты и диагностика модов, 19. Диалоги, квесты и отношения, 20. Контрольные точки и проверка маршрутов, 22. Совместимость сохранений между версиями мода, 27. Pathfinder Companion Studio, 11.1.3 · Индекс сигнатур игрового API (+40 more)
+
+### Community 24 - "checks/McpConfig.ps1"
+Cohesion: 0.09
+Nodes (19): Send-Rpc(), Test-McpEntry(), RainCourier, Восемь проверок WotR · 30.12.2026, WotR · протокол наблюдения v1, Досье спутника, Сюжетный спутник WotR · приёмка, Новый сюжетный спутник WotR (+11 more)
+
+### Community 25 - "src/Metadata/patch_map.py"
+Cohesion: 0.08
+Nodes (33): apply(), check_folder(), check_update(), read_layout(), unpack(), verify_installed(), analyze_owlcat_patches(), build_harmony_targets_and_overlaps() (+25 more)
+
+### Community 26 - "src/Metadata/blueprint_diff.py"
+Cohesion: 0.10
+Nodes (39): _build_provenance(), compare_snapshot(), _diff_components(), comp_key(), match_unmatched(), _diff_links(), _diff_values(), _extract_links() (+31 more)
+
+### Community 27 - "src/Wire.cs"
 Cohesion: 0.04
 Nodes (45): UiElementInfo, activeInHierarchy, activeSelf, anchoredX, anchoredY, canvasRenderMode, canvasScaleFactor, childCount (+37 more)
 
-### Community 18 - "00. Среда разработки"
-Cohesion: 0.10
-Nodes (30): Invoke-BridgeSmoke(), Read-BridgeStatus(), Wait-BridgeMenu(), Pathfinder Toolkit, 00.3.1 · Локальные артефакты на 22.12.2026, Ресурсы, модели и иконки WotR · Этап 06, Как вести задачи, НОМЕР · Название (+22 more)
-
-### Community 19 - "checks/RecruitmentCheck.py"
-Cohesion: 0.09
-Nodes (15): main(), make_save(), main(), sha256_tree(), write_dependencies(), one(), require(), snapshot() (+7 more)
-
-### Community 20 - "src/TestCompanion/Book.cs"
-Cohesion: 0.11
-Nodes (5): Entry, RestListener, RoomInstalled, CampTalk, SealIds
-
-### Community 21 - "checks/BladeCompare.py"
-Cohesion: 0.08
-Nodes (16): check(), inspect(), mesh(), BladeTests, compare(), difference(), equal(), page() (+8 more)
-
-### Community 22 - "recipes/recipe-v2.schema.json"
-Cohesion: 0.05
-Nodes (40): const, additionalProperties, type, pattern, type, type, pattern, type (+32 more)
-
-### Community 23 - "src/Story/BlueprintIndex.cs"
-Cohesion: 0.11
-Nodes (15): BlueprintEntry, FullPath, Guid, Name, RelativePath, TypeName, BlueprintIndex, CacheDoc (+7 more)
-
-### Community 24 - "04. Интерфейс агента"
-Cohesion: 0.10
-Nodes (39): 04. Интерфейс агента, 07. Поддержка Kingmaker, 08. Конструктор тестовых сценариев, 10. Автоматические проверки боевых механик, 26. Автономное тестирование сюжетных ветвей, 04.1.1 · Контракт MCP поверх исполнителя, 04.1.2 · Повторные и конкурирующие запросы, 04.2.1 · Подключение локального MCP (+31 more)
-
-### Community 25 - "23. Лаборатория классов и геймдизайна"
-Cohesion: 0.14
-Nodes (38): 23. Лаборатория классов и геймдизайна, 12.1.1 · Способности, заклинания и эффекты, 12.1.2 · Прогрессии персонажей и требования, 23.1.1 · Реестр игровых классов и границы охвата, 23.1.2 · Источники и достоверность выводов о классе, 23.1.3 · Паспорт классовой книги заклинаний, 23.1.4 · Структурное досье класса, 23.1.5 · Проверка полноты досье обеих игр (+30 more)
-
-### Community 26 - "src/Metadata/story_atlas.py"
-Cohesion: 0.12
-Nodes (32): act_tag_for(), build_analytical_views(), check_conflicts(), classify_condition(), condition_target_and_params(), decode_doc(), extract_action_target_and_params(), extract_attrs() (+24 more)
-
-### Community 27 - "src/Mcp/Mcp.csproj"
-Cohesion: 0.12
-Nodes (6): PathfinderToolkit.Mcp, PathfinderToolkit.Story, net8.0-windows, Microsoft.NET.Sdk, net8.0-windows, Microsoft.NET.Sdk
-
-### Community 28 - "src/Story/SaveRanker.cs"
+### Community 28 - "08. Конструктор тестовых сценариев"
 Cohesion: 0.06
-Nodes (35): ConditionDiff, actual, expected, kind, not, targetGuid, targetName, ExcludedSaveInfo (+27 more)
+Nodes (18): Замысел класса · защитник за счёт парирований, Досье классов и обработчики движка, Проверка способности и повышения уровня в WotR, Проверки состояния WotR, 08. Конструктор тестовых сценариев, 10. Автоматические проверки боевых механик, 08.1.1 · Версия рецепта и два примера, 08.1.2 · Каталог и предварительная проверка рецептов (+10 more)
 
-### Community 29 - "checks/RunRecipe.ps1"
-Cohesion: 0.12
-Nodes (17): Compare-RecipeOrder(), Compare-RecipeValues(), Get-RecipeFieldValue(), Invoke-RecipeSteps(), Test-RecipeDeadline(), Test-RecipeNumber(), Test-RecipeStepProp(), Test-Reply() (+9 more)
+### Community 29 - "src/Mcp/SceneSnapshot.cs"
+Cohesion: 0.05
+Nodes (40): SavedEquipmentSlot, guid, occupied, slot, SavedParty, count, heroId, issues (+32 more)
 
-### Community 30 - "src/Metadata/refresh.py"
-Cohesion: 0.13
-Nodes (23): check(), reject(), snapshot(), build(), build_reader(), database(), managed(), read_dll() (+15 more)
+### Community 30 - "src/Token/Entry.cs"
+Cohesion: 0.09
+Nodes (7): Entry, Entry, Entry, Entry, Edits, Label, Entry
 
-### Community 31 - "11. Доступ агентов к игровой базе"
-Cohesion: 0.13
-Nodes (34): Поиск из проекта мода, Где искать данные Kingmaker и WotR, Статическая проверка мода до запуска игры, Карта пересечений Harmony и патчей Owlcat, 11. Доступ агентов к игровой базе, 12. Механики, персонажи и ресурсы, 13. Рецепты и диагностика модов, 03.2.2 · Доказать, что тест замечает ошибку (+26 more)
+### Community 31 - "src/Wire.cs"
+Cohesion: 0.05
+Nodes (43): EquipmentSlot, guid, occupied, slot, PartyMember, activatableAbilities, buffs, capital (+35 more)
 
-### Community 32 - "checks/DialogAuthoringLive.ps1"
-Cohesion: 0.10
-Nodes (7): Invoke-DriveAction(), Invoke-McpTool(), PathfinderToolkit, net48, Microsoft.NET.Sdk, net8.0-windows, Microsoft.NET.Sdk
+### Community 34 - "src/Metadata/game_compare.py"
+Cohesion: 0.09
+Nodes (21): main(), make_save(), one(), require(), snapshot(), inspect(), sha256_file(), StoryAtlasSaveTests (+13 more)
 
-### Community 33 - "src/TestCompanion/TestCompanion.csproj"
-Cohesion: 0.19
-Nodes (3): PathfinderTestCompanion, net48, Microsoft.NET.Sdk
-
-### Community 34 - "src/TestCompanion/Finale.cs"
+### Community 35 - "src/Metadata/story_atlas.py"
 Cohesion: 0.11
-Nodes (4): BondAvailable, CanComment, HasEnding, SealAvailable
+Nodes (34): act_tag_for(), blueprints_revision(), build(), build_analytical_views(), check_conflicts(), classify_condition(), condition_target_and_params(), decode_doc() (+26 more)
 
-### Community 35 - "src/Bridge/AssetProbe.cs"
+### Community 36 - "src/Metadata/companion_story.py"
+Cohesion: 0.12
+Nodes (27): blender(), cook(), files(), named(), run_tool(), unity(), validate(), escape() (+19 more)
+
+### Community 37 - "src/Bridge/PartyProbe.cs"
+Cohesion: 0.09
+Nodes (12): PartyProbe, KmStory, Group, Moving, SaveComparer, BondRules, Lines, Stages (+4 more)
+
+### Community 39 - "src/Bridge/Bridge.csproj"
+Cohesion: 0.09
+Nodes (4): net48, Microsoft.NET.Sdk, ComputeOverlapArea(), TryGetScreenRect()
+
+### Community 40 - "00. Среда разработки"
+Cohesion: 0.10
+Nodes (26): Invoke-BridgeSmoke(), Read-BridgeStatus(), Read-SessionStatus(), Wait-BridgeMenu(), 00.3.1 · Локальные артефакты на 22.12.2026, Ресурсы, модели и иконки WotR · Этап 06, 00. Среда разработки, 01. Связь с WotR (+18 more)
+
+### Community 41 - "checks/StoryAtlasWebTests.py"
+Cohesion: 0.10
+Nodes (16): measure(), peak_memory(), cli_story(), main(), mcp_story(), rpc(), sha256_file(), strip_ephemeral() (+8 more)
+
+### Community 42 - "checks/CompanionRun.ps1"
 Cohesion: 0.15
-Nodes (3): TokenCheck, PfKitEval, AssetProbe
+Nodes (17): Assert-Running(), Confirm-Facts(), Connect-Route(), Invoke-Meeting(), Invoke-Route(), Test-Route(), Get-PackageFiles(), Import-GameCopy() (+9 more)
 
-### Community 36 - "recipes/request.schema.json"
+### Community 43 - "src/Metadata/dialog_builder.py"
+Cohesion: 0.13
+Nodes (22): check_vanilla_conflicts(), cs_ident(), cs_str(), _emit_actions_expr(), _emit_conditions_expr(), emit_csharp(), _emit_cue_selection_expr(), JsonLineParser (+14 more)
+
+### Community 44 - "src/Mcp/SceneSnapshot.cs"
+Cohesion: 0.18
+Nodes (7): SceneSnapshot, BridgeSessionInfo, Hash, Key, Pid, SaveId, StartTicks
+
+### Community 46 - "src/Mcp/SceneSnapshot.cs"
+Cohesion: 0.06
+Nodes (34): SavedArea, bridgeSnapshot, issue, items, skipped, total, SavedUnit, active (+26 more)
+
+### Community 47 - "src/Metadata/companion_studio.py"
+Cohesion: 0.15
+Nodes (11): english(), main(), Studio, poll(), progress(), run(), check(), display_error() (+3 more)
+
+### Community 48 - "checks/Witness/PfPlayerWitness.csproj"
+Cohesion: 0.11
+Nodes (5): net48, Microsoft.NET.Sdk, PathfinderToolkit, net8.0-windows, Microsoft.NET.Sdk
+
+### Community 50 - "recipes/lantern/authored/Prism.cs"
+Cohesion: 0.09
+Nodes (4): Entry, CarriesLens, LostLens, StorySignals
+
+### Community 51 - "src/Metadata/companion_project.py"
+Cohesion: 0.11
+Nodes (13): ProjectTests, check_portrait(), compatibility(), contract(), copy_project(), copy_sources(), create(), freeze() (+5 more)
+
+### Community 52 - "recipes/request.schema.json"
 Cohesion: 0.06
 Nodes (31): additionalProperties, oneOf, const, properties, recipeId, revision, saveId, timeoutSeconds (+23 more)
 
-### Community 37 - "src/Metadata/story_atlas_ui/graph.js"
+### Community 53 - "src/Metadata/story_atlas_ui/graph.js"
 Cohesion: 0.17
 Nodes (29): buildTopology(), computeLayout(), computeRootPaths(), computeVisibility(), el(), formatEdgeBadge(), getNodeBadges(), measureNode() (+21 more)
 
-### Community 38 - "checks/ControlCheck.ps1"
-Cohesion: 0.10
-Nodes (17): Get-HeroPosition(), Invoke-Action(), Invoke-Drive(), Read-Pose(), Invoke-DialogCheck(), Invoke-RecipePreview(), Compare-StoryCopies(), Invoke-StorySession() (+9 more)
+### Community 54 - "src/Story/SaveRanker.cs"
+Cohesion: 0.08
+Nodes (25): SaveRanker, EvalOutcome, Mismatched, Satisfied, Unknown, SaveSnapshot, Area, Campaign (+17 more)
 
-### Community 39 - "src/Metadata/companion_scaffold.py"
-Cohesion: 0.11
-Nodes (15): build(), main(), cs_str(), deterministic_guid(), generate(), load_existing_project_guids(), main(), render_authored_dialog() (+7 more)
-
-### Community 40 - "19. Диалоги, квесты и отношения"
+### Community 55 - "src/Bridge/AssetProbe.cs"
 Cohesion: 0.15
-Nodes (31): 19. Диалоги, квесты и отношения, 20. Контрольные точки и проверка маршрутов, 22. Совместимость сохранений между версиями мода, 27. Pathfinder Companion Studio, 19.1.1 · Описание диалогов и сборка блюпринтов, 19.1.2 · Визуальный редактор диалоговых веток, 19.2.1 · Личный квест с несколькими исходами, 19.2.2 · Реакции в чужом диалоге и на отдыхе (+23 more)
+Nodes (3): TokenCheck, PfKitEval, AssetProbe
 
-### Community 41 - "recipes/request-v2.schema.json"
+### Community 56 - "recipes/request-v2.schema.json"
 Cohesion: 0.06
 Nodes (30): additionalProperties, oneOf, const, properties, recipeId, revision, saveId, timeoutSeconds (+22 more)
 
-### Community 42 - "src/Metadata/blueprint_diff.py"
-Cohesion: 0.12
-Nodes (20): add_light(), dist_to_seg(), render_view(), _build_provenance(), compare_snapshot(), _diff_components(), comp_key(), match_unmatched() (+12 more)
+### Community 57 - "src/Mcp/Models.cs"
+Cohesion: 0.09
+Nodes (21): RunRecord, cancelRequestedUtc, createdUtc, directory, error, maxAttempts, negative, owner (+13 more)
 
-### Community 43 - "checks/McpConfig.ps1"
+### Community 58 - "src/Story/SaveRanker.cs"
+Cohesion: 0.07
+Nodes (27): BranchTargetSpec, alternativeGroups, campaign, irreversiblePoints, requiredConditions, schemaVersion, targetAnswerGuid, unknownConditions (+19 more)
+
+### Community 59 - "04. Интерфейс агента"
+Cohesion: 0.16
+Nodes (26): Kingmaker · границы адаптера, 04. Интерфейс агента, 07. Поддержка Kingmaker, 26. Автономное тестирование сюжетных ветвей, 04.1.1 · Контракт MCP поверх исполнителя, 04.1.2 · Повторные и конкурирующие запросы, 04.2.1 · Подключение локального MCP, 04.2.2 · Продолжение наблюдения после обрыва (+18 more)
+
+### Community 61 - ".serena/project.yml"
+Cohesion: 0.07
+Nodes (27): activation_command, activation_command_timeout, added_modes, agent_interface, default_modes, encoding, excluded_apis, excluded_tools (+19 more)
+
+### Community 62 - "src/Metadata/tk_ui.py"
+Cohesion: 0.14
+Nodes (12): play_route(), compile_spec(), issue_text(), main(), problem_text(), dark_window(), MessageBox, _prompt() (+4 more)
+
+### Community 64 - "checks/BladeCompare.py"
 Cohesion: 0.11
-Nodes (12): Send-Rpc(), Test-McpEntry(), WotR · протокол наблюдения v1, Досье спутника, Проектные решения, Локальный MCP-интерфейс PathfinderToolkit, Рецепты разработки модов, Pathfinder Toolkit после этапа 07 · управление игрой, разработка и проверка модов (+4 more)
+Nodes (7): compare(), difference(), equal(), page(), add_light(), dist_to_seg(), render_view()
 
-### Community 44 - "src/Metadata/class_evidence.py"
-Cohesion: 0.12
-Nodes (20): _make_bp_db(), _emit(), evaluate_property_claims(), evaluate_staleness(), extract_class_claims(), _find_code_symbol(), main(), make_claim() (+12 more)
-
-### Community 46 - "src/Bridge/SaveProfile.cs"
-Cohesion: 0.10
-Nodes (4): ModProbe, SaveProfile, InputPath, SaveProfile
-
-### Community 47 - "src/Story/ConditionModels.cs"
-Cohesion: 0.08
-Nodes (26): BranchMap, alternativeGroups, ancestry, answerGuid, answerName, answerPath, availableExample, blockedExample (+18 more)
-
-### Community 49 - "src/Metadata/update_impact.py"
+### Community 65 - "src/Metadata/update_impact.py"
 Cohesion: 0.14
 Nodes (19): check_missing(), graph_shape(), sources(), sqlite_shape(), survey(), api_track_key(), capture_snapshot(), compare_snapshots() (+11 more)
 
-### Community 50 - "src/Story/RecipeValidator.cs"
+### Community 66 - "src/Bridge/SaveProfile.cs"
+Cohesion: 0.11
+Nodes (3): SaveProfile, InputPath, SaveProfile
+
+### Community 67 - "src/Metadata/companion.py"
+Cohesion: 0.15
+Nodes (16): camelia_recruitment(), catalog(), decisions(), dossier(), english_texts(), guides(), normalize(), render() (+8 more)
+
+### Community 68 - "src/Metadata/dialog_editor.py"
+Cohesion: 0.23
+Nodes (3): Editor, layout(), targets()
+
+### Community 69 - "src/Story/ConditionModels.cs"
 Cohesion: 0.08
-Nodes (26): ExpectedChange, guid, kind, state, value, RecipeBaseSave, file, saveId (+18 more)
+Nodes (25): BranchMap, alternativeGroups, ancestry, answerGuid, answerName, answerPath, availableExample, blockedExample (+17 more)
 
-### Community 51 - "src/Mcp/SceneSnapshot.cs"
-Cohesion: 0.08
-Nodes (24): SavedParty, count, heroId, issues, portraits, roster, StoredSnapshot, adapter (+16 more)
+### Community 70 - "checks/CompanionStateTests.py"
+Cohesion: 0.15
+Nodes (9): ProgressTests, check_case(), compare(), confirm_load(), evaluate(), local(), main(), observe() (+1 more)
 
-### Community 52 - "checks/fixtures/TestCompanionV2/Entry.cs"
-Cohesion: 0.12
-Nodes (4): Entry, JoinParty, JoinParty, SealDecision
+### Community 72 - "src/Story/BlueprintIndex.cs"
+Cohesion: 0.14
+Nodes (14): BlueprintEntry, FullPath, Guid, Name, RelativePath, TypeName, BlueprintIndex, CacheDoc (+6 more)
 
-### Community 54 - "src/Bridge/PartyProbe.cs"
-Cohesion: 0.17
-Nodes (6): PartyProbe, SaveComparer, Stage, History, Name, Options
-
-### Community 56 - "src/Metadata/companion.py"
-Cohesion: 0.18
-Nodes (14): camelia_recruitment(), catalog(), decisions(), dossier(), guides(), normalize(), render(), romance_meta() (+6 more)
-
-### Community 57 - "src/Wire.cs"
+### Community 74 - "src/Wire.cs"
 Cohesion: 0.10
 Nodes (19): AreaProbe, AreaPage, frame, issue, items, next, skipped, snapshot (+11 more)
 
-### Community 58 - "src/Bridge/BladePoses.cs"
-Cohesion: 0.12
-Nodes (4): RoomBuild, BladePoses, ComputeOverlapArea(), TryGetScreenRect()
-
-### Community 59 - "checks/StoryAtlasBenchmark.py"
-Cohesion: 0.17
-Nodes (9): measure(), peak_memory(), bench(), main(), measure_game(), peak_memory(), create_server(), main() (+1 more)
-
-### Community 60 - ".github/workflows/offline.yml"
+### Community 75 - ".github/workflows/offline.yml"
 Cohesion: 0.10
 Nodes (20): jobs, offline, name, runs-on, steps, timeout-minutes, on, pull_request (+12 more)
 
-### Community 61 - "recipes/recipe.schema.json"
+### Community 76 - "recipes/recipe.schema.json"
 Cohesion: 0.10
 Nodes (20): const, additionalProperties, not, pattern, type, oneOf, const, properties (+12 more)
 
-### Community 62 - "src/Story/RecipeValidator.cs"
-Cohesion: 0.15
-Nodes (15): RecipeIssue, code, guid, message, stepId, RecipeValidationResult, baseCopyUnchanged, baseSaveSha256After (+7 more)
+### Community 77 - "src/Metadata/story_viewer.py"
+Cohesion: 0.14
+Nodes (8): create_server(), main(), StoryAtlasHandler, get_locale(), _path(), set_locale(), show_launch_error(), main()
 
-### Community 63 - "src/Metadata/story_atlas_query.py"
+### Community 78 - "src/Metadata/companion_scaffold.py"
+Cohesion: 0.21
+Nodes (15): cs_str(), deterministic_guid(), generate(), load_existing_project_guids(), main(), render_authored_dialog(), render_authored_hooks(), render_csproj() (+7 more)
+
+### Community 79 - "src/Story/SaveRanker.cs"
+Cohesion: 0.10
+Nodes (21): ConditionDiff, actual, expected, kind, not, targetGuid, targetName, RankedSaveCandidate (+13 more)
+
+### Community 80 - "checks/CompanionMigration.ps1"
+Cohesion: 0.15
+Nodes (6): net48, Microsoft.NET.Sdk, Invoke-DriveAction(), Invoke-McpTool(), Send-Mcp(), Эталон спутника 22.1.1
+
+### Community 81 - "src/Metadata/story_atlas_query.py"
 Cohesion: 0.34
 Nodes (15): check_revision(), clip_text(), export_markdown(), make_cursor_token(), _mermaid_label(), parse_cursor(), pick_texts(), query_catalog() (+7 more)
 
-### Community 64 - "src/Story/ConditionModels.cs"
+### Community 82 - "src/Story/ConditionModels.cs"
 Cohesion: 0.10
 Nodes (20): ConditionNode, children, currentDialog, etudeStates, exceptSpecifiedValues, flagValues, kind, maxValue (+12 more)
 
-### Community 65 - "src/Metadata/story_atlas_ui/inspector.js"
-Cohesion: 0.26
-Nodes (18): buildHookSnippet(), collectNodeStateRefs(), walkAct(), walkCond(), createInspector(), onRefClick(), renderActionList(), renderBody() (+10 more)
+### Community 85 - "src/Story/ConditionModels.cs"
+Cohesion: 0.12
+Nodes (13): PathfinderToolkit.Story, ExampleState, answerAvailable, etudes, flags, label, objectives, quests (+5 more)
 
-### Community 66 - "src/Mcp/Models.cs"
-Cohesion: 0.11
-Nodes (17): RunRecord, cancelRequestedUtc, createdUtc, directory, error, maxAttempts, negative, owner (+9 more)
+### Community 86 - "src/Metadata/story_viewer.py"
+Cohesion: 0.19
+Nodes (10): _game_status(), _open_ro(), _pick_title(), query_act_items(), query_dialog_graph(), query_quest_map(), query_raw_node(), query_reactivity_overview() (+2 more)
 
-### Community 67 - "src/Metadata/story_viewer.py"
-Cohesion: 0.24
-Nodes (11): dispatch(), _game_status(), _open_ro(), _pick_title(), query_act_items(), query_dialog_graph(), query_quest_map(), query_raw_node() (+3 more)
-
-### Community 69 - "src/Metadata/story_atlas_save.py"
+### Community 88 - "recipes/lantern/art/make_models.py"
 Cohesion: 0.23
-Nodes (10): check_etude_conflicts(), eval_ast(), eval_atom(), evaluate_dialog_node(), _flip(), _linked(), load_save_state(), read_set() (+2 more)
+Nodes (13): bow(), lantern(), mantle(), merge(), reset(), rod(), sentry(), attach() (+5 more)
 
-### Community 70 - "src/Story/SaveComparer.cs"
+### Community 90 - "src/Story/SaveComparer.cs"
 Cohesion: 0.12
 Nodes (17): SaveComparisonReport, diffs, equal, etudeCountA, etudeCountB, excludedVolatileFields, fileA, fileB (+9 more)
 
-### Community 71 - "src/Wire.cs"
+### Community 91 - "src/Wire.cs"
 Cohesion: 0.12
 Nodes (17): BlueprintSnapshot, assembly, components, dataJson, evidence, found, guid, inPack (+9 more)
 
-### Community 74 - "src/Bridge/BlueprintProbe.cs"
+### Community 92 - "checks/CombatTests.py"
 Cohesion: 0.17
+Nodes (6): CaptureTests, fixture(), insert(), LevelTests, check(), OrderTests
+
+### Community 93 - "checks/RomanceLab.cjs"
+Cohesion: 0.23
+Nodes (15): ancestor(), array(), assert, checkCoverage(), dossier(), fs, groups, path (+7 more)
+
+### Community 94 - "src/Metadata/checkpoint_decision.cjs"
+Cohesion: 0.18
+Nodes (8): fs, main(), path, fs, path, StorySave, fs, path
+
+### Community 95 - "checks/unity/CompanionAssets.cs"
+Cohesion: 0.29
+Nodes (5): CompanionAssets, Job, Piece, Room, Source
+
+### Community 98 - "checks/Graph.py"
+Cohesion: 0.15
+Nodes (3): build(), main(), write_dependencies()
+
+### Community 100 - "checks/RomanceTests.cjs"
+Cohesion: 0.21
+Nodes (13): assert, browserTest(), {chromium}, file(), flag, fs, labBrowser(), path (+5 more)
+
+### Community 102 - "src/Bridge/BlueprintProbe.cs"
+Cohesion: 0.20
 Nodes (4): SafeSharedStringConverter, CanRead, SafeUnityObjectConverter, CanRead
 
-### Community 75 - "src/Mcp/Models.cs"
-Cohesion: 0.23
-Nodes (5): RunStore, RunStoreDocument, runs, schema, StoryJson
+### Community 103 - "src/Client/SessionTrace.cs"
+Cohesion: 0.25
+Nodes (4): SessionTrace, Confirmed, file, Step
 
-### Community 77 - "checks/SaveStory.cjs"
-Cohesion: 0.19
-Nodes (9): assert, file(), fs, main(), path, root, fs, path (+1 more)
+### Community 104 - "src/Metadata/progress.js"
+Cohesion: 0.35
+Nodes (12): branchDetails(), branchLink(), groupsByKind, hasSave(), recorded(), recordProgress(), refreshProgress(), rollbackSearch() (+4 more)
 
-### Community 78 - "src/Metadata/modcheck.py"
-Cohesion: 0.30
-Nodes (13): check(), check_api(), check_harmony(), issue(), check_objects(), exists(), target(), translation() (+5 more)
+### Community 109 - "src/Metadata/story_atlas.py"
+Cohesion: 0.29
+Nodes (12): _exit_code(), export_markdown(), main(), open_readonly(), query_catalog(), query_dialog(), query_hooks(), query_impact() (+4 more)
 
-### Community 80 - "checks/CompanionMigration.ps1"
+### Community 110 - "src/Metadata/story_atlas_ui/save_overlay.js"
 Cohesion: 0.22
-Nodes (3): net48, Microsoft.NET.Sdk, Эталон спутника 22.1.1
+Nodes (6): compareDialogNode(), evalAst(), walk(), evalAtom(), evaluateDialogNode(), flip()
 
-### Community 83 - "checks/RomanceTests.cjs"
-Cohesion: 0.19
-Nodes (12): assert, browserTest(), {chromium}, file(), flag, fs, path, {pathToFileURL} (+4 more)
-
-### Community 84 - "checks/StoryAtlasViewerTests.cjs"
-Cohesion: 0.15
-Nodes (11): assert, { chromium }, fs, KM_ZKS, NEG_ZKS, { once }, OUTPUT, path (+3 more)
-
-### Community 85 - "src/Mcp/SceneSnapshot.cs"
-Cohesion: 0.15
-Nodes (12): SavedPartyMember, activatableAbilities, buffs, equipment, guid, handSet, instance, name (+4 more)
-
-### Community 86 - "src/Story/ConditionModels.cs"
+### Community 111 - "src/Story/ConditionModels.cs"
 Cohesion: 0.15
 Nodes (13): EtudeInfo, activationConditions, conflictingGroups, cycleDetected, guid, linkedAreaPartGuid, linkedAreaPartName, linkedAreaPartPath (+5 more)
 
-### Community 87 - "src/Story/ConditionModels.cs"
+### Community 112 - "src/Story/ConditionModels.cs"
 Cohesion: 0.15
 Nodes (13): ParentStep, alignmentRequirement, cycleDetected, guid, mythicRequirement, name, nodeConditions, path (+5 more)
 
-### Community 89 - "src/Metadata/progress.js"
-Cohesion: 0.41
-Nodes (11): branchDetails(), groupsByKind, hasSave(), recorded(), recordProgress(), refreshProgress(), stepState(), summaryProgress() (+3 more)
+### Community 114 - "checks/DossierUiTests.cjs"
+Cohesion: 0.18
+Nodes (9): assert, {chromium}, exercise(), check(), fs, path, {pathToFileURL}, root (+1 more)
 
-### Community 90 - "src/Metadata/story_atlas.py"
-Cohesion: 0.27
-Nodes (11): _exit_code(), export_markdown(), main(), open_readonly(), query_catalog(), query_dialog(), query_hooks(), query_impact() (+3 more)
+### Community 115 - "checks/McpTestClient.ps1"
+Cohesion: 0.38
+Nodes (6): Invoke-KmDialogStep(), Call-Tool(), Close-Mcp(), Open-ConfiguredMcp(), Send-Rpc(), Invoke-StageTool()
 
-### Community 91 - "src/Wire.cs"
+### Community 117 - "checks/StoryAtlasViewerTests.cjs"
 Cohesion: 0.17
-Nodes (12): PartyMember, activatableAbilities, buffs, equipment, guid, handSet, instance, name (+4 more)
+Nodes (10): assert, { chromium }, fs, KM_ZKS, NEG_ZKS, { once }, path, POS_ZKS (+2 more)
 
-### Community 92 - "src/Wire.cs"
+### Community 118 - "checks/ViewerTests.cjs"
 Cohesion: 0.17
-Nodes (12): UnitStateSnapshot, activatableAbilities, buffs, guid, instance, issues, matchedCount, name (+4 more)
+Nodes (7): assert, {chromium}, fs, {once}, path, run(), {spawn}
 
-### Community 93 - "checks/BondTests.cjs"
-Cohesion: 0.20
-Nodes (8): assert, {chromium}, fs, path, {pathToFileURL}, rules, visit(), visited
+### Community 119 - "src/Wire.cs"
+Cohesion: 0.17
+Nodes (11): ModProbe, ModStateInfo, active, assemblyName, assemblyVersion, dllSha256, enabled, found (+3 more)
 
-### Community 95 - "checks/UpdateImpactTests.py"
+### Community 120 - "src/Mcp/CombatCheck.cs"
+Cohesion: 0.30
+Nodes (3): CombatCheck, QuerySchema, GameControl
+
+### Community 123 - "checks/UpdateImpactTests.py"
 Cohesion: 0.51
 Nodes (4): make_api_db(), make_bp_db(), make_patch_map(), UpdateImpactTests
 
-### Community 96 - "checks/ViewerTests.cjs"
-Cohesion: 0.18
-Nodes (6): assert, {chromium}, fs, {once}, run(), {spawn}
-
-### Community 97 - "src/Bridge/WeaponProbe.cs"
-Cohesion: 0.27
-Nodes (3): FindUiObjects(), GetHierarchyPath(), WeaponProbe
-
-### Community 98 - "src/Kingmaker/Kingmaker.csproj"
-Cohesion: 0.18
-Nodes (3): Независимый спутник WotR · минимальный состав, net48, Microsoft.NET.Sdk
-
-### Community 99 - "src/Wire.cs"
-Cohesion: 0.18
-Nodes (11): UnitActivatableAbilityInfo, buffGuid, guid, hasIcon, iconId, iconName, isAvailable, isCustomIcon (+3 more)
-
-### Community 100 - "src/Wire.cs"
-Cohesion: 0.18
-Nodes (11): UnitPortraitInfo, blueprintGuid, customId, hasSmallSprite, id, isCustom, smallSpriteId, smallSpriteName (+3 more)
-
-### Community 102 - "src/Mcp/DetachedProcess.cs"
-Cohesion: 0.38
-Nodes (3): DetachedProcess, PROCESS_INFORMATION, STARTUPINFO
-
-### Community 103 - "src/Metadata/Metadata.csproj"
+### Community 125 - "checks/BondTests.cjs"
 Cohesion: 0.22
+Nodes (8): assert, {chromium}, fs, path, {pathToFileURL}, rules, visit(), visited
+
+### Community 126 - "checks/TimelineTests.cjs"
+Cohesion: 0.33
+Nodes (8): assert, interrupted, main(), verify(), readRows(), timeline(), copy(), read()
+
+### Community 128 - "src/Metadata/Metadata.csproj"
+Cohesion: 0.20
 Nodes (4): net8.0, dnlib (3.1.0), Microsoft.NET.Sdk, PatchTargetSpec
 
-### Community 105 - "src/Mcp/SceneSnapshot.cs"
-Cohesion: 0.20
-Nodes (10): SavedUnit, active, guid, instance, orientation, originalGuid, playerFaction, x (+2 more)
-
-### Community 106 - "src/Wire.cs"
+### Community 130 - "src/Wire.cs"
 Cohesion: 0.20
 Nodes (10): BlueprintComponentInfo, assembly, disabled, index, modId, modVersion, name, type (+2 more)
 
-### Community 107 - "src/Wire.cs"
-Cohesion: 0.20
-Nodes (10): ModStateInfo, active, assemblyName, assemblyVersion, dllSha256, enabled, found, id (+2 more)
-
-### Community 110 - "src/Mcp/SceneSnapshot.cs"
+### Community 134 - "src/Mcp/SceneSnapshot.cs"
 Cohesion: 0.22
 Nodes (9): FreshnessState, activeSession, areaMatches, currentFrame, currentState, processAlive, sameSession, stale (+1 more)
 
-### Community 111 - "src/Mcp/ToolkitEngine.cs"
+### Community 135 - "src/Mcp/ToolkitEngine.cs"
 Cohesion: 0.22
 Nodes (9): ToolError, code, details, message, ToolResult, data, error, ok (+1 more)
 
-### Community 112 - "src/Metadata/save_panel.js"
-Cohesion: 0.25
-Nodes (6): clearSave, commitSave(), drawSave(), message, panel, pick
-
-### Community 114 - "checks/BlueprintDiffTests.py"
-Cohesion: 0.43
-Nodes (5): main(), make_agate_dump(), make_runtime_agate_data(), make_test_index(), make_wire()
-
-### Community 116 - "checks/StoryAtlasWebTests.py"
+### Community 139 - "checks/SaveStory.cjs"
 Cohesion: 0.32
-Nodes (4): http_get(), http_post(), run_viewer(), StoryAtlasWebTests
+Nodes (6): assert, file(), fs, main(), path, root
 
-### Community 117 - "src/Metadata/story_atlas_ui/save_overlay.js"
-Cohesion: 0.43
-Nodes (6): compareDialogNode(), evalAst(), walk(), evalAtom(), evaluateDialogNode(), flip()
+### Community 140 - "src/Mcp/DetachedProcess.cs"
+Cohesion: 0.57
+Nodes (3): DetachedProcess, PROCESS_INFORMATION, STARTUPINFO
 
-### Community 118 - "src/Story/ConditionModels.cs"
-Cohesion: 0.25
-Nodes (8): LocationTriggerInfo, linkedAreaPartGuid, linkedAreaPartName, sourceGuid, sourceName, sourcePath, sourceType, triggerKind
-
-### Community 119 - "checks/ClassCombatTests.py"
+### Community 143 - "checks/ClassCombatTests.py"
 Cohesion: 0.43
 Nodes (4): blueprint(), capacity(), component(), spend()
 
-### Community 120 - "checks/ClassRegistryTests.py"
+### Community 144 - "checks/ClassRegistryTests.py"
 Cohesion: 0.48
 Nodes (3): ClassRegistryTests, _make_bp_db(), _write_bp()
 
-### Community 121 - "src/Mcp/SceneSnapshot.cs"
-Cohesion: 0.29
-Nodes (6): SavedArea, bridgeSnapshot, issue, items, skipped, total
+### Community 145 - "checks/ProgressionsTests.py"
+Cohesion: 0.43
+Nodes (3): _make_bp_db(), ProgressionsTests, _write_bp()
 
-### Community 125 - "src/Wire.cs"
+### Community 148 - "src/Wire.cs"
 Cohesion: 0.29
 Nodes (7): BlueprintEvidence, assembly, detail, kind, modId, modVersion, typeName
 
-### Community 126 - "src/Wire.cs"
-Cohesion: 0.29
-Nodes (7): UnitBuffInfo, guid, hasIcon, iconId, iconName, isCustomIcon, name
+### Community 150 - "checks/ControlCheck.ps1"
+Cohesion: 0.53
+Nodes (4): Get-HeroPosition(), Invoke-Action(), Invoke-Drive(), Read-Pose()
 
-### Community 128 - "checks/SceneSnapshotLive.ps1"
-Cohesion: 0.47
-Nodes (3): Invoke-DriveAction(), Invoke-McpTool(), Send-Mcp()
-
-### Community 130 - "src/Mcp/RecipeCatalog.cs"
-Cohesion: 0.33
-Nodes (6): FieldKind, Bool, Guid, Int, Number, String
-
-### Community 136 - "src/TestCompanion/Bond.cs"
-Cohesion: 0.50
-Nodes (3): BondRules, Lines, Stages
-
-### Community 137 - "src/Wire.cs"
-Cohesion: 0.50
-Nodes (4): EquipmentSlot, guid, occupied, slot
+### Community 155 - "checks/UnityResourceSurvey.py"
+Cohesion: 0.60
+Nodes (3): main(), manifest(), references()
 
 ## Knowledge Gaps
-- **677 isolated node(s):** `name`, `branches`, `branches`, `contents`, `runs-on` (+672 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1153 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **48 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **733 isolated node(s):** `name`, `branches`, `branches`, `contents`, `runs-on` (+728 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1435 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **79 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Журнал проверок` connect `05. Генератор сюжетных сохранений` to `checks/StoryAtlasIndexTests.py`, `checks/SceneSnapshotLive.ps1`, `src/Metadata/progressions.py`, `02. Изоляция и загрузка`, `src/Metadata/dialog_builder.py`, `src/Metadata/patch_map.py`, `checks/BlueprintMcpTests.py`, `03. Автономный тест мода`, `checks/RoomProbe.ps1`, `09. Интерактивный браузер блюпринтов`, `00. Среда разработки`, `checks/RecruitmentCheck.py`, `checks/BladeCompare.py`, `04. Интерфейс агента`, `23. Лаборатория классов и геймдизайна`, `src/Metadata/story_atlas.py`, `src/Mcp/Mcp.csproj`, `checks/RunRecipe.ps1`, `src/Metadata/refresh.py`, `11. Доступ агентов к игровой базе`, `checks/DialogAuthoringLive.ps1`, `src/TestCompanion/TestCompanion.csproj`, `src/Metadata/story_atlas_ui/graph.js`, `checks/ControlCheck.ps1`, `src/Metadata/companion_scaffold.py`, `19. Диалоги, квесты и отношения`, `src/Metadata/blueprint_diff.py`, `checks/McpConfig.ps1`, `src/Metadata/class_evidence.py`, `checks/ModRecipeCheck.ps1`, `src/Metadata/update_impact.py`, `checks/BuildRoom.ps1`, `checks/StoryAtlasBenchmark.py`, `src/Metadata/story_atlas_query.py`, `src/Metadata/story_atlas_ui/inspector.js`, `src/Metadata/story_viewer.py`, `src/Metadata/story_atlas_save.py`, `checks/SaveStory.cjs`, `src/Metadata/modcheck.py`, `checks/CompanionMigration.ps1`, `src/Bridge/Info.json`, `checks/StoryAtlasViewerTests.cjs`, `src/Kingmaker/Kingmaker.csproj`, `src/Metadata/Metadata.csproj`, `src/TestCompanion/Progression.cs`, `checks/BlueprintDiffTests.py`, `src/Metadata/story_atlas_ui/save_overlay.js`, `checks/ClassCombatTests.py`?**
-  _High betweenness centrality (0.020) - this node is a cross-community bridge._
+- **Why does `Журнал проверок` connect `05. Генератор сюжетных сохранений` to `checks/StoryAtlasIndexTests.py`, `02. Изоляция и загрузка`, `src/Metadata/class_evidence.py`, `src/Metadata/Metadata.csproj`, `src/Metadata/progressions.py`, `src/Metadata/refresh.py`, `03. Автономный тест мода`, `src/Metadata/story_atlas_save.py`, `checks/SaveStory.cjs`, `09. Интерактивный браузер блюпринтов`, `checks/RoomProbe.ps1`, `src/Metadata/combat.py`, `checks/ClassCombatTests.py`, `11. Доступ агентов к игровой базе`, `src/Metadata/story_atlas_ui/inspector.js`, `src/TestCompanion/TestCompanion.csproj`, `checks/CombatMod/CombatMod.csproj`, `checks/ControlCheck.ps1`, `13. Рецепты и диагностика модов`, `checks/McpConfig.ps1`, `src/Metadata/patch_map.py`, `src/Metadata/blueprint_diff.py`, `checks/UnityResourceSurvey.py`, `08. Конструктор тестовых сценариев`, `src/Story/RecipeValidator.cs`, `checks/DialogAuthoringLive.ps1`, `src/Metadata/game_compare.py`, `src/Metadata/story_atlas.py`, `src/Metadata/companion_story.py`, `src/Bridge/Bridge.csproj`, `00. Среда разработки`, `checks/StoryAtlasWebTests.py`, `checks/CompanionRun.ps1`, `src/Metadata/dialog_builder.py`, `checks/Witness/PfPlayerWitness.csproj`, `src/Metadata/companion_project.py`, `src/Metadata/story_atlas_ui/graph.js`, `04. Интерфейс агента`, `src/Metadata/tk_ui.py`, `checks/BuildRoom.ps1`, `checks/BladeCompare.py`, `src/Metadata/update_impact.py`, `checks/CompanionStateTests.py`, `checks/ModRecipeCheck.ps1`, `src/Metadata/story_viewer.py`, `src/Metadata/companion_scaffold.py`, `checks/CompanionMigration.ps1`, `src/Metadata/story_atlas_query.py`, `src/Story/ConditionModels.cs`, `src/Metadata/story_viewer.py`, `recipes/lantern/art/make_models.py`, `src/Metadata/checkpoint_decision.cjs`, `src/Metadata/story_atlas_ui/save_overlay.js`, `checks/McpTestClient.ps1`, `checks/StoryAtlasViewerTests.cjs`?**
+  _High betweenness centrality (0.021) - this node is a cross-community bridge._
 - **What connects `name`, `branches`, `branches` to the rest of the system?**
-  _677 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _733 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `checks/StoryAtlasIndexTests.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.034040734938043014 - nodes in this community are weakly interconnected._
-- **Why does `17.1.1 · Декорация в существующей области` connect `05. Генератор сюжетных сохранений` to `00. Среда разработки`, `09. Интерактивный браузер блюпринтов`?**
+  _Cohesion score 0.026071620274518825 - nodes in this community are weakly interconnected._
+- **Why does `Статусы задач Pathfinder Toolkit` connect `09. Интерактивный браузер блюпринтов` to `02. Изоляция и загрузка`, `00. Среда разработки`, `03. Автономный тест мода`, `05. Генератор сюжетных сохранений`, `11. Доступ агентов к игровой базе`, `13. Рецепты и диагностика модов`, `checks/McpConfig.ps1`, `04. Интерфейс агента`, `08. Конструктор тестовых сценариев`?**
   _High betweenness centrality (0.009) - this node is a cross-community bridge._
-- **Should `src/Metadata/progressions.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.05642633228840126 - nodes in this community are weakly interconnected._
-- **Why does `07.1.2 · Отдельный адаптер Kingmaker` connect `04. Интерфейс агента` to `checks/DialogAuthoringLive.ps1`, `src/Bridge/Info.json`, `src/Mcp/Mcp.csproj`, `02. Изоляция и загрузка`?**
-  _High betweenness centrality (0.006) - this node is a cross-community bridge._
-- **Should `src/Bridge/UiControl.cs` be split into smaller, more focused modules?**
-  _Cohesion score 0.060694579681921455 - nodes in this community are weakly interconnected._
+- **Should `02. Изоляция и загрузка` be split into smaller, more focused modules?**
+  _Cohesion score 0.052830188679245285 - nodes in this community are weakly interconnected._
+- **Why does `27.1.1 · Формат проекта и границы генерации` connect `13. Рецепты и диагностика модов` to `09. Интерактивный браузер блюпринтов`?**
+  _High betweenness centrality (0.009) - this node is a cross-community bridge._
+- **Should `src/Metadata/class_evidence.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.05531914893617021 - nodes in this community are weakly interconnected._

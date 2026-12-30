@@ -1,0 +1,24 @@
+[
+  {
+    "actorGuid": "2779754eecffd044fbd4842dba55312c",
+    "expect": {
+      "classGuid": "1b9873f1e7bfe5449bc84d03e9c8e3cc",
+      "classLevel": 15,
+      "archetypes": ["c5f6e53e71059fb4d802ce81a277a12d"],
+      "stats": {"intelligence": 12, "charisma": 24, "dexterity": 20},
+      "equipment": {"Armor": "9842680d61bc48e4b0b9b54a064d9155", "PrimaryHand0": "1e24ac2407294c849bedce83ee129d4c"},
+      "facts": {"b26dea1fc351b3441a4706b10d250188": 1}
+    }
+  },
+  {
+    "actorGuid": "4391e8b9afbb0cf43aeba700c089f56d",
+    "expect": {
+      "classGuid": "45a4607686d96a1498891b3286121780",
+      "classLevel": 15,
+      "archetypes": ["d078b2ef073f2814c9e338a789d97b73"],
+      "stats": {"intelligence": 12, "dexterity": 31, "charisma": 22},
+      "equipment": {"PrimaryHand0": "b598fe5eb6e8edc4d8fe942b442a6ce4"},
+      "facts": {"2b636b9e8dd7df94cbd372c52237eebf": 1}
+    }
+  }
+]

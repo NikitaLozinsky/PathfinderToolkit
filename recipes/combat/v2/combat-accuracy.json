@@ -1,0 +1,35 @@
+{
+  "version": 2,
+  "id": "combat-accuracy",
+  "adapter": "WotR",
+  "mode": "combat",
+  "steps": [
+    {
+      "id": "trial",
+      "op": "ability.use",
+      "query": {
+        "actorGuid": "4391e8b9afbb0cf43aeba700c089f56d",
+        "ability": "98a5a678a1b69b248b672d106553ad9a"
+      }
+    },
+    {
+      "id": "check",
+      "op": "verify",
+      "expect": {
+        "kind": "buff",
+        "buff": "dd2d0de63be31854794c006dc1077294",
+        "descriptor": "Insight",
+        "stacking": "highest",
+        "seconds": 6.6,
+        "bonus": 1,
+        "rank": 1,
+        "resource": {
+          "kind": "pool",
+          "id": "17b6158d363e4844fa073483eb2655f8",
+          "cost": 1,
+          "count": 18
+        }
+      }
+    }
+  ]
+}

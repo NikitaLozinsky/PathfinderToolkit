@@ -55,6 +55,9 @@ class DialogBuilderTests(unittest.TestCase):
             self.assertEqual(summary["nodes"], 14)
             self.assertEqual(summary["transitions"], 18)
             self.assertEqual(summary["localizations"], 10)
+            emitted = cs_out.read_text(encoding="utf-8-sig")
+            self.assertIn("Conditions = Array.Empty<Condition>()", emitted)
+            self.assertNotIn("new ConditionsChecker()", emitted)
             if WOTR_INDEX.is_file():
                 self.assertTrue(summary["indexVerification"]["checked"])
 

@@ -674,13 +674,13 @@ internal static class SceneSnapshot
         return new BridgeSessionInfo { Key = key!, Pid = pid, StartTicks = startTicks, Hash = hash!, SaveId = saveId! };
     }
 
-    private static bool IsProcessMatching(int pid, string startTicks)
+    internal static bool IsProcessMatching(int pid, string startTicks, string processName="Wrath")
     {
         try
         {
             using var proc = Process.GetProcessById(pid);
             if (proc.HasExited) return false;
-            if (!string.Equals(proc.ProcessName, "Wrath", StringComparison.OrdinalIgnoreCase)) return false;
+            if (!string.Equals(proc.ProcessName, processName, StringComparison.OrdinalIgnoreCase)) return false;
             if (!string.IsNullOrEmpty(startTicks) &&
                 proc.StartTime.ToUniversalTime().Ticks.ToString() != startTicks)
                 return false;

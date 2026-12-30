@@ -1,0 +1,182 @@
+{
+  "schema": 1,
+  "game": "WOTR",
+  "owner": "RainCourier",
+  "version": "1.0",
+  "prefix": "RainCourier.",
+  "dialog": "Dialog",
+  "nodes": [
+    {
+      "key": "Dialog",
+      "kind": "dialog",
+      "firstCues": {
+        "strategy": "First",
+        "cues": [
+          "Greeting"
+        ]
+      }
+    },
+    {
+      "key": "Greeting",
+      "kind": "cue",
+      "locKey": "Greeting",
+      "text": {
+        "ru": "Я Тарен. Письма намокли, но печати целы. Мне с вами по пути.",
+        "en": "Taren. The letters got wet, but the seals are intact. I am going your way."
+      },
+      "answers": [
+        "Join",
+        "Decline"
+      ]
+    },
+    {
+      "key": "Join",
+      "kind": "answer",
+      "locKey": "Join",
+      "text": {
+        "ru": "Нам пригодится гонец.",
+        "en": "We could use a courier."
+      },
+      "onSelect": [
+        {
+          "type": "recruit_companion",
+          "companion": "Companion",
+          "matchPlayerXpExactly": true
+        }
+      ],
+      "nextCues": [],
+      "expectedEffect": "Нанимает RainCourier в отряд (или резерв при 6 участниках), удаляет MeetingNpc и закрывает диалог."
+    },
+    {
+      "key": "Decline",
+      "kind": "answer",
+      "locKey": "Decline",
+      "text": {
+        "ru": "Передохни здесь.",
+        "en": "Take a break here."
+      },
+      "onSelect": [],
+      "nextCues": [],
+      "expectedEffect": "Завершает диалог без найма; MeetingNpc остаётся на точке встречи."
+    },
+    {
+      "key": "CampDialog",
+      "kind": "dialog",
+      "firstCues": {
+        "strategy": "First",
+        "cues": [
+          "CampCue"
+        ]
+      }
+    },
+    {
+      "key": "CampCue",
+      "kind": "cue",
+      "locKey": "CampCue",
+      "text": {
+        "ru": "Думаешь, дорога ещё открыта?",
+        "en": "Do you think the road is still open?"
+      },
+      "answers": [
+        "Support",
+        "DeliveryPromise",
+        "Confide",
+        "StandDown",
+        "Rejoin",
+        "Farewell",
+        "Later"
+      ]
+    },
+    {
+      "key": "StandDown",
+      "kind": "answer",
+      "locKey": "StandDown",
+      "text": {
+        "ru": "Жди меня здесь.",
+        "en": "Wait here."
+      },
+      "nextCues": [],
+      "expectedEffect": "reserve"
+    },
+    {
+      "key": "Rejoin",
+      "kind": "answer",
+      "locKey": "Rejoin",
+      "text": {
+        "ru": "Вернись в отряд.",
+        "en": "Join the party."
+      },
+      "nextCues": [],
+      "expectedEffect": "return"
+    },
+    {
+      "key": "Farewell",
+      "kind": "answer",
+      "locKey": "Farewell",
+      "text": {
+        "ru": "Прощай. Наши пути расходятся навсегда.",
+        "en": "Farewell. We part for good."
+      },
+      "nextCues": [],
+      "expectedEffect": "leave"
+    },
+    {
+      "key": "Later",
+      "kind": "answer",
+      "locKey": "Later",
+      "text": {
+        "ru": "Поговорим позже.",
+        "en": "We will talk later."
+      },
+      "nextCues": [],
+      "expectedEffect": "close"
+    },
+    {
+      "key": "Support",
+      "kind": "answer",
+      "locKey": "Support",
+      "text": {
+        "ru": "Я понесу сумку до переправы.",
+        "en": "I will carry the bag to the crossing."
+      },
+      "nextCues": [],
+      "expectedEffect": "Завершить разговор"
+    },
+    {
+      "key": "DeliveryPromise",
+      "kind": "answer",
+      "locKey": "DeliveryPromise",
+      "text": {
+        "ru": "Я сохраню тайну адресата.",
+        "en": "I will keep the recipient secret."
+      },
+      "nextCues": [],
+      "expectedEffect": "Завершить разговор"
+    },
+    {
+      "key": "Confide",
+      "kind": "answer",
+      "locKey": "Confide",
+      "text": {
+        "ru": "Кому последнее письмо?",
+        "en": "Who is the last letter for?"
+      },
+      "nextCues": [
+        "Recipient"
+      ],
+      "expectedEffect": "Переход к Recipient"
+    },
+    {
+      "key": "Recipient",
+      "kind": "cue",
+      "locKey": "Recipient",
+      "text": {
+        "ru": "Смотрителю маяка. Надеюсь, он не ушёл.",
+        "en": "The beacon keeper. I hope he is still there."
+      },
+      "answers": [
+        "Later"
+      ]
+    }
+  ]
+}

@@ -11,14 +11,14 @@ Copy-Item "$repo/recipes/examples/*.json" $catalog
 $errors=[ordered]@{}
 $script:launches=0
 
-function New-RecipeTestCopy([string]$Campaign='fd2e11ebb8a14d6599450fc27f03486a',[int]$Compatibility=2) {
+function New-RecipeTestCopy([string]$Campaign='fd2e11ebb8a14d6599450fc27f03486a',[int]$Compatibility=2,[string]$Party='{}') {
     $file="$saves/$([guid]::NewGuid()).partial"
     $zip=[IO.Compression.ZipFile]::Open($file,'Create')
     try {
         $rows=@{
             'header.json'=(@{Type='Manual';GameId='example';Area='area-example';Campaign=$Campaign;CompatibilityVersion=$Compatibility}|ConvertTo-Json -Compress)
             'player.json'='{"m_MainCharacter":"hero-example","PartyCharacters":["one"],"Money":0}'
-            'party.json'='{}'
+            'party.json'=$Party
         }
         foreach($key in $rows.Keys) {
             $writer=[IO.StreamWriter]::new($zip.CreateEntry($key).Open())
@@ -153,6 +153,54 @@ foreach($test in @(
 }
 [IO.File]::WriteAllBytes($aprPath,$aprGood)
 
+# Two operations only. Bind the second save independently, validate before starting a process.
+$after=New-RecipeTestCopy -Party '{"testLevel":3}'
+Copy-Item "$repo/recipes/combat/v2/*.json" $catalog
+foreach ($key in 'combat-accuracy','combat-fireball','combat-cinder','combat-mutation') {
+    $file="$catalog/$key.json"
+    $revision=(Get-FileHash $file).Hash
+    $values=if ($key -eq 'combat-mutation') {@{after_save_id=$after}} else {@{}}
+    $trial=@{version=2;recipeId=$key;saveId=$hashV2;revision=$revision;values=$values;timeoutSeconds=900}
+    $json=$trial|ConvertTo-Json -Compress
+    $pre=Invoke-RecipePreview $json
+    $plan=$pre.plan
+    if ($plan.recipe.mode -cne 'combat' -or $plan.verifyAtRuntime -cnotcontains 'combat_state' -or
+        $plan.verifyAtRuntime -ccontains 'save' -or $plan.verifyAtRuntime -ccontains 'control') {throw 'Unexpected capabilities'}
+    if ($key -eq 'combat-mutation') {
+        if ($plan.recipe.steps[0].afterSaveId -cne $after -or $plan.verifyAtRuntime -ccontains 'ability.use') {throw 'Level plan'}
+        Invoke-RecipePreview ($json.Replace($after,$hashV2)) 'invalid_save'
+    } elseif ($plan.verifyAtRuntime -cnotcontains 'ability.use' -or $plan.verifyAtRuntime -cnotcontains 'combat_trace') {
+        throw 'Missing cast capability'
+    }
+    $null=Invoke-RecipePreview $json '' $pre.fingerprint
+    if ($key -ne 'combat-fireball') {continue}
+    foreach ($options in @(@{requestKey='repeat';maxAttempts=2},@{preview=$true;maxAttempts=2},@{})) {
+        $payload=($trial+@{scenario='recipe'}+$options)|ConvertTo-Json -Compress
+        $raw=dotnet $dll --repo $work cli pfkit_run $payload
+        if ($LASTEXITCODE -ne 1 -or ($raw|ConvertFrom-Json).error.code -cne 'combat_no_retry') {
+            throw "Unsafe launch accepted or wrong rejection: $raw"
+        }
+        $errors['combat_no_retry']++
+    }
+    $template=[IO.File]::ReadAllText($file)
+    $bytes=[IO.File]::ReadAllBytes($file)
+    foreach ($test in @(
+        @($template.Replace('WotR','Kingmaker'),'unsupported_adapter'),
+        @($template.Replace('"resistance": 0','"resistance": 1'),'invalid_damage'),
+        @($template.Replace('"source": "','"<invalid>": "'),'unknown_field'),
+        @($template.Replace('"ability.use"','"act"'),'invalid_combat_order'),
+        @($template.Replace('"verify"','"ability.use"'),'invalid_combat_order'),
+        @($template.Replace('"ability":','"command":"save","ability":'),'unknown_field'),
+        @($template.Replace('"rolls": 10','"rolls": 0'),'out_of_range'),
+        @($template.Replace('"fire"','"level"'),'invalid_combat_check'),
+        @($template.Replace('"percent": 0','"percent": "1 + 1"'),'invalid_type')
+    )) {
+        [IO.File]::WriteAllText($file,$test[0])
+        Invoke-RecipePreview $json $test[1]
+    }
+    [IO.File]::WriteAllBytes($file,$bytes)
+}
+
 if($script:launches){throw 'Invalid request accepted by test dispatcher'}
 @{errors=$errors;unexpectedLaunches=$script:launches}|ConvertTo-Json|Set-Content "$work/errors.json"
-"PASS 5 plans (2 v1 + 3 v2), $(($errors.Values|Measure-Object -Sum).Sum) rejections, no launches. $work"
+"PASS 9 plans (2 v1 + 3 v2 + 4 combat), $(($errors.Values|Measure-Object -Sum).Sum) rejections, no launches. $work"

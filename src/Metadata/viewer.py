@@ -10,6 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import blueprints as bp
+import ui_language
 
 
 def fields(game, item):
@@ -109,7 +110,10 @@ class Handler(BaseHTTPRequestHandler):
         if not self.valid():
             return self.send_error(404)
         self.server.deadline = time.monotonic() + 90
-        self.send(Path(__file__).with_name("viewer.html").read_bytes(), "text/html")
+        page = Path(__file__).with_name("viewer.html").read_bytes()
+        if ui_language.get_locale() == "en":
+            page = page.replace(b'<html lang="ru"', b'<html lang="en"', 1)
+        self.send(page, "text/html")
 
     def do_POST(self):
         if not self.valid() or self.headers.get("Origin") != "http://" + self.server.host:
@@ -126,6 +130,10 @@ class Handler(BaseHTTPRequestHandler):
             if args["action"] in ("ping", "leave"):
                 self.server.deadline = time.monotonic() + {"ping": 90, "leave": 4}[args["action"]]
                 result = {}
+            elif args["action"] == "language":
+                if set(args) != {"action", "locale"} or args["locale"] not in ("ru", "en"):
+                    return self.send_error(400)
+                result = {"locale": ui_language.set_locale(args["locale"])}
             else:
                 result = request(args)
         except (sqlite3.Error, ValueError, OSError, KeyError, TypeError, AttributeError) as error:
@@ -146,7 +154,8 @@ def main():
         if sys.stdout is not None:
             print(url, flush=True)
         if not webbrowser.open(url) and sys.stdout is None:
-            raise OSError("Проверьте, назначен ли браузер по умолчанию.")
+            raise OSError("Check your default browser settings." if ui_language.get_locale() == "en"
+                          else "Проверьте, назначен ли браузер по умолчанию.")
         while time.monotonic() < server.deadline:
             server.handle_request()
 

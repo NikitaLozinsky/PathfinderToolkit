@@ -8,50 +8,11 @@ if (!(Test-Path -LiteralPath $mcpDll -PathType Leaf)) {
     if ($LASTEXITCODE) {throw 'Release build failed'}
 }
 
-function Start-McpClient([string]$RepoPath) {
-    $psi=[Diagnostics.ProcessStartInfo]::new('dotnet')
-    $psi.ArgumentList.Add($mcpDll)
-    $psi.ArgumentList.Add('--repo')
-    $psi.ArgumentList.Add($RepoPath)
-    $psi.ArgumentList.Add('--pwsh')
-    $psi.ArgumentList.Add($pwsh)
-    $psi.UseShellExecute=$false
-    $psi.CreateNoWindow=$true
-    $psi.RedirectStandardInput=$true
-    $psi.RedirectStandardOutput=$true
-    $psi.RedirectStandardError=$true
-    $proc=[Diagnostics.Process]::Start($psi)
-    [pscustomobject]@{Proc=$proc; In=$proc.StandardInput; Out=$proc.StandardOutput; Err=$proc.StandardError; NextId=1}
-}
-function Send-Mcp($Client,[string]$Method,$Params) {
-    $id=$Client.NextId++
-    $req=[ordered]@{jsonrpc='2.0'; id=$id; method=$Method}
-    if ($null -ne $Params) {$req.params=$Params}
-    $Client.In.WriteLine(($req | ConvertTo-Json -Depth 12 -Compress))
-    $Client.In.Flush()
-    $line=$Client.Out.ReadLine()
-    if (!$line) {
-        $stderr=$Client.Err.ReadToEnd()
-        throw "MCP server closed stdout unexpectedly. stderr=$stderr"
-    }
-    $resp=$line | ConvertFrom-Json -Depth 16
-    if ($resp.id -ne $id) {throw "Mismatched JSON-RPC id: expected $id got $($resp.id)"}
-    $resp
-}
-function Invoke-McpTool($Client,[string]$Tool,$ArgsObj=@{}) {
-    $r=Send-Mcp $Client 'tools/call' @{name=$Tool; arguments=$ArgsObj}
-    if ($r.error) {throw "JSON-RPC error calling $($Tool): $($r.error.message)"}
-    $r.result.structuredContent
-}
+. "$PSScriptRoot/McpClient.ps1"
 function Invoke-CliTool([string]$RepoPath,[string]$Tool,$ArgsObj=@{}) {
     $json=$ArgsObj | ConvertTo-Json -Depth 12 -Compress
     $raw=& dotnet $mcpDll cli $Tool $json --repo $RepoPath --pwsh $pwsh
     $raw | ConvertFrom-Json -Depth 16
-}
-function Stop-McpClient($Client) {
-    try {$Client.In.Close()} catch {}
-    if (!$Client.Proc.WaitForExit(5000)) {try {$Client.Proc.Kill()} catch {}}
-    $Client.Proc.Dispose()
 }
 function New-MinimalSave([string]$Path,[string]$Name) {
     $zip=[IO.Compression.ZipFile]::Open($Path,'Create')
@@ -183,16 +144,35 @@ try {
     $toolNames=@($tools | ForEach-Object { $_.name })
     foreach ($expectedTool in 'pfkit_status','pfkit_list','pfkit_run','pfkit_wait','pfkit_cancel','pfkit_report','pfkit_search','pfkit_blueprints','pfkit_story','pfkit_snapshot',
         'pfkit_control','camera_focus','camera_rotate','camera_zoom','camera_reset','screenshot','screenshot_turntable',
-        'area_exits','area_enter','area_return','camp','rest','cancel_camp',
+        'area_exits','area_enter','area_return','resume_after_transition','camp','rest','cancel_camp',
+        'object_state','object_use','object_loot','story_facts','story_view','story_select','finale_prepare','model_preview','model_walk',
         'move_to','move_to_unit','interact','ability_toggle','ui_probe','ui_act','mod_toggle','dialog_open','dialog_state','dialog_select','dialog_close',
         'km_dialog_state','km_dialog_select') {
         if ($expectedTool -notin $toolNames) {throw "Missing tool $expectedTool"}
     }
 
     $kmAction=@{session='a'*32;area='b'*32;actionId='c'*32}
+    if ((Invoke-McpTool $client resume_after_transition ($kmAction+@{transitionId='bad'})).error.code -ne 'invalid_arguments') {throw 'Accepted invalid transition ID'}
+    if ((Invoke-McpTool $client area_enter ($kmAction+@{instance='i';destination='d'*32;pauseAfterLoad=$true})).error.code -ne 'invalid_arguments') {throw 'Accepted synthetic pause option'}
+    if ((Invoke-McpTool $client object_state ($kmAction+@{objectGuid='invalid'})).error.code -ne 'invalid_arguments') {throw 'Invalid dynamic object accepted'}
     if ((Invoke-McpTool $client km_dialog_state $kmAction).error.code -ne 'offline') {throw 'Missing Kingmaker profile accepted'}
     $invalid=$kmAction+@{dialog='d'*32;cue='e'*32;answer='../bad'}
     if ((Invoke-McpTool $client km_dialog_select $invalid).error.code -ne 'invalid_arguments') {throw 'Invalid answer accepted'}
+
+    # A stale marker, a reused PID and a step from another session confer no ownership.
+    $fakeRoot="$test/artifacts/bridge"
+    $fakeSession=[guid]::NewGuid().ToString('N')
+    $fake=New-Item -ItemType Directory "$fakeRoot/$fakeSession"
+    $stamp=(Get-Process -Id $PID).StartTime.ToUniversalTime().Ticks.ToString()
+    @{adapter='WotR';drive='route';key=$fakeSession;process=$PID;start=$stamp} | ConvertTo-Json | Set-Content "$fakeRoot/run.json"
+    '{}' | Set-Content "$fake/ready.json"
+    @{session='b'*32;pid=$PID;start=$stamp;phase='saving'} | ConvertTo-Json | Set-Content "$fake/last-step.json"
+    $staleStatus=Invoke-McpTool $client pfkit_status @{}
+    if (!$staleStatus.ok -or $staleStatus.data.bridgeActive -or $staleStatus.data.bridgeSession.step -or
+        $staleStatus.data.bridgeSession.phase -ne 'process_exit') {throw 'Stale process or foreign step considered live'}
+    $replay=@{session=$fakeSession;area='b'*32;actionId='d'*32;transitionId='e'*32}
+    if ((Invoke-McpTool $client resume_after_transition $replay).error.code -ne 'offline') {throw 'Reused process accepted'}
+    Remove-Item -LiteralPath "$fakeRoot/run.json"
 
     # List via MCP and CLI must match
     $mcpList=Invoke-McpTool $client 'pfkit_list' @{limit=1;offset=0}
@@ -528,7 +508,8 @@ $tmpCfg = Join-Path $cfgTest 'mcp_config.json'
 $origHash = (Get-FileHash -LiteralPath $tmpCfg).Hash
 $installed = & "$PSScriptRoot/McpConfig.ps1" install -ConfigPath $tmpCfg -BackupDir "$cfgTest/backup" -McpDll $mcpDll
 $parsedCfg = Get-Content -LiteralPath $tmpCfg -Raw | ConvertFrom-Json -AsHashtable
-if ($installed.protocolVersion -ne '2025-03-26' -or $installed.tools.Count -ne 36 -or
+if ($installed.protocolVersion -ne '2025-03-26' -or $installed.tools.Count -ne $toolNames.Count -or
+    (Compare-Object $toolNames $installed.tools) -or
     !$parsedCfg.mcpServers.Contains('existing') -or !$parsedCfg.mcpServers.Contains('pathfinder-toolkit')) {
     throw 'McpConfig install/verify did not preserve existing entry or protocol check failed'
 }

@@ -18,6 +18,7 @@ internal sealed class KmDialog : ISelectAnswerHandler
 {
     private static readonly Dictionary<string,KmDialog> Choices = new();
     private static KmDialog pendingChoice;
+    private static bool staged;
     private static readonly System.Reflection.FieldInfo Scheduled = AccessTools.Field(typeof(DialogController),"m_CuePlayScheduled");
     private readonly string request;
     private BlueprintAnswer choice;
@@ -53,6 +54,7 @@ internal sealed class KmDialog : ISelectAnswerHandler
         using var output=new System.IO.StringWriter();
         new JsonSerializer().Serialize(output,new {actionId=id,status,reason,selected,active=dc.Dialog!=null,
             dialog=dc.Dialog?.AssetGuid,cue=dc.CurrentCue?.AssetGuid,text=dc.CurrentCue?.DisplayText,
+            lists=dc.CurrentCue?.Answers.OfType<BlueprintAnswersList>().Where(x=>dc.LocalShownAnswerLists.Contains(x)).Select(x=>x.AssetGuid).ToArray(),
             historyCount=Game.Instance.Player.Dialog.SelectedAnswers.Count,answers});
         return output.ToString();
     }
@@ -64,19 +66,42 @@ internal sealed class KmDialog : ISelectAnswerHandler
         // CLI fixture only. A direct start is not evidence of story reachability.
         if (command=="dialog_open")
         {
-            if (arg!="0d62b704677dbda4f9c1cb173ce0aa4b" || game.CurrentMode!=GameModeType.Default ||
-                game.Player.IsInCombat || dc.Dialog!=null || game.Player.Dialog.Scheduled!=null)
-                throw new InvalidOperationException("fixture_blocked");
+            bool kanerah=arg=="3b3494309e81a3e489767449ed22d2f9|actors";
+            if (kanerah) arg=arg.Split('|')[0];
+            if (!kanerah && arg!="0d62b704677dbda4f9c1cb173ce0aa4b") throw new InvalidOperationException("fixture_blocked");
+            if (game.Player.IsInCombat) throw new InvalidOperationException("fixture_combat");
+            if (dc.Dialog!=null || game.Player.Dialog.Scheduled!=null) throw new InvalidOperationException("fixture_dialog_busy");
+            if (game.CurrentMode!=GameModeType.Default)
+                throw new InvalidOperationException("fixture_mode_"+game.CurrentMode);
             var dialog=ResourcesLibrary.TryGetBlueprint<BlueprintDialog>(arg);
             if (!dialog) throw new InvalidOperationException("fixture_missing");
-            dc.StartDialogWithoutTarget(dialog,null,game.Player.MainCharacter.Value);
+            var hero=game.Player.MainCharacter.Value;
+            if (kanerah)
+            {
+                if (staged) throw new InvalidOperationException("fixture_already_attempted");
+                staged=true;
+                StoryTimeline.Fixture(arg);
+                // Isolated read-only lab. Keep the real Cue.CanShow distance and speaker checks.
+                int side=1;
+                foreach (string speakerId in new[]{"f1c0b181a534f4940ae17f243a5968ec","e0449cfcf8ad6084ebfc161fb73e9a27"})
+                {
+                    var bp=ResourcesLibrary.TryGetBlueprint<BlueprintUnit>(speakerId);
+                    if (!bp) throw new InvalidOperationException("speaker_missing");
+                    if (!game.State.Units.Any(u=>u.Blueprint==bp && u.IsInGame && !u.Descriptor.State.IsDead &&
+                        UnityEngine.Vector3.Distance(u.Position,hero.Position)<game.BlueprintRoot.Dialog.SpeakerRange))
+                        game.EntityCreator.SpawnUnit(bp,hero.Position+UnityEngine.Vector3.right*side,
+                            UnityEngine.Quaternion.identity,game.State.LoadedAreaState.MainState);
+                    side=-1;
+                }
+            }
+            dc.StartDialogWithoutTarget(dialog,null,hero);
             return "scheduled";
         }
         var p=(arg??"").Split('|');
         if (p.Length!=(command=="dialog_select"?5:2) || p.Any(x=>!Guid.TryParseExact(x,"N",out _)) || p[0]!=area)
             throw new InvalidOperationException("invalid_dialog_context");
         var id=p[1];
-        bool pending=(bool)Scheduled.GetValue(dc);
+        bool pending=(bool)Scheduled.GetValue(dc) || (dc.Dialog!=null && game.CurrentMode==GameModeType.Cutscene);
         if (!pending && pendingChoice!=null)
         {
             var completed=pendingChoice;

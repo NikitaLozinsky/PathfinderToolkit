@@ -28,6 +28,7 @@ internal static partial class Control
     static string owner, mode;
     internal static string Folder;
     static object scene;
+    static string knownArea, knownHero, knownGame;
     static ActionState active;
 
     internal static void Initialize(string session)
@@ -59,10 +60,15 @@ internal static partial class Control
             r.control=previous.Request==raw ? previous.Result : "{\"status\":\"id_conflict\"}";
             return;
         }
-        if ((string)args["area"]!=r.area) return;
+        if ((string)args["area"]!=r.area && p[3]!="resume_after_transition") return;
         if (Actions.Count>=1024) {r.control="{\"status\":\"session_limit\"}";return;}
         var game=Game.Instance;
         scene ??= game.LoadedAreaState;
+        if (ReferenceEquals(scene,game.LoadedAreaState) && game.Player?.MainCharacter.Value!=null) {
+            knownArea=r.area;
+            knownHero=game.Player.MainCharacter.Value.UniqueId;
+            knownGame=game.Player.GameId;
+        }
         var job=new ActionState {Id=id,Request=raw,Args=args,Result="{\"status\":\"unknown\"}"};
         Actions.Add(id,job);
         Directory.CreateDirectory(Folder);
@@ -71,6 +77,32 @@ internal static partial class Control
         var reason=IsUiCommand(p[3]) ? UiBlocked(game) : Blocked(game);
         if (p[3]=="pfkit_control" && (string)args["operation"]=="status")
             job.Finish("ok",new {mode,reason=Blocked(game),uiReason=UiBlocked(game),frame=r.frame,active=active?.Id,camera=CameraInfo()});
+        else if (p[3]=="resume_after_transition") Start(job,p[3]);
+        else if (p[3]=="area_confirm" && mode=="lab" && active==null) {
+            // A dialog can transfer the party without going through area_enter. Require both ends and the same player.
+            if (reason!="scene_changed" || knownArea==null || knownArea==r.area || knownArea!=(string)args["previous"] ||
+                game.IsLoadingSave || game.LoadedAreaState?.Blueprint!=game.CurrentlyLoadedArea ||
+                game.Player?.GameId!=knownGame || game.Player?.MainCharacter.Value?.UniqueId!=knownHero ||
+                game.Player.IsInCombat || game.DialogController.Dialog!=null || game.CurrentlyLoadedArea.IsGlobalMap)
+                job.Finish("blocked",new {reason="unexpected_transition",expectedFrom=knownArea,observed=r.area,
+                    dialog=game.DialogController.Dialog?.AssetGuid.ToString(),mode=game.CurrentMode.ToString(),
+                    paused=game.IsPaused, inCombat=game.Player?.IsInCombat});
+            else {
+                scene=game.LoadedAreaState;
+                returnArea=knownArea;
+                knownArea=r.area;
+                job.Finish("ok",new {from=returnArea,area=r.area,reason=Blocked(game),paused=game.IsPaused});
+            }
+        }
+        else if (p[3] is "story_view" or "story_select" && mode=="lab" && active==null && game.Player!=null)
+            Start(job,p[3]);
+        else if (p[3]=="story_facts" && reason!="scene_changed" && game.Player!=null)
+            Start(job,p[3]);
+        else if (p[3] is "object_state" or "object_loot" && reason!="scene_changed" && active==null && game.Player!=null)
+            Start(job,p[3]);
+        else if (p[3] is "world_routes" or "world_travel" && mode=="lab" && reason!="scene_changed" &&
+                 active==null && game.CurrentlyLoadedArea.IsGlobalMap && !game.Player.IsInCombat)
+            Start(job,p[3]);
         else if (p[3]=="pfkit_control" && (string)args["operation"]=="units" && reason==null)
             job.Finish("ok",Units());
         else if (p[3]=="pfkit_control" && (string)args["operation"]=="cancel") {
@@ -103,11 +135,21 @@ internal static partial class Control
     static void Start(ActionState job,string command)
     {
         try {
-            if (command is "move_to" or "move_to_unit" or "interact") Move(job,command);
+            if (command is "move_to" or "model_walk" or "move_to_unit" or "interact") Move(job,command);
+            else if (command=="party_move") MoveParty(job);
             else if (StoryProbe.IsStoryCommand(command)) DialogAction(job,command);
+            else if (command=="resume_after_transition") ResumeArrival(job);
             else if (command is "area_exits" or "area_enter" or "area_return") Travel(job,command);
+            else if (command is "world_routes" or "world_travel") WorldMap(job,command);
+            else if (command=="world_prepare") PrepareWorld(job);
             else if (command is "camp" or "rest" or "cancel_camp") Camp(job,command);
             else if (command is "ability_toggle") AbilityAction(job,command);
+            else if (command=="companion_talk") TalkCommand(job);
+            else if (command is "companion_level" or "class_level") CompanionLevel(job,command=="class_level");
+            else if (command == "reserve_slot") ReserveSlot(job);
+            else if (command == "story_facts") StoryFacts(job);
+            else if (command is "object_state" or "object_use" or "object_loot") ObjectAction(job,command);
+            else if (command is "story_view" or "story_select" or "finale_prepare") StoryView(job,command);
             else if (command is "ui_probe" or "ui_act" or "mod_toggle") UiCommand(job,command);
             else {
                 if (command == "screenshot") job.UiAction = true;
@@ -115,7 +157,7 @@ internal static partial class Control
             }
         }
         catch (Exception ex) {
-            if (active!=null) Stop("failed");
+            if (active==job) Stop("failed");
             else job.Finish("blocked",ex.Message);
         }
     }

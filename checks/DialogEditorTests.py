@@ -13,6 +13,7 @@ import dialog_editor as de
 
 class DialogEditorTests(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch("ui_language.get_locale", return_value="ru"))
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.path = Path(tmp.name) / de.SPEC.name
@@ -76,9 +77,11 @@ class DialogEditorTests(unittest.TestCase):
         project = root / "src/TestCompanion"
         (project / "dialogs").mkdir(parents=True)
         shutil.copyfile(self.path, project / "dialogs" / self.path.name)
+        for source in de.PROJECT.glob("*.cs"):
+            shutil.copyfile(source, project / source.name)
         for rel in ("Directory.Build.props", "src/Token/ValidateBlueprintIds.ps1",
                     "src/Metadata/dialog_builder.py", "src/TestCompanion/TestCompanion.csproj",
-                    "src/TestCompanion/Entry.cs", "src/TestCompanion/Info.json",
+                    "src/TestCompanion/bond.json", "src/TestCompanion/Info.json",
                     "src/TestCompanion/blueprint-ids.json", "src/TestCompanion/blueprint-ids.released.json"):
             dest = root / rel
             dest.parent.mkdir(parents=True, exist_ok=True)

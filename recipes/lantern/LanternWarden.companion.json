@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "game": "WOTR",
+  "spec": "character.json",
+  "registry": "blueprint-ids.json",
+  "released": "blueprint-ids.released.json",
+  "dialog": "dialogs/recruitment.dialog.json",
+  "extensions": [
+    "authored/CustomHooks.cs",
+    "authored/Prism.cs"
+  ],
+  "story": "story.json",
+  "portraitSource": "art/Mira.png",
+  "portraits": {
+    "Small": "portraits/Small.png",
+    "Medium": "portraits/Medium.png",
+    "Fulllength": "portraits/Fulllength.png"
+  },
+  "assets": "art/models.json",
+  "room": "rooms/watch.json"
+}

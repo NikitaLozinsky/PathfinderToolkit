@@ -1,0 +1,104 @@
+{
+  "models": {
+    "Waylight": {
+      "source": "art/models/Waylight.glb",
+      "materials": {
+        "Bronze": {
+          "texture": "Bronze",
+          "color": "#FBD586",
+          "metallic": 0.65,
+          "smoothness": 0.42
+        },
+        "Glow": {
+          "color": "#73FFE9",
+          "emission": "#148473"
+        },
+        "Iron": {
+          "color": "#223744",
+          "metallic": 0.68,
+          "smoothness": 0.3
+        }
+      },
+      "collider": "box"
+    },
+    "WatchBow": {
+      "source": "art/models/WatchBow.obj",
+      "materials": {
+        "Bronze": {
+          "texture": "Bronze",
+          "color": "#FBD586",
+          "metallic": 0.65,
+          "smoothness": 0.42
+        },
+        "Glow": {
+          "color": "#73FFE9",
+          "emission": "#148473"
+        },
+        "Iron": {
+          "color": "#223744",
+          "metallic": 0.68,
+          "smoothness": 0.3
+        },
+        "Oak": {
+          "color": "#602C18"
+        },
+        "Linen": {
+          "color": "#D9BA83"
+        }
+      }
+    },
+    "Mantle": {
+      "source": "art/models/Mantle.fbx",
+      "skin": true,
+      "materials": {
+        "Bronze": {
+          "texture": "Bronze",
+          "color": "#FBD586",
+          "metallic": 0.65,
+          "smoothness": 0.42
+        },
+        "Glow": {
+          "color": "#50DBC8"
+        },
+        "Teal": {
+          "color": "#095061"
+        }
+      }
+    }
+  },
+  "textures": {
+    "Bronze": "art/models/Bronze.png"
+  },
+  "files": [
+    "art/models/WatchBow.mtl"
+  ],
+  "wear": [
+    {
+      "model": "Mantle",
+      "socket": "skin"
+    },
+    {
+      "model": "WatchBow",
+      "socket": "weapon",
+      "item": "201f6150321e09048bd59e9b7f558cb0",
+      "replace": true,
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "sheathed": {
+        "offset": [
+          0,
+          0,
+          -0.174
+        ],
+        "rotation": [
+          0,
+          105,
+          0
+        ]
+      }
+    }
+  ]
+}

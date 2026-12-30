@@ -1,4 +1,4 @@
-"""Story checkpoint catalog and real save ranking for WotR (card 20.1.1)."""
+"""Story checkpoints and decision search in local save libraries."""
 import argparse
 import json
 from pathlib import Path
@@ -158,12 +158,26 @@ def main(argv=None):
     parser.add_argument("--catalog", default=str(DEFAULT_CATALOG))
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("list")
+    decision = sub.add_parser("decision", help="Find copies before a choice in a generated companion dossier")
+    decision.add_argument("game", choices=("KM", "WOTR"))
+    decision.add_argument("token", help="Dossier name, e.g. Kanerah or Arueshalae")
+    decision.add_argument("answer", help="GUID of the rejected choice (bad)")
+    decision.add_argument("current", help="SHA-256 of the reference copy")
+    decision.add_argument("--saves", type=Path)
     r_parser = sub.add_parser("rank")
     r_parser.add_argument("checkpoint_id", nargs="?")
     r_parser.add_argument("--all", action="store_true")
     r_parser.add_argument("--saves", default=str(DEFAULT_SAVES))
     r_parser.add_argument("--limit", type=int, default=5)
     args = parser.parse_args(argv)
+
+    if args.action == "decision":
+        folder = args.saves or (DEFAULT_SAVES if args.game == "WOTR" else ROOT / "artifacts/kingmaker/saves")
+        try:
+            return subprocess.run(["node", Path(__file__).with_name("checkpoint_decision.cjs"),
+                                   args.game, args.token, args.answer, args.current, folder]).returncode
+        except OSError as exc:
+            parser.error(f"Node.js required for decision search: {exc}")
 
     catalog = load_catalog(args.catalog)
     if args.action == "list":

@@ -67,7 +67,10 @@ internal sealed record RecipeStep(
     string? selectMethod = null,
     int? width = null,
     int? height = null,
-    bool? restore = null);
+    bool? restore = null,
+    JsonElement? query = null,
+    JsonElement? expect = null,
+    string? afterSaveId = null);
 
 internal sealed record Recipe(
     string id,
@@ -75,7 +78,8 @@ internal sealed record Recipe(
     string adapter,
     string revision,
     ImmutableArray<RecipeStep> steps,
-    RecipeTargetMod? targetMod = null);
+    RecipeTargetMod? targetMod = null,
+    string? mode = null);
 
 internal sealed record RecipePlan(Recipe recipe, string saveId, int timeoutSeconds)
 {
@@ -87,6 +91,8 @@ internal sealed record RecipePlan(Recipe recipe, string saveId, int timeoutSecon
                 return ["protocol", "build", "adapter", "isolated", "load", "inspect", "area_ready"];
             var list = new List<string> { "protocol", "build", "adapter", "isolated", "load", "area_ready" };
             if (recipe.targetMod != null) list.Add("mod_state");
+            if (recipe.mode == "combat") list.Add("combat_state");
+            if (recipe.steps.Any(s => s.op == "ability.use")) list.AddRange(["combat_trace", "ability.use"]);
             if (recipe.steps.Any(s => s.op == "inspect")) list.Add("inspect");
             if (recipe.steps.Any(s => s.op == "inspect_unit")) list.Add("unit_state");
             if (recipe.steps.Any(s => s.op == "inspect_ui")) list.Add("ui_probe");
@@ -99,7 +105,7 @@ internal sealed record RecipePlan(Recipe recipe, string saveId, int timeoutSecon
     public string Fingerprint() => Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(this, ToolkitEngine.JsonOptions)));
 }
 
-internal sealed class RecipeCatalog(string repo)
+internal sealed partial class RecipeCatalog(string repo)
 {
     private const int MaxBytes = 65536;
     internal const int MaxTimeout = 600;
@@ -247,7 +253,8 @@ internal sealed class RecipeCatalog(string repo)
         var snapKinds = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var step in recipe.steps)
         {
-            if (step.op == "inspect") snapKinds[step.id] = "inspect";
+            if (step.op == "level.read") map["after_save_id"] = new { type = "string", pattern = "^[A-F0-9]{64}$" };
+            else if (step.op == "inspect") snapKinds[step.id] = "inspect";
             else if (step.op == "inspect_unit") snapKinds[step.id] = "unit";
             else if (step.op == "inspect_ui") snapKinds[step.id] = "ui";
             else if (step.op == "ui_act") snapKinds[step.id] = "ui_act";
@@ -326,10 +333,11 @@ internal sealed class RecipeCatalog(string repo)
             recipe.adapter,
             recipe.revision,
             recipe.targetMod,
+            recipe.mode,
             recipe.steps,
             campaign = "main",
             saveType = "Manual",
-            readOnly = !usesControl && !usesSaveAndReload,
+            readOnly = !usesControl && !usesSaveAndReload && !recipe.steps.Any(s => s.op == "ability.use"),
             usesControl,
             usesSaveAndReload,
             timeoutSeconds = new { minimum = 1, maximum = MaxTimeoutV2 },
@@ -518,7 +526,7 @@ internal sealed class RecipeCatalog(string repo)
 
     private static Recipe ParseV2(JsonElement obj, byte[] raw)
     {
-        var topNames = FieldsFlexible(obj, ["version", "id", "adapter", "steps"], ["targetMod"]);
+        var topNames = FieldsFlexible(obj, ["version", "id", "adapter", "steps"], ["targetMod", "mode"]);
         string id = Id(obj, "id");
         Require(id != "token", "reserved_id", id);
         Require(Text(obj, "adapter") == Wire.Wotr, "unsupported_adapter", "Recipe v2 requires WotR.");
@@ -541,6 +549,11 @@ internal sealed class RecipeCatalog(string repo)
         }
 
         var items = obj.GetProperty("steps");
+        if (topNames.Contains("mode"))
+        {
+            Require(Text(obj, "mode") == "combat", "unsupported_mode", "Expected combat.");
+            return new(id, 2, Wire.Wotr, Convert.ToHexString(SHA256.HashData(raw)), CombatSteps(items), targetMod, "combat");
+        }
         Require(items.ValueKind == JsonValueKind.Array && items.GetArrayLength() is >= 2 and <= 64,
             "invalid_steps", "Expected 2 to 64 steps.");
 
@@ -863,12 +876,21 @@ internal sealed class RecipeCatalog(string repo)
             if (s.equals != null) paramKeys.Add(s.equals);
             if (s.notEquals != null) paramKeys.Add(s.notEquals);
             if (s.abilityGuidParam != null) paramKeys.Add(s.abilityGuidParam);
+            if (s.op == "level.read") paramKeys.Add("after_save_id");
         }
         Fields(values, paramKeys.Distinct(StringComparer.Ordinal).ToArray());
 
         var snapKinds = new Dictionary<string, string>(StringComparer.Ordinal);
         var bound = recipe.steps.Select(s =>
         {
+            if (s.op == "level.read")
+            {
+                string after = PathGuard.ValidateSaveId(Text(values, "after_save_id"));
+                string copy = PathGuard.ResolveInside(repo, "artifacts", "saves", after + ".zks");
+                Require(after != saveId && ToolkitEngine.ReadSaveHeaderSummary(copy, after, mainCampaignOnly:true) != null,
+                    "invalid_save", "Expected a different verified post-level WotR copy.");
+                return s with { afterSaveId = after };
+            }
             if (s.op == "inspect") { snapKinds[s.id] = "inspect"; return s; }
             if (s.op == "inspect_unit") { snapKinds[s.id] = "unit"; return s; }
             if (s.op == "inspect_ui") { snapKinds[s.id] = "ui"; return s; }
@@ -895,15 +917,11 @@ internal sealed class RecipeCatalog(string repo)
         }).ToImmutableArray();
 
         var plan = new RecipePlan(recipe with { steps = bound }, saveId, timeout);
-        var requiredCommands = new List<string> { "load" };
-        if (recipe.version == 1 || recipe.steps.Any(s => s.op == "inspect")) requiredCommands.Add("inspect");
-        if (recipe.steps.Any(s => s.op == "inspect_unit")) requiredCommands.Add("unit_state");
-        if (recipe.steps.Any(s => s.op == "inspect_ui")) requiredCommands.Add("ui_probe");
-        if (recipe.targetMod != null) requiredCommands.Add("mod_state");
-        if (recipe.steps.Any(s => s.op is "act" or "screenshot" or "ui_act" or "mod_toggle")) requiredCommands.Add("control");
-        if (recipe.steps.Any(s => s.op == "save_and_reload")) requiredCommands.Add("save");
-        foreach (string command in requiredCommands)
+        foreach (string command in plan.verifyAtRuntime)
+        {
+            if (command is "protocol" or "build" or "adapter" or "isolated" or "area_ready") continue;
             Require(Wire.WotrCommands.Contains(command), "unsupported_operation", command);
+        }
 
         var path = PathGuard.ResolveInside(repo, "artifacts", "saves", saveId + ".zks");
         Require(ToolkitEngine.ReadSaveHeaderSummary(path, saveId, mainCampaignOnly: true) != null,
