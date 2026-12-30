@@ -2,7 +2,9 @@
 <h1 align="center">Pathfinder Toolkit</h1>
 
 <p align="center">
-  <img src="media/token-icon-preview.png" alt="Explorer's Token — model and icon previews" width="250">
+  <a href="media/gameplay/watchroom.png"><img src="media/gameplay/watchroom.png" width="590" alt="Mira’s Watchroom · Караульная Миры"></a><br>
+  <b>Mira’s Watchroom · Караульная Миры</b><br>
+  <i>A custom quest area in Wrath of the Righteous · Собственная квестовая локация в игре</i>
 </p>
 
 <p align="center">
@@ -51,6 +53,44 @@
 The toolkit is designed for Windows and your own legally installed games. All game data is processed locally.
 
 [Three quick checks](GUIDE.md) · [Build and install](#quick-start)
+
+### Mira and the locked gate
+
+Mira needs a lens for her beacon. You can give her your spare glass or lead the party into **Mira’s Watchroom**, a new area built for her quest in Wrath of the Righteous.
+
+The gate blocks the party’s path. Pull the lever by the lamp, cross the threshold and meet Eve on the other side. You can save inside the room, restart the game and return to the campaign.
+
+| Before pulling the lever | All three party members through the gate |
+| :--- | :--- |
+| ![Before pulling the lever](media/gameplay/gate.png) | ![All three party members through the gate](media/gameplay/crossing.png) |
+
+<details>
+<summary>Explore the map and open the chest</summary>
+
+| In-game map | Inside the chest |
+| :--- | :--- |
+| ![In-game map](media/gameplay/map.png) | ![Inside the chest](media/gameplay/chest.png) |
+
+</details>
+
+**Mira joins the campaign.** She speaks up in a conversation with Seelah, trades lines with Nenio during rest and reacts on the road. Your choices can lead to friendship, romance or a falling-out.
+
+| Mira in the caves | Seelah responds |
+| :--- | :--- |
+| ![Mira in the caves](media/gameplay/meeting.png) | ![Seelah responds](media/gameplay/seelah.png) |
+
+<details>
+<summary>Ending spoiler · one of Mira’s fates</summary>
+
+In this ending, Mira keeps the beacon open for travellers. Her page appears in the game’s ending book. Turn the page to continue to Seelah’s story.
+
+![Mira’s ending](media/gameplay/epilogue.png)
+
+</details>
+
+*Captured in WotR with Russian dialogue. Click any screenshot for the full view.*
+
+[Room layout](recipes/lantern/rooms/watch.json) · [Quest and reactions](recipes/lantern/story.json)
 
 ### Create a WotR companion
 
@@ -456,6 +496,44 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 Проект рассчитан на Windows и собственные легально установленные игры. Все игровые данные обрабатываются локально.
 
 [Три быстрые проверки](GUIDE.md) · [Сборка и установка](#быстрый-старт)
+
+### Мира и запертая решётка
+
+Мире нужна линза для маяка. Можно отдать ей запасное стекло или повести отряд в **Караульную Миры** — новую локацию, созданную для её личного квеста в Wrath of the Righteous.
+
+Решётка преграждает путь отряду. Потяните за рычаг у фонаря, пройдите в дальний зал и поговорите с Ив. Здесь можно сохранить игру, после перезапуска загрузиться прямо в Караульной и вернуться в основную кампанию.
+
+| До поворота рычага | Все трое прошли за решётку |
+| :--- | :--- |
+| ![До поворота рычага](media/gameplay/gate.png) | ![Все трое прошли за решётку](media/gameplay/crossing.png) |
+
+<details>
+<summary>Карта локации и добыча из шкатулки</summary>
+
+| Игровая карта | Содержимое шкатулки |
+| :--- | :--- |
+| ![Игровая карта](media/gameplay/map.png) | ![Содержимое шкатулки](media/gameplay/chest.png) |
+
+</details>
+
+**Мира становится частью кампании.** Она вступает в разговор с Сиилой, беседует с Нэнио прямо во время привала и реагирует на события в пути. Ваши решения могут привести к дружбе, роману или ссоре.
+
+| Мира в пещерах | Ответ Сиилы |
+| :--- | :--- |
+| ![Мира в пещерах](media/gameplay/meeting.png) | ![Ответ Сиилы](media/gameplay/seelah.png) |
+
+<details>
+<summary>Спойлер к финалу · одна из судеб Миры</summary>
+
+В этом финале Мира оставляет маяк открытым для путников. Её страница появляется в общей книге эпилогов. Перелистните её, и игра продолжит рассказ о Сииле.
+
+![Страница Миры в книге эпилогов](media/gameplay/epilogue.png)
+
+</details>
+
+*Все кадры сняты в WotR. Нажмите на снимок, чтобы рассмотреть его в полном размере.*
+
+[Планировка](recipes/lantern/rooms/watch.json) · [Квест и реакции](recipes/lantern/story.json)
 
 ### Создать спутника для WotR
 
