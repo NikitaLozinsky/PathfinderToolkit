@@ -16,6 +16,8 @@ FOLDERS = {"KM": "Kingmaker_Data", "WOTR": "Wrath_Data"}
 
 
 def build_reader():
+    if READER.is_file() and not (ROOT / "src/Metadata/Metadata.csproj").exists():
+        return
     subprocess.run(["dotnet", "build", ROOT / "src/Metadata", "-c", "Release"], check=True)
 
 
@@ -28,7 +30,8 @@ def database(game):
 
 
 def read_dll(db, dll):
-    with subprocess.Popen(["dotnet", READER, dll], stdout=subprocess.PIPE) as proc:
+    host = ROOT / "runtime/dotnet/dotnet.exe"
+    with subprocess.Popen([host if host.is_file() else "dotnet", READER, dll], stdout=subprocess.PIPE) as proc:
         try:
             line = proc.stdout.readline()
             if not line:

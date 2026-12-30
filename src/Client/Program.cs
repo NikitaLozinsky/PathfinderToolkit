@@ -13,8 +13,11 @@ if (args is ["search" or "companion" or "save-diff" or "compare-games", ..])
     string script = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../Metadata",
         args[0] switch { "search" => "discovery.py", "save-diff" => "save_story.py",
             "compare-games" => "game_compare.py", _ => "companion.py" }));
-    var start = new ProcessStartInfo("py.exe") { UseShellExecute = false };
-    foreach (string arg in new[] { "-3.13", "-E", "-s", "-B", "-X", "utf8", script }.Concat(args.Skip(1)))
+    var launcher = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(script)!, "../../pfkit.exe"));
+    bool portable = File.Exists(launcher) && File.Exists(script + "c");
+    var start = new ProcessStartInfo(portable ? launcher : "py.exe") { UseShellExecute = false };
+    string[] prefix = portable ? [Path.GetFileNameWithoutExtension(script)] : ["-3.13", "-E", "-s", "-B", "-X", "utf8", script];
+    foreach (string arg in prefix.Concat(args.Skip(1)))
         start.ArgumentList.Add(arg);
     using var worker = Process.Start(start)!;
     worker.WaitForExit();

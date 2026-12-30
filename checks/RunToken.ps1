@@ -40,6 +40,11 @@ for ($n=1;$n -le $MaxAttempts;$n++) {
         # The active MCP server locks its DLL. Token.ps1 builds the mod from a separate snapshot.
         foreach ($project in 'Bridge','Client') {
             if (Test-Path "$root/CANCEL") {throw 'CANCELLED'}
+            if (!(Test-Path "$repo/src/$project/$project.csproj") -and (Test-Path "$repo/pfkit.exe")) {
+                $binary=if ($project -eq 'Bridge') {'net48/PathfinderBridge.dll'} else {'net8.0-windows/Client.dll'}
+                if (!(Test-Path "$repo/src/$project/bin/Release/$binary")) {throw "Missing packaged $project"}
+                continue
+            }
             dotnet build "$repo/src/$project/$project.csproj" -c Release --nologo *>> "$dir/build.log"
             if ($LASTEXITCODE) {throw "$project Release failed, see build.log"}
         }

@@ -392,12 +392,15 @@ public sealed class ToolkitEngine
         bool project = command[0] == "src/Metadata/project_links.py";
         bool story = command[0] == "src/Metadata/story_atlas.py";
         bool blueprints = project || command[0] == "src/Metadata/blueprints.py";
-        var start = new ProcessStartInfo("py.exe")
+        var python = Path.Combine(_repoRoot, "runtime", "python.exe");
+        bool portable = File.Exists(python) && File.Exists(Path.Combine(_repoRoot, command[0] + "c"));
+        var start = new ProcessStartInfo(portable ? python : "py.exe")
         {
             UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true,
             RedirectStandardInput = true, RedirectStandardError = true, WorkingDirectory = _repoRoot
         };
-        foreach (string arg in new[] { "-3.13", "-E", "-s", "-B" }.Concat(command))
+        if (!portable) start.ArgumentList.Add("-3.13");
+        foreach (string arg in new[] { "-E", "-s", "-B", "-X", "utf8", portable ? command[0] + "c" : command[0] }.Concat(command.Skip(1)))
             start.ArgumentList.Add(arg);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(TimeSpan.FromSeconds(10));

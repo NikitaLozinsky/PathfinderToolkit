@@ -152,6 +152,11 @@ def setup(window):
     root = window._root()
     if not hasattr(root, "toolkit_ui"):
         root.toolkit_ui = UI(root)
+        if sys.platform == "win32" and __file__.endswith(".pyc"):
+            from pathlib import Path
+            icon = Path(sys.executable).with_name("Windows.ico")
+            if icon.is_file():
+                root.iconbitmap(default=str(icon))
     dark_window(window)
     return root.toolkit_ui
 

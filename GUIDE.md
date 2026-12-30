@@ -4,6 +4,16 @@
 
 ## Русский
 
+**[Готовая сборка Windows x64](https://github.com/NikitaLozinsky/PathfinderToolkit/releases/download/v0.15.0/PathfinderToolkit-0.15.0-win-x64.zip)**. Распакуйте архив целиком отдельно от игры. Откройте `Pathfinder Toolkit.exe` и выберите папку WotR. Прочтите `START.html`. Команды из исходников ниже для запуска готовой сборки не требуются.
+
+```powershell
+.\pfkit.exe --help
+.\pfkit.exe companion_project ..\MyCourier --new MyCourier
+.\pfkit.exe mcp test
+```
+
+### Проверки из исходников
+
 Pathfinder Toolkit помогает авторам модов Wrath of the Righteous и Kingmaker проверять пакеты до запуска игры, искать игровой API и тестировать диалоги. Команды ниже выполняются из корня репозитория в PowerShell 7.5+ на Windows.
 
 ### 1. Проверить установку без игры
@@ -43,7 +53,11 @@ py -3.13 -B src/Metadata/modcheck.py WOTR ./MyMod ./MyMod/bin/Release/net48 --ve
 
 ## English
 
-Pathfinder Toolkit helps Wrath of the Righteous and Kingmaker mod authors inspect game APIs, validate UMM packages and test dialogue. Run the three command blocks above from the repository root in PowerShell 7.5+ on Windows.
+**[Windows x64 build](https://github.com/NikitaLozinsky/PathfinderToolkit/releases/download/v0.15.0/PathfinderToolkit-0.15.0-win-x64.zip)**. Extract the complete ZIP outside the game, start `Pathfinder Toolkit.exe` and select the WotR folder. See `START.html`. The bundled console supports `pfkit.exe --help`, `pfkit.exe companion_project ..\MyCourier --new MyCourier` and `pfkit.exe mcp test`. The source checks below are optional.
+
+### Source checks
+
+Pathfinder Toolkit helps Wrath of the Righteous and Kingmaker mod authors inspect game APIs, validate UMM packages and test dialogue. Run the three source command blocks above from the repository root in PowerShell 7.5+ on Windows.
 
 1. **Offline setup.** Install Python 3.13 and .NET SDK 8 with runtime 8. The first block checks DLL indexing and dialogue tools without game files. Optional image and portrait tools use requirements.txt.
 2. **API lookup.** Set WOTR_PATH to the folder containing Wrath.exe. The second block builds the Release reader, indexes game assemblies and searches for RuleAttackRoll. For Kingmaker use KM and KM_PATH.
