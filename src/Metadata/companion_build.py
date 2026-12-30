@@ -19,7 +19,8 @@ def audit(path, package):
     """Feed the original project registry and generated manifest to the existing offline checker."""
     with TemporaryDirectory(prefix="audit-", dir=REPO / "artifacts") as scratch:
         generate(path.resolve(), Path(scratch))
-        return subprocess.run([sys.executable, "-B", str(Path(__file__).with_name("modcheck.py")), "WOTR",
+        checker = Path(__file__).with_name("modcheck" + Path(__file__).suffix)
+        return subprocess.run([sys.executable, "-B", str(checker), "WOTR",
                                scratch, str(package.resolve())]).returncode
 
 

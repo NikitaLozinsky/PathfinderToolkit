@@ -149,6 +149,8 @@ def _game_status(game: str) -> dict:
     st = sa.status(game)
     state = st.get("state", "missing")
     build_cmd = f"py -3.13 -B src/Metadata/story_atlas.py {game} build"
+    if Path(__file__).suffix == ".pyc":
+        build_cmd = f".\\pfkit.exe story_atlas {game} build"
     info = {
         "game": game,
         "state": state,

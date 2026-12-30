@@ -2,11 +2,13 @@
 
 # Локальный MCP-интерфейс PathfinderToolkit
 
+В [переносимой версии Windows](https://github.com/NikitaLozinsky/PathfinderToolkit/releases/download/v0.15.0/PathfinderToolkit-0.15.0-win-x64.zip) командой сервера служит полный путь к `pfkit.exe`, единственный аргумент `mcp`, транспорт stdio. Пример проверки из распакованной папки — `.\pfkit.exe mcp test`. Расположение игры и дампов считывается из `artifacts/paths.local.json`, который создаётся через графический запуск. После смены путей перезапустите сервер. Для публикации новых инструментов проверьте `tools/list`, их схемы, число в самотесте и в [WindowsSmoke.py](../checks/WindowsSmoke.py), затем обе версии README.
+
 [Единая проверка WotR](MODCHECK.md) доступна через pfkit_run с выбором modcheck, modcheck-story или modcheck-companion. Результат в pfkit_report.validation.
 
 Сервер `src/Mcp` (`PathfinderMcp`) предоставляет локальный транспорт **MCP stdio (JSON-RPC 2.0)** и эквивалентный локальный CLI-режим для [сценария жетона](../checks/RunToken.ps1), [рецептов WotR](../checks/RunRecipe.ps1) и каталога [artifacts/saves](../docs/SAVES.md). Диагностика пишется только в `stderr`; `stdout` в режиме `stdio` зарезервирован исключительно под фреймы JSON-RPC 2.0.
 
-Для pfkit_search требуется py -3.13. Результат в structuredContent.data совпадает с JSON команды Client search. Допускается до восьми одновременных запросов поиска. Тайм-аут 10 секунд. Уведомление notifications/cancelled с requestId останавливает поиск. При EOF сервер завершает оставшиеся поиски. Инструмент не принимает пути, команды и параметры игровых прогонов. pfkit_blueprints использует тот же лимит параллельных запросов и тайм-аут.
+Для pfkit_search при запуске из исходников требуется py -3.13. Готовый пакет использует собственный Python. Результат в structuredContent.data совпадает с JSON команды Client search. Допускается до восьми одновременных запросов поиска. Тайм-аут 10 секунд. Уведомление notifications/cancelled с requestId останавливает поиск. При EOF сервер завершает оставшиеся поиски. Инструмент не принимает пути, команды и параметры игровых прогонов. pfkit_blueprints использует тот же лимит параллельных запросов и тайм-аут.
 
 ## Сборка и запуск · PowerShell 7
 

@@ -171,7 +171,7 @@ def status(game, verify=False):
     return meta
 
 
-def build(game, cancel=None):
+def build(game, cancel=None, *, expected=None):
     CACHE.mkdir(parents=True, exist_ok=True)
     with (CACHE / (game + ".lock")).open("a+b") as lock, TemporaryDirectory(dir=CACHE) as work:
         lock.seek(0)
@@ -186,6 +186,8 @@ def build(game, cancel=None):
                 create table links(source integer, field text, target text, confirmed integer);
             """)
             revision, counts, loc = scan(game, db, cancel)
+            if expected is not None and (counts["parsed"] != expected or counts["found"] != expected or counts["skipped_links"]):
+                raise ValueError(f"Incomplete import, previous index retained. Expected {expected}, got {counts}")
             if not counts["parsed"]:
                 raise ValueError("no supported objects")
             if loc:

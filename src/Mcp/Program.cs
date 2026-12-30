@@ -122,8 +122,17 @@ static int SelfTest()
         using (var d = JsonDocument.Parse(listReply))
         {
             var tools = d.RootElement.GetProperty("result").GetProperty("tools");
-            if (tools.GetArrayLength() != 57)
-                throw new Exception($"Expected 57 tools, got {tools.GetArrayLength()}");
+            var schemas = tools.EnumerateArray().ToDictionary(t => t.GetProperty("name").GetString()!,
+                t => t.GetProperty("inputSchema"));
+            if (schemas.Count != 59)
+                throw new Exception($"Expected 59 distinct tools, got {schemas.Count}. Check GameControl and tools/list.");
+            foreach (var (name, field, type) in new[] { ("world_army", "army", "boolean"), ("world_enter", "destination", "string") })
+            {
+                if (!schemas.TryGetValue(name, out var schema) ||
+                    !schema.GetProperty("required").EnumerateArray().Any(p => p.GetString() == field) ||
+                    schema.GetProperty("properties").GetProperty(field).GetProperty("type").GetString() != type)
+                    throw new Exception($"{name} must require {field} ({type})");
+            }
         }
 
         // 2. Reject unknown arguments, unknown scenarios, invalid IDs, and path traversal

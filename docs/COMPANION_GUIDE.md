@@ -1,5 +1,22 @@
 # Новый сюжетный спутник WotR
 
+## Запуск из готовой сборки Windows
+
+[Скачайте ZIP для Windows x64](https://github.com/NikitaLozinsky/PathfinderToolkit/releases/download/v0.15.0/PathfinderToolkit-0.15.0-win-x64.zip), распакуйте его целиком вне игры и запустите `Pathfinder Toolkit.exe`. Если сохранённого выбора языка нет, приложение предложит русский на русской Windows и английский на остальных. В главном окне выберите папку с Wrath.exe и blueprints.zip, подготовьте оба индекса. Для игры без архива выберите отдельный дамп и постройте сначала блюпринты, затем Атлас. Обновляйте индексы после патча игры.
+
+Для запуска самой Студии не нужны Git, отдельный Python и SDK. Для сборки спутника установите UMM в WotR, .NET SDK 10, пакет разработки .NET Framework 4.8 и PowerShell 7.5+. Для Миры нужны также Blender и Unity, подробности ниже. Храните свои проекты и выходные архивы отдельно от установки. Новый ID создайте командой `--new`. Копия сохраняет идентичность и предназначена для обновления.
+
+```powershell
+.\pfkit.exe companion_project ..\MyCourier --new MyCourier
+$m = '..\MyCourier\MyCourier.companion.json'
+.\pfkit.exe companion_project $m --check
+$build = .\pfkit.exe companion_project $m --build ..\MyMods | ConvertFrom-Json
+.\pfkit.exe api WOTR build
+.\pfkit.exe companion_project $m --audit $build.folder
+```
+
+В примерах ниже замените вызов `py -3.13 -X utf8 -B $cli` на `.\pfkit.exe companion_project`. Для другого модуля укажите его имя без расширения. Параметры команд те же. В UMM передают архив из `$build.archive`. Глубокий анализ декомпиляции и отдельные лабораторные проверки требуют дополнительных данных и сценариев из dev. Для них используйте окружение из исходников.
+
 [Проверенные сценарии и ограничения](COMPANION_ACCEPTANCE.md) · [Полный проект Миры](../recipes/lantern/LanternWarden.companion.json) · [Минимальный проект Тарена](../recipes/courier/RainCourier.companion.json)
 
 Начните с имени, облика и роли в группе. Выберите точку знакомства и одну проверяемую развилку, например «довериться спутнику или спорить». Подготовьте копию кампании у этой точки. Сначала пройдите встречу, найм, первый разговор и холодную загрузку. Следующие ветки можно проверять от этой копии.

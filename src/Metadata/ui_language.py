@@ -14,6 +14,10 @@ def get_locale() -> str:
         with _path().open("rb") as file:
             return "en" if file.read(3) == b"en" else "ru"
     except OSError:
+        if os.name == "nt" and __file__.endswith(".pyc"):
+            import ctypes
+            # Portable first run follows the primary Windows UI language. Other languages use English.
+            return "ru" if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3ff == 0x19 else "en"
         return "ru"
 
 

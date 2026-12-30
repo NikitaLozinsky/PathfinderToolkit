@@ -16,7 +16,7 @@
 <p align="center">
   <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/actions/workflows/offline.yml"><img src="https://github.com/NikitaLozinsky/PathfinderToolkit/actions/workflows/offline.yml/badge.svg?branch=master" alt="Offline checks"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3F826B?style=flat-square" alt="MIT"></a>
-  <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/releases/tag/v0.14.0"><img src="https://img.shields.io/badge/Release-v0.14.0-C69A54?style=flat-square" alt="Release v0.14.0"></a>
+  <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/releases/tag/v0.15.0"><img src="https://img.shields.io/badge/Release-v0.15.0-C69A54?style=flat-square" alt="Release v0.15.0"></a>
   <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/stargazers"><img src="https://img.shields.io/github/stars/NikitaLozinsky/PathfinderToolkit?style=flat-square&color=C69A54" alt="GitHub stars"></a>
   <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/issues"><img src="https://img.shields.io/github/issues/NikitaLozinsky/PathfinderToolkit?style=flat-square" alt="GitHub issues"></a>
   <a href="https://github.com/NikitaLozinsky/PathfinderToolkit/tree/dev"><img src="https://img.shields.io/badge/Development-dev-3F826B?style=flat-square" alt="Development branch"></a>
@@ -54,7 +54,7 @@
 
 The toolkit is designed for Windows and your own legally installed games. All game data is processed locally.
 
-[Three quick checks](GUIDE.md) · [Build and install](#quick-start)
+**[Download for Windows x64](https://github.com/NikitaLozinsky/PathfinderToolkit/releases/download/v0.15.0/PathfinderToolkit-0.15.0-win-x64.zip)** · [SHA-256](https://github.com/NikitaLozinsky/PathfinderToolkit/releases/download/v0.15.0/PathfinderToolkit-0.15.0-win-x64.zip.sha256) · [Quick start](#quick-start) · [Source checks](GUIDE.md)
 
 ### Mira and the locked gate
 
@@ -142,7 +142,7 @@ To test a branch, [find a save before the decision and read the event log](https
 | --- | --- |
 | WotR automation | Declarative v1 read-only recipes and v2 external mod recipes (`inspect_unit`, `inspect_ui`, `act`, `ui_act`, `mod_toggle`, `screenshot`, `save_and_reload`, `logcheck.py`). Preflight validation, step-by-step reports, cancellation and restoration. |
 | Mod verification | Static UMM package checks (`modcheck.py`, including Harmony/`AccessTools`/`Traverse` target checks), Harmony and Owlcat patch overlap maps (`patch_map.py`), game update impact reports (`update_impact.py`), runtime blueprint diff (`blueprint_diff.py`), and live isolated profiles (`PathfinderToken`, `KitsunePortrait`, `AbilityPanelResize`). |
-| Local MCP | 57 tools across search, blueprints, Story Atlas (`pfkit_story` with `.zks` evaluation and conflict checks), scene snapshots (`pfkit_snapshot`), live WotR control, recipe preview/execution, status, wait, cancellation and reporting. CLI and MCP share the same runner; reusing `requestKey` returns the existing run. |
+| Local MCP | 59 tools across search, blueprints, Story Atlas (`pfkit_story` with `.zks` evaluation and conflict checks), scene snapshots (`pfkit_snapshot`), live WotR control, recipe preview/execution, status, wait, cancellation and reporting. CLI and MCP share the same runner; reusing `requestKey` returns the existing run. |
 | Game-data search | Search localization, blueprints, C# and DLL signatures, story relationships, project GUID links and mod indexes for both games. Sources and versions are kept separate for each game. |
 | Companion guide | Local HTML and JSON, quests, dialogues, dialogue conditions, story branches, 16 romance routes and additional encounters. |
 | Save analysis | Read `.zks` archives, compare two copies, rank story checkpoints (`checkpoints.py`) and display known romance states and conditions. Missing evidence is explicitly marked. |
@@ -220,9 +220,9 @@ Run `pfkit_run` with `scenario="modcheck"` and a verified manual save copy. The 
 
 ### Controlling WotR through MCP
 
-**47 control tools** (part of 57 MCP tools total, alongside read-only `pfkit_snapshot` and `pfkit_story`) let an agent drive and inspect an isolated WotR session. The MCP server sends requests through a local named pipe to PathfinderBridge, a Unity Mod Manager mod. Bridge calls the game’s own controllers on Unity’s main thread and returns structured JSON. Routine actions need no screen recognition, mouse or keyboard input.
+**49 control tools** (part of 59 MCP tools total, alongside read-only `pfkit_snapshot` and `pfkit_story`) let an agent drive and inspect an isolated WotR session. The MCP server sends requests through a local named pipe to PathfinderBridge, a Unity Mod Manager mod. Bridge calls the game’s own controllers on Unity’s main thread and returns structured JSON. Routine actions need no screen recognition, mouse or keyboard input.
 
-Build the toolkit from the v0.14.0 source archive or a current branch to use these controls.
+For the Windows ZIP, set your MCP client's command to the full path of `pfkit.exe` with the single argument `mcp`. The prebuilt server uses stdio. Live scenarios require the matching game, UMM, PowerShell and an isolated test profile.
 
 | Goal | Tools |
 | --- | --- |
@@ -233,7 +233,7 @@ Build the toolkit from the v0.14.0 source archive or a current branch to use the
 | Walk to a point or character and start a conversation | `move_to`, `move_to_unit`, `interact` |
 | List exits, travel between areas and resume a confirmed loading pause | `area_exits`, `area_enter`, `area_return`, `resume_after_transition` |
 | Confirm a dialog transition and trace party movement and check the local map | `area_confirm`, `party_move`, `area_map` |
-| Prepare a saved map point, list revealed routes, travel and record party barks in lab mode | `world_prepare`, `world_routes`, `world_travel` |
+| Prepare a map point, switch between the party and an army, travel and enter an area in lab mode | `world_prepare`, `world_routes`, `world_army`, `world_travel`, `world_enter` |
 | Inspect journal, relationship flags, choices, banters and party membership | `story_facts` |
 | Observe and advance a live story or book page, including the WotR epilogue | `story_view`, `story_select` |
 | Prepare the last campaign scene on a chapter-six lab copy | `finale_prepare` |
@@ -392,13 +392,22 @@ A v1 recipe reads the WotR game state and compares it against predefined expecta
 
 ### Quick start
 
-#### Requirements
+#### Windows ZIP
+
+1. [Download the Windows x64 ZIP](https://github.com/NikitaLozinsky/PathfinderToolkit/releases/download/v0.15.0/PathfinderToolkit-0.15.0-win-x64.zip). Extract the entire folder outside the game to a short writable path. Run **Pathfinder Toolkit.exe**. The GUI, CLI, embedded Python, Tcl/Tk, .NET runtime and prebuilt Bridges travel together.
+2. Open Companion Studio and load `recipes/courier/RainCourier.companion.json`. Choose **New** for an independent companion. Keep your own projects outside the installation folder.
+3. Select the WotR folder containing `Wrath.exe` and `blueprints.zip`, then choose **Prepare both indexes from the WotR folder**. For Kingmaker, supply your own JSON dump. Game files stay local.
+4. For WotR mod builds, install Unity Mod Manager for the game, .NET SDK 10, .NET Framework 4.8 reference assemblies and PowerShell 7.5+. Only the finished companion ZIP goes into UMM. See `START.html` for CLI examples and updates.
+
+<img src="media/en/launcher.png" width="545" alt="Pathfinder Toolkit on Windows, English launcher with editors and index preparation">
+
+#### Building from source
 
 - Windows, PowerShell 7.5+, .NET SDK 10 (the .slnx file), .NET 8 runtime and .NET Framework 4.8 reference assemblies.
 - Steam, Unity Mod Manager and the target game installed for live checks.
 - Set the environment variables `WOTR_PATH` and `KM_PATH` for a full build. To target one game, build Client and the corresponding Bridge project separately.
 - Searching the full set of game data requires local dumps, decompiled sources and SQLite indexes. The workflow uses Python 3.13 and local exporters, and comparing saves requires Node.js 24. See the [source map](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/INDEXES.md).
-- Asset generation requires Blender and the Owlcat Modification Template with Unity 2019.4.26f1.
+- The companion asset pipeline uses Blender and Unity 2020.3.48f1. The separate Owlcat Modification Template workflow uses Unity 2019.4.26f1.
 
 ```powershell
 dotnet build PathfinderToolkit.slnx -c Release
@@ -476,7 +485,7 @@ Reports and the package are in `artifacts/scenario/`. If a run fails, check the 
 | Guide | Contents |
 | --- | --- |
 | [Recipes](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/RECIPES.md) · [Mod checks](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MODCHECK.md) · [Patch map](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/PATCH_MAP.md) | JSON recipes v1/v2, static UMM checks and Harmony/Owlcat overlap maps |
-| [MCP](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) | 57 agent tools, schema, Story Atlas (`pfkit_story`), snapshots, UI/HUD controls, reconnect and cancellation |
+| [MCP](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) | 59 agent tools, schema, Story Atlas (`pfkit_story`), snapshots, UI/HUD controls, reconnect and cancellation |
 | [Blueprints](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/BLUEPRINTS.md) · [Story Atlas](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/STORY_ATLAS.md) · [Class Lab](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/CLASS_LAB.md) · [Discovery](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DISCOVERY.md) · [Indexes](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/INDEXES.md) | Blueprint browser, Story Atlas, Class Lab & Progressions (WotR/KM), local search and SQLite snapshots |
 | [Companions](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMPANIONS.md) · [Dialog authoring](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DIALOG_AUTHORING.md) | Dossiers, romance, save comparison and declarative JSON dialogs |
 | [Saves](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/SAVES.md) · [Story](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/STORY.md) | Isolated profiles, story conditions and checkpoint ranking |
@@ -499,7 +508,7 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 
 Проект рассчитан на Windows и собственные легально установленные игры. Все игровые данные обрабатываются локально.
 
-[Три быстрые проверки](GUIDE.md) · [Сборка и установка](#быстрый-старт)
+**[Скачать для Windows x64](https://github.com/NikitaLozinsky/PathfinderToolkit/releases/download/v0.15.0/PathfinderToolkit-0.15.0-win-x64.zip)** · [SHA-256](https://github.com/NikitaLozinsky/PathfinderToolkit/releases/download/v0.15.0/PathfinderToolkit-0.15.0-win-x64.zip.sha256) · [Быстрый старт](#быстрый-старт) · [Проверки из исходников](GUIDE.md)
 
 ### Мира и запертая решётка
 
@@ -587,7 +596,7 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 | --- | --- |
 | Автоматизация WotR | Декларативные рецепты чтения v1 и рецепты v2 для внешних модов (`inspect_unit`, `inspect_ui`, `act`, `ui_act`, `mod_toggle`, `screenshot`, `save_and_reload`, `logcheck.py`). Предварительная проверка, отчёт по шагам, отмена и восстановление. |
 | Проверка модификаций | Статический анализ UMM-пакетов (`modcheck.py`, включая проверку целей Harmony/`AccessTools`/`Traverse`), карта пересечений патчей Harmony и Owlcat (`patch_map.py`), отчёты о последствиях обновлений игры (`update_impact.py`), сравнение блюпринтов в памяти (`blueprint_diff.py`) и живые профили (`PathfinderToken`, `KitsunePortrait`, `AbilityPanelResize`). |
-| Локальный MCP | 57 инструментов. Поиск, блюпринты, Сюжетный Атлас (`pfkit_story` с оценкой `.zks` и проверкой конфликтов), снимки сцены (`pfkit_snapshot`), управление WotR, просмотр плана и запуск рецептов, статус, ожидание, отмена и отчёт. CLI и MCP используют один исполнитель; повтор `requestKey` возвращает существующий прогон. |
+| Локальный MCP | 59 инструментов. Поиск, блюпринты, Сюжетный Атлас (`pfkit_story` с оценкой `.zks` и проверкой конфликтов), снимки сцены (`pfkit_snapshot`), управление WotR, просмотр плана и запуск рецептов, статус, ожидание, отмена и отчёт. CLI и MCP используют один исполнитель; повтор `requestKey` возвращает существующий прогон. |
 | Поиск игровых данных | Поиск по локализации, блюпринтам, C# и сигнатурам DLL, сюжетным связям, связям GUID проекта и индексам модов обеих игр. Источники и версии разделены по игре. |
 | Справочник спутников | Локальный HTML и JSON, задания, диалоги, условия реплик, сюжетные ветки, 16 романтических маршрутов и отдельные встречи. |
 | Анализ сохранений | Чтение `.zks`, сопоставление двух копий, подбор сюжетных контрольных точек (`checkpoints.py`), отображение известных состояний романа и условий. Отсутствующие доказательства отмечаются явно. |
@@ -665,9 +674,9 @@ Blueprints, Story Atlas, Студия спутников и редактор д�
 
 ### Управление WotR через MCP
 
-**47 инструментов управления** (в составе 57 инструментов MCP вместе с read-only `pfkit_snapshot` и `pfkit_story`) позволяют агенту управлять изолированным сеансом WotR и инспектировать его. Сервер MCP передаёт запросы по локальному именованному каналу в PathfinderBridge, мод для Unity Mod Manager. Bridge вызывает игровые контроллеры в главном потоке Unity и возвращает структурированный JSON. Для штатных действий не нужны распознавание экрана, мышь и клавиатура.
+**49 инструментов управления** (в составе 59 инструментов MCP вместе с read-only `pfkit_snapshot` и `pfkit_story`) позволяют агенту управлять изолированным сеансом WotR и инспектировать его. Сервер MCP передаёт запросы по локальному именованному каналу в PathfinderBridge, мод для Unity Mod Manager. Bridge вызывает игровые контроллеры в главном потоке Unity и возвращает структурированный JSON. Для штатных действий не нужны распознавание экрана, мышь и клавиатура.
 
-Для управления игрой соберите проект из архива исходников v0.14.0 или из актуальной ветки.
+В Windows-сборке укажите клиенту MCP полный путь к `pfkit.exe` и единственный аргумент `mcp`. Готовый сервер работает по stdio. Для игровых сценариев нужны соответствующая игра, UMM, PowerShell и изолированный тестовый профиль.
 
 | Задача | Инструменты |
 | --- | --- |
@@ -678,7 +687,7 @@ Blueprints, Story Atlas, Студия спутников и редактор д�
 | Дойти до точки или персонажа и начать разговор | `move_to`, `move_to_unit`, `interact` |
 | Найти выход, перейти между областями и снять подтверждённую паузу загрузки | `area_exits`, `area_enter`, `area_return`, `resume_after_transition` |
 | Подтвердить переход через диалог, записать путь группы и проверить карту | `area_confirm`, `party_move`, `area_map` |
-| Открыть сохранённую точку, найти доступные пути, двинуться по глобальной карте и записать реплики в lab | `world_prepare`, `world_routes`, `world_travel` |
+| Открыть точку на карте, переключиться между отрядом и армией, пройти маршрут и войти в локацию в режиме lab | `world_prepare`, `world_routes`, `world_army`, `world_travel`, `world_enter` |
 | Сверить журнал, флаги отношений, выборы, привал и состав группы | `story_facts` |
 | Читать реплики и выбирать ответы в сцене или на странице книги, включая эпилог WotR | `story_view`, `story_select` |
 | Подготовить финальную сцену на лабораторной копии шестой главы | `finale_prepare` |
@@ -837,13 +846,22 @@ flowchart LR
 
 ### Быстрый старт
 
-#### Требования
+#### Архив для Windows
+
+1. [Скачайте ZIP для Windows x64](https://github.com/NikitaLozinsky/PathfinderToolkit/releases/download/v0.15.0/PathfinderToolkit-0.15.0-win-x64.zip). Распакуйте папку целиком в короткий путь с правом записи вне игры. Запустите **Pathfinder Toolkit.exe**. В комплекте есть графические инструменты, CLI, Python, Tcl/Tk, среда .NET и собранные версии Bridge.
+2. Откройте в Студии проект `recipes/courier/RainCourier.companion.json`. Для независимого персонажа создайте новый проект. Свои проекты храните отдельно от установки.
+3. Выберите папку WotR с `Wrath.exe` и `blueprints.zip`, нажмите **Подготовить оба индекса из папки WotR**. Для Kingmaker укажите свой дамп JSON. Данные игр остаются на компьютере.
+4. Для сборки мода WotR нужны Unity Mod Manager в игре, .NET SDK 10, пакет разработки .NET Framework 4.8 и PowerShell 7.5+. В UMM устанавливают только готовый ZIP спутника. Примеры CLI и порядок обновления приведены в `START.html`.
+
+<img src="media/ru/launcher.png" width="545" alt="Главное окно Pathfinder Toolkit с редакторами и подготовкой индексов">
+
+#### Сборка из исходников
 
 - Windows, PowerShell 7.5+, .NET SDK 10 (файл .slnx), .NET 8 runtime, .NET Framework 4.8 reference assemblies.
 - Steam, Unity Mod Manager и установленная целевая игра для живых проверок.
 - Настройте переменные `WOTR_PATH` и `KM_PATH` для полной сборки. Для одной игры можно собрать Client и соответствующий Bridge отдельно.
 - Поиск по полным игровым данным требует локальных дампов, декомпиляции и SQLite-индексов. Используются Python 3.13 и локальные экспортеры, для сравнения сохранений нужен Node.js 24. Подробности приведены в [карте источников](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/INDEXES.md).
-- Генерация ассетов требует Blender и Owlcat Modification Template с Unity 2019.4.26f1.
+- Для ресурсов спутника нужны Blender и Unity 2020.3.48f1. Отдельный процесс с Owlcat Modification Template использует Unity 2019.4.26f1.
 
 ```powershell
 dotnet build PathfinderToolkit.slnx -c Release
@@ -921,7 +939,7 @@ $copy = Import-TestCopy (Read-Host 'Full path to a manual WotR .zks')
 | Руководство | Содержание |
 | --- | --- |
 | [Рецепты](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/RECIPES.md) · [Проверка модов](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MODCHECK.md) · [Карта патчей](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/PATCH_MAP.md) | JSON-рецепты v1/v2, статическая проверка UMM и карта пересечений Harmony/Owlcat |
-| [MCP](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) | 57 инструментов агента, схема, Сюжетный Атлас (`pfkit_story`), снимки, управление UI/HUD, переподключение и отмена |
+| [MCP](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md) | 59 инструментов агента, схема, Сюжетный Атлас (`pfkit_story`), снимки, управление UI/HUD, переподключение и отмена |
 | [Блюпринты](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/BLUEPRINTS.md) · [Сюжетный Атлас](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/STORY_ATLAS.md) · [Лаборатория классов](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/CLASS_LAB.md) · [Поиск](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DISCOVERY.md) · [Индексы](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/INDEXES.md) | Браузер блюпринтов, Сюжетный Атлас, Лаборатория классов и прогрессии (WotR/KM), локальный поиск и снимки SQLite |
 | [Спутники](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMPANIONS.md) · [Авторские диалоги](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/DIALOG_AUTHORING.md) | Досье, романы, сравнение сохранений и декларативные JSON-диалоги |
 | [Сохранения](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/SAVES.md) · [Сюжет](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/STORY.md) | Изолированные профили, сюжетные условия и контрольные точки |

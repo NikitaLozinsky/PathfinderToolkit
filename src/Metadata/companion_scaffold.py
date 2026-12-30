@@ -279,6 +279,11 @@ def render_csproj(spec: dict[str, Any], repo_root: Path, out_dir: Path, *, dialo
     version = spec.get("version", "0.1.0")
     validate_script = os.path.relpath(repo_root / "src/Token/ValidateBlueprintIds.ps1", out_dir).replace("\\", "/")
     dialog_script = os.path.relpath(repo_root / "src/Metadata/dialog_builder.py", out_dir).replace("\\", "/")
+    python = "py -3.13"
+    if not (repo_root / "src/Metadata/dialog_builder.py").exists() and (repo_root / "runtime/python.exe").is_file():
+        dialog_script += "c"
+        relative = os.path.relpath(repo_root / "runtime/python.exe", out_dir).replace("\\", "/")
+        python = f'&quot;$(MSBuildProjectDirectory)/{relative}&quot; -X utf8'
     project = f"""<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
@@ -287,7 +292,7 @@ def render_csproj(spec: dict[str, Any], repo_root: Path, out_dir: Path, *, dialo
     <AssemblyName>{owner}</AssemblyName>
     <Version>{version}</Version>
     <PwshExe Condition="'$(PwshExe)' == ''">pwsh</PwshExe>
-    <PythonExe Condition="'$(PythonExe)' == ''">py -3.13</PythonExe>
+    <PythonExe Condition="'$(PythonExe)' == ''">{python}</PythonExe>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="$(Managed)\\UnityModManager\\0Harmony.dll;$(Managed)\\UnityModManager\\UnityModManager.dll;$(Managed)\\Assembly-CSharp.dll;$(Managed)\\Assembly-CSharp-firstpass.dll;$(Managed)\\Owlcat.SharedTypes.dll;$(Managed)\\Owlcat.Runtime.Core.dll;$(Managed)\\Owlcat.Runtime.Validation.dll;$(Managed)\\Newtonsoft.Json.dll;$(Managed)\\UnityEngine.CoreModule.dll;$(Managed)\\UnityEngine.dll" Private="false" />
