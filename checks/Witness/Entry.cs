@@ -5,6 +5,8 @@ using System.Linq;
 using Kingmaker;
 using Kingmaker.EntitySystem.Entities;
 using Kingmaker.EntitySystem.Persistence;
+using Kingmaker.GameModes;
+using Kingmaker.Globalmap.View;
 using Kingmaker.UI.MVVM._PCView.MainMenu;
 using Kingmaker.UnitLogic.Commands;
 using Newtonsoft.Json.Linq;
@@ -20,7 +22,8 @@ public static class Entry
     static JObject permit;
     static string report, stage, instance;
     static UnitEntityData actor;
-    static float next, deadline;
+    static float next, deadline, miles;
+    static bool reserve;
     static string Key(string name) => (string)permit[name];
 
     public static bool Load(UnityModManager.ModEntry mod)
@@ -35,7 +38,8 @@ public static class Entry
         var session = Key("session");
         if (!Guid.TryParseExact(session, "N", out _) || (int)permit["pid"] != process.Id ||
             !System.Text.RegularExpressions.Regex.IsMatch(Key("copy"), "^[A-F0-9]{64}$") ||
-            Key("step") is not ("hire" or "reload") ||
+            Key("step") is not ("hire" or "road" or "reload") ||
+            Key("step") == "road" && !Guid.TryParseExact(Key("destination"), "N", out _) ||
             Environment.GetCommandLineArgs().Any(a => a.StartsWith("-pf", StringComparison.OrdinalIgnoreCase)))
             return false;
         report = Path.Combine(dir, session + ".result.json");
@@ -90,14 +94,30 @@ public static class Entry
                 game.Player.IsInCombat) throw new InvalidOperationException("Unexpected game state");
             if (stage == "area")
             {
-                stage = Key("step") == "hire" ? "meet" : "reload";
+                stage = Key("step") == "hire" ? "meet" : Key("step");
                 next += 2;
                 return;
             }
             var companion = game.Player.AllCrossSceneUnits.SingleOrDefault(u => !u.DestroyMark &&
                 u.OriginalBlueprint?.AssetGuid.ToString() == Key("unit"));
             var dc = game.DialogController;
-            if (stage == "meet")
+            if (stage == "road")
+            {
+                var map = GlobalMapView.Instance;
+                if (!map || companion != null || game.CurrentMode != GameModeType.GlobalMap || game.IsPaused ||
+                    game.IsFullScreenUI || game.GlobalMapController.SelectedArmy != null || map.PartyInTravel ||
+                    map.State.Player.CurrentEncounterData != null || game.Player.Dialog.Scheduled != null || dc.Dialog != null)
+                    throw new InvalidOperationException("Expected a stationary party before recruitment");
+                var point = map.State.Points.Values.Single(p => p.IsRevealed && !p.IsClosed && !p.IsFake && p.View &&
+                    p.Blueprint.AssetGuid.ToString() == Key("destination"));
+                var route = map.CalculatePlayerPathToLocation(point.Blueprint);
+                if (route == null || route.GetLength(false) <= 0) throw new InvalidOperationException("No road");
+                miles = map.State.Player.MilesTravelled;
+                reserve = game.Player.PartyCharacters.Count >= 6;
+                stage = "dialog";
+                map.State.Player.StartTravel(route, fromClick: true);
+            }
+            else if (stage == "meet")
             {
                 if (companion != null || dc.Dialog != null) throw new InvalidOperationException("Not a fresh meeting");
                 actor = game.LoadedAreaState.AllEntityData.OfType<UnitEntityData>().SingleOrDefault(u =>
@@ -111,6 +131,14 @@ public static class Entry
             else if (stage == "dialog")
             {
                 if (dc.Dialog == null || dc.CurrentCue == null) return;
+                if (Key("step") == "road")
+                {
+                    var map = GlobalMapView.Instance;
+                    actor = dc.FirstSpeaker;
+                    if (!map || map.PartyInTravel || map.State.Player.MilesTravelled <= miles ||
+                        actor?.OriginalBlueprint?.AssetGuid.ToString() != Key("npc"))
+                        throw new InvalidOperationException("Not a road meeting");
+                }
                 if (dc.Dialog.AssetGuid.ToString() != Key("dialog") || dc.FirstSpeaker != actor ||
                     dc.CurrentCue.AssetGuid.ToString() != Key("cue")) throw new InvalidOperationException("Wrong dialogue");
                 var choice = dc.Answers.Single(a => a.AssetGuid.ToString() == Key("choice") && a.CanShow() &&
@@ -122,6 +150,16 @@ public static class Entry
             else if (stage is "joined" or "reload")
             {
                 if (dc.Dialog != null) return;
+                if (Key("step") == "road")
+                {
+                    if (companion == null || game.CurrentMode != GameModeType.GlobalMap || GlobalMapView.Instance.PartyInTravel ||
+                        game.Player.Party.Contains(companion) == reserve || game.Player.RemoteCompanions.Contains(companion) != reserve ||
+                        actor != null && !actor.DestroyMark && actor.IsInGame)
+                        throw new InvalidOperationException("Incorrect road recruitment");
+                    instance = companion.UniqueId;
+                    Finish(mod, true, reserve ? "joined reserve on road" : "joined party on road");
+                    return;
+                }
                 if (companion?.View == null || !game.Player.Party.Contains(companion))
                     throw new InvalidOperationException("Missing party member");
                 instance = companion.UniqueId;

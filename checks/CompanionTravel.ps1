@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory)][string]$ExpectedInstance,
     [ValidateSet('road','prepared','absent','reload','stairs')][string]$Step='road',
     [string]$Destination,
+    [switch]$CleanLab,
     [string]$Manifest="$PSScriptRoot/../recipes/lantern/LanternWarden.companion.json"
 )
 $ErrorActionPreference='Stop'
@@ -13,7 +14,7 @@ $registry=Get-Content -LiteralPath (Join-Path (Split-Path $Manifest) $data.regis
 $ids=@{}
 foreach ($node in $registry.objects) {$ids[$node.key]=$node.guid}
 if ((Get-Content -LiteralPath "$Package/Info.json" -Raw | ConvertFrom-Json).Id -cne $registry.owner) {throw 'Wrong package'}
-& "$PSScriptRoot/CompanionRun.ps1" -SaveId $SaveId -Package $Package -Scenario {
+& "$PSScriptRoot/CompanionRun.ps1" -SaveId $SaveId -Package $Package -CleanLab:$CleanLab -Scenario {
     function Test-StoryMarker($Name,$Expected) {
         $fact=(Invoke-GameAction story_facts @{guids=@($ids["Played_$Name"])}).facts[0]
         if ($fact.state.unlocked -ne $Expected) {throw "$Name expected $Expected"}
@@ -87,5 +88,14 @@ if ((Get-Content -LiteralPath "$Package/Info.json" -Raw | ConvertFrom-Json).Id -
         $frame=$heard[0].frame
     }
     Test-StoryMarker BeaconRoad ([bool]$expect)
+    if ($ids.ChapelPasses -and $point.id -ceq '5049d14867467bf40be09c3b568a4f1f') {
+        Start-Sleep -Seconds 1
+        $zone=Invoke-GameAction story_facts @{guids=@($ids.ChapelPasses,$ids.Played_WhiteStone)}
+        $zone | ConvertTo-Json -Depth 7 | Set-Content "$case/zone.json"
+        if (($zone.facts | Where-Object id -ceq $ids.ChapelPasses).state.value -ne $expect -or
+            ($zone.facts | Where-Object id -ceq $ids.Played_WhiteStone).state.unlocked -ne $false) {
+            throw 'Unexpected ChapelPass or WhiteStone on outbound trip'
+        }
+    }
     if ($expect) {Save-GameCopy}
 }

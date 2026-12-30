@@ -193,8 +193,11 @@ public static partial class Entry
         custom = true;
         var area = game.LoadedAreaState;
         bool entered = !ReferenceEquals(area, handled);
-        if (!entered && Time.realtimeSinceStartup < nextCheck) return;
+        SampleRoad(game, entered);
+        if (!entered && roadHits.Count == 0 && Time.realtimeSinceStartup < nextCheck) return;
         nextCheck = Time.realtimeSinceStartup + 0.4f;
+        if (mapPins?.Length > 0) RefreshMapPins(game);
+        if (Ambush != null && UpdateAmbush(game, entered)) return;
         if (journey != null) { TryJourney(); return; }
         if (game.DialogController?.Dialog != null || game.Player.IsInCombat)
         {
@@ -241,6 +244,12 @@ public static partial class Entry
             RefreshRoom();
         }
         UpdateObjects(game, entered);
+        // Keep crossings until the first free map tick if another dialog claimed this frame.
+        if (roadHits.Count != 0 && (game.CurrentMode != Kingmaker.GameModes.GameModeType.GlobalMap ||
+            game.Player.Dialog.Scheduled != null || game.GlobalMapController.SelectedArmy != null ||
+            game.IsFullScreenUI || Kingmaker.Globalmap.View.GlobalMapView.Instance.State.Player.CurrentEncounterData != null)) return;
+        if (ShowRoadDialog(game)) return;
         StoryTick(game, unit, entered);
+        roadHits.Clear();
     }
 }

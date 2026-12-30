@@ -43,6 +43,12 @@ public static partial class Entry
 
     static partial void StoryStrings(LocalizationPack pack, string lang)
     {
+        if (Ambush != null)
+        {
+            pack.PutString(StoryText("RoadWitness.title").Key, (string)Ambush["witness"]["title"][lang]);
+            foreach (var field in new[] { "title", "description" })
+                pack.PutString(StoryText("RoadEncounter." + field).Key, (string)Ambush[field][lang]);
+        }
         if (Room != null) pack.PutString(StoryText("RoomArea.title").Key, (string)Room["title"][lang]);
         foreach (var row in Entries(Story["items"]).Concat(Entries(Story["objects"])).Concat(Entries(Room?["npcs"])))
             foreach (var field in new[] { "title", "description" })
@@ -52,6 +58,8 @@ public static partial class Entry
             pack.PutString(StoryText(ending.Name).Key, (string)ending.Value["text"][lang]);
         foreach (var row in Entries(Story["events"]))
         {
+            if (row.Value["marker"] is JObject mark)
+                pack.PutString(StoryText("map." + row.Name).Key, (string)mark["title"][lang]);
             int i = 0;
             foreach (var line in row.Value["lines"] ?? new JArray())
                 pack.PutString(StoryText("line." + row.Name + "." + i++).Key, (string)line["text"][lang]);
@@ -77,6 +85,7 @@ public static partial class Entry
             ids.Add(Id("RoomEntry"));
             ids.AddRange(Entries(Room["npcs"]).Select(row => Id(row.Name)));
         }
+        if (Ambush != null) ids.AddRange(new[] { Id("RoadEncounter"), Id("RoadWitness") });
         ids.AddRange(Entries(Story["items"]).Concat(Entries(Story["objects"])).Select(o => Id(o.Name)));
         ids.AddRange(Entries(Story["custom"]).Select(row => Id(row.Name)));
         if (Entries(Story["endings"]).Any())
@@ -96,6 +105,7 @@ public static partial class Entry
     static partial void StoryBlueprints(List<BlueprintScriptableObject> blueprints)
     {
         if (Room != null) BuildRoom(blueprints);
+        if (Ambush != null) BuildAmbush(blueprints);
         BuildObjects(blueprints);
         BuildBanters(blueprints);
         BuildEnding(blueprints);

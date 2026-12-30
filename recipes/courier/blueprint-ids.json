@@ -194,6 +194,286 @@
         "RainCourier_TalkAbility"
       ],
       "retired": false
+    },
+    {
+      "key": "RainAtFork",
+      "guid": "2a78cd76ca2a5728ae5ca588b4943228",
+      "names": [
+        "RainCourier_RainAtFork"
+      ],
+      "retired": false
+    },
+    {
+      "key": "RainAtForkCue",
+      "guid": "1acc15d489275e50a3dac3bd691f7f98",
+      "names": [
+        "RainCourier_RainAtForkCue"
+      ],
+      "retired": false
+    },
+    {
+      "key": "RainAtChapel",
+      "guid": "1c6dbb045f4e5699b12eade94cf73738",
+      "names": [
+        "RainCourier_RainAtChapel"
+      ],
+      "retired": false
+    },
+    {
+      "key": "RainAtChapelCue",
+      "guid": "f98e49a5ac915ca999874054f904507f",
+      "names": [
+        "RainCourier_RainAtChapelCue"
+      ],
+      "retired": false
+    },
+    {
+      "key": "SendAway",
+      "guid": "d160507d17305dfaae38edc788e6b251",
+      "names": [
+        "RainCourier_SendAway"
+      ],
+      "retired": false
+    },
+    {
+      "key": "MeetAtChapel",
+      "guid": "f3a8e4ffe15f50288cadb59d386e9e09",
+      "names": [
+        "RainCourier_MeetAtChapel"
+      ],
+      "retired": false
+    },
+    {
+      "key": "RoadDecision",
+      "guid": "d9ee803a1ee650549c5063a6b55a7300",
+      "names": [
+        "RainCourier_RoadDecision"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_SendAway",
+      "guid": "5e5c8f42621e56319cd3909f2338d070",
+      "names": [
+        "RainCourier_Played_SendAway"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_MeetAtChapel",
+      "guid": "93d89764c0445d7c9d88048166baf8ec",
+      "names": [
+        "RainCourier_Played_MeetAtChapel"
+      ],
+      "retired": false
+    },
+    {
+      "key": "JoinAtTurn",
+      "guid": "c3697ea3761c581fa8a489d6713fb3b5",
+      "names": [
+        "RainCourier_JoinAtTurn"
+      ],
+      "retired": false
+    },
+    {
+      "key": "RefuseAtTurn",
+      "guid": "faceabfdc8985404bc990f75b06e6fab",
+      "names": [
+        "RainCourier_RefuseAtTurn"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_JoinAtTurn",
+      "guid": "8bde314811645f0793f74bd23113e220",
+      "names": [
+        "RainCourier_Played_JoinAtTurn"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_RefuseAtTurn",
+      "guid": "b665f47795865974936fcc3fd659a10a",
+      "names": [
+        "RainCourier_Played_RefuseAtTurn"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Rendezvous",
+      "guid": "2301b3b52ef0569abe4992087fadf297",
+      "names": [
+        "RainCourier_Rendezvous"
+      ],
+      "retired": false
+    },
+    {
+      "key": "MeetAtTurn",
+      "guid": "44c563742df95674a00aa20432bf314f",
+      "names": [
+        "RainCourier_MeetAtTurn"
+      ],
+      "retired": false
+    },
+    {
+      "key": "ForestWarning",
+      "guid": "ed1ee0d0855c5db983d0c12e1fc83d35",
+      "names": [
+        "RainCourier_ForestWarning"
+      ],
+      "retired": false
+    },
+    {
+      "key": "ForestWarningCue",
+      "guid": "cf21eb3de32d5df3a4fe4c1c277a5849",
+      "names": [
+        "RainCourier_ForestWarningCue"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Investigate",
+      "guid": "c13d472971255da0af4336d8a708b9c5",
+      "names": [
+        "RainCourier_Investigate"
+      ],
+      "retired": false
+    },
+    {
+      "key": "RidePast",
+      "guid": "567cb5ee2bcd52319a9dc8b0ff6e6a50",
+      "names": [
+        "RainCourier_RidePast"
+      ],
+      "retired": false
+    },
+    {
+      "key": "ForestWitness",
+      "guid": "8f9678b93bb658e69d70581a24f03f5d",
+      "names": [
+        "RainCourier_ForestWitness"
+      ],
+      "retired": false
+    },
+    {
+      "key": "ForestWitnessCue",
+      "guid": "676f4586ac085111947349a19e2cc7b0",
+      "names": [
+        "RainCourier_ForestWitnessCue"
+      ],
+      "retired": false
+    },
+    {
+      "key": "TakeCover",
+      "guid": "cc5bfdaa49af5afe8711aafe727bee10",
+      "names": [
+        "RainCourier_TakeCover"
+      ],
+      "retired": false
+    },
+    {
+      "key": "ChargeAhead",
+      "guid": "a46cc369fde15594944c92727ef978b0",
+      "names": [
+        "RainCourier_ChargeAhead"
+      ],
+      "retired": false
+    },
+    {
+      "key": "PostOutcome",
+      "guid": "42eca8908d855bf690fb59669c00ddaa",
+      "names": [
+        "RainCourier_PostOutcome"
+      ],
+      "retired": false
+    },
+    {
+      "key": "RoadEncounter",
+      "guid": "49a371d554e05ff6b7f1e1848482eb1a",
+      "names": [
+        "RainCourier_RoadEncounter"
+      ],
+      "retired": false
+    },
+    {
+      "key": "RoadWitness",
+      "guid": "e5065bf87aef5067b31ea02a249cc89a",
+      "names": [
+        "RainCourier_RoadWitness"
+      ],
+      "retired": false
+    },
+    {
+      "key": "RoadBattle",
+      "guid": "32b96468ce9b5168ae9a3453d886da7a",
+      "names": [
+        "RainCourier_RoadBattle"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_RememberRunner",
+      "guid": "3579b8ccb9c65ac2aceed7130a41ba26",
+      "names": [
+        "RainCourier_Played_RememberRunner"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_RidePast",
+      "guid": "5745291dcc1b55409457e5ece6e1b283",
+      "names": [
+        "RainCourier_Played_RidePast"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_RunnerSafe",
+      "guid": "c8ec65db634f5490ab0305b82e8a35c5",
+      "names": [
+        "RainCourier_Played_RunnerSafe"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_RunnerLost",
+      "guid": "aa18709763df51b494c504bb550c4081",
+      "names": [
+        "RainCourier_Played_RunnerLost"
+      ],
+      "retired": false
+    },
+    {
+      "key": "ForestPost",
+      "guid": "066d3aeb9a505e40bab952b735f9f4da",
+      "names": [
+        "RainCourier_ForestPost"
+      ],
+      "retired": false
+    },
+    {
+      "key": "FindRunner",
+      "guid": "1cb53af52a715fd7b6fbdd6779bc4b51",
+      "names": [
+        "RainCourier_FindRunner"
+      ],
+      "retired": false
+    },
+    {
+      "key": "ForestThanksCue",
+      "guid": "9b5b37ebd066582cb55f87ea6ff2fbf7",
+      "names": [
+        "RainCourier_ForestThanksCue"
+      ],
+      "retired": false
+    },
+    {
+      "key": "BackToRoad",
+      "guid": "8c155a6e95615693bdef5d8d7d5fe25f",
+      "names": [
+        "RainCourier_BackToRoad"
+      ],
+      "retired": false
     }
   ]
 }

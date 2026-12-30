@@ -290,9 +290,9 @@ def render_csproj(spec: dict[str, Any], repo_root: Path, out_dir: Path, *, dialo
     <PythonExe Condition="'$(PythonExe)' == ''">py -3.13</PythonExe>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="$(Managed)\\UnityModManager\\0Harmony.dll;$(Managed)\\UnityModManager\\UnityModManager.dll;$(Managed)\\Assembly-CSharp.dll;$(Managed)\\Owlcat.SharedTypes.dll;$(Managed)\\Owlcat.Runtime.Core.dll;$(Managed)\\Owlcat.Runtime.Validation.dll;$(Managed)\\Newtonsoft.Json.dll;$(Managed)\\UnityEngine.CoreModule.dll;$(Managed)\\UnityEngine.dll" Private="false" />
+    <Reference Include="$(Managed)\\UnityModManager\\0Harmony.dll;$(Managed)\\UnityModManager\\UnityModManager.dll;$(Managed)\\Assembly-CSharp.dll;$(Managed)\\Assembly-CSharp-firstpass.dll;$(Managed)\\Owlcat.SharedTypes.dll;$(Managed)\\Owlcat.Runtime.Core.dll;$(Managed)\\Owlcat.Runtime.Validation.dll;$(Managed)\\Newtonsoft.Json.dll;$(Managed)\\UnityEngine.CoreModule.dll;$(Managed)\\UnityEngine.dll" Private="false" />
     <Reference Include="$(Managed)\\Owlcat.Runtime.UI.dll;$(Managed)\\UniRx.dll" Private="false" />
-    <Reference Include="$(Managed)\\AstarPathfindingProject.dll;$(Managed)\\UnityEngine.AssetBundleModule.dll;$(Managed)\\UnityEngine.PhysicsModule.dll;$(Managed)\\UnityEngine.AnimationModule.dll" Private="false" />
+    <Reference Include="$(Managed)\\AstarPathfindingProject.dll;$(Managed)\\UnityEngine.AssetBundleModule.dll;$(Managed)\\UnityEngine.PhysicsModule.dll;$(Managed)\\UnityEngine.AnimationModule.dll;$(Managed)\\UnityEngine.IMGUIModule.dll;$(Managed)\\UnityEngine.TextRenderingModule.dll;$(Managed)\\UnityEngine.ImageConversionModule.dll" Private="false" />
     <None Update="Info.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 """
@@ -409,6 +409,7 @@ public static partial class Entry
     static partial void AfterJoin();
     static partial void AllowTalk(UnitEntityData target, ref bool available);
     static partial void AllowMeeting(ref bool available);
+    static partial void AllowRoadRecruit(ref bool available);
 
     public static bool Load(UnityModManager.ModEntry entry)
     {{
@@ -465,9 +466,11 @@ public static partial class Entry
             var speaker = game.DialogController.FirstSpeaker;
             bool available = game.CurrentlyLoadedArea?.AssetGuid.ToString() == Area;
             AllowMeeting(ref available);
-            if (stopped || game.DialogController.Dialog != dialog || speaker?.View == null ||
-                speaker.OriginalBlueprint != npc || !speaker.IsInGame ||
-                !available || AlreadyRecruited())
+            bool onRoad = false;
+            AllowRoadRecruit(ref onRoad);
+            bool local = available && game.DialogController.Dialog == dialog && speaker?.View != null &&
+                speaker.OriginalBlueprint == npc && speaker.IsInGame;
+            if (stopped || !(onRoad || local) || AlreadyRecruited())
             {{
                 mod.Logger.Error("Recruitment refused: invalid speaker, area or roster");
                 return;

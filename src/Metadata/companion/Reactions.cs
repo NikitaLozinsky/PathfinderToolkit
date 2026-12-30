@@ -57,6 +57,7 @@ public static partial class Entry
         {
             // StopDialog clears Dialog immediately. The queued StopMode emits the finish event on the next tick.
             string id = dialog?.AssetGuid.ToString() ?? startedDialog;
+            if (roadDialog != null && roadDialog.AssetGuid.ToString() == id) EndMeeting();
             if (!success && id != startedDialog) return;
             bool sameArea = ReferenceEquals(startedArea, Game.Instance.LoadedAreaState);
             startedArea = null;
@@ -91,8 +92,9 @@ public static partial class Entry
     static void InstallReactions()
     {
         reactions = Entries(Story["events"]).Where(e => e.Value["trigger"] != null).ToArray();
+        InstallRoad();
         if (Entries(Story["objects"]).Any(o => o.Value["state"] != null) ||
-            reactions.Any(e => e.Value["scene"] != null || (string)e.Value["trigger"]["kind"] is "acquire" or "dialogEnd"))
+            reactions.Any(e => e.Value["scene"] != null || e.Value["roadDialog"] != null || (string)e.Value["trigger"]["kind"] is "acquire" or "dialogEnd"))
             EventBus.Subscribe(listener);
     }
 
@@ -101,6 +103,7 @@ public static partial class Entry
         var trigger = row.Value["trigger"];
         switch ((string)trigger["kind"])
         {
+            case "zone": return roadHits.Contains(row.Name);
             case "enter": return arrival && !game.CurrentlyLoadedArea.IsGlobalMap;
             case "condition": return !game.CurrentlyLoadedArea.IsGlobalMap;
             case "near":
@@ -210,6 +213,7 @@ public static partial class Entry
             }
             if (!CanSpeak(game, unit) || State(unit) == CompanionState.ExCompanion)
             {
+                foreach (var keyHit in roadHits) Report(keyHit, "blocked", "companion absent or unavailable");
                 pending.Clear();
                 signals.Clear();
                 ClearConversation();
@@ -220,7 +224,7 @@ public static partial class Entry
             {
                 if (Triggered(row, game) && Available(row.Name))
                 {
-                    if (activeTriggers.Add(row.Name)) pending.Enqueue(row);
+                    if ((string)row.Value["trigger"]["kind"] == "zone" || activeTriggers.Add(row.Name)) pending.Enqueue(row);
                 }
                 else activeTriggers.Remove(row.Name);
             }

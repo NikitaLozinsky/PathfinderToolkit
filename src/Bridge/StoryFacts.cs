@@ -7,6 +7,7 @@ using Kingmaker.Blueprints;
 using Kingmaker.Blueprints.Items;
 using Kingmaker.Blueprints.Quests;
 using Kingmaker.DialogSystem.Blueprints;
+using Kingmaker.EntitySystem.Entities;
 using Kingmaker.UnitLogic.Parts;
 using Newtonsoft.Json.Linq;
 
@@ -55,11 +56,16 @@ internal static partial class Control
             else if (bp is BlueprintQuestObjective objective)
                 journal = new { title = objective.Title?.ToString(), description = objective.Description?.ToString(),
                     final = objective.IsFinishParent };
-            return new { id, kind = bp?.GetType().Name, name = bp?.name, state = State(), journal };
+            var local = bp is BlueprintUnit actor ? game.LoadedAreaState.AllEntityData.OfType<UnitEntityData>()
+                .Where(u => !u.DestroyMark && u.OriginalBlueprint == actor && !player.AllCrossSceneUnits.Contains(u))
+                .Take(20).Select(u => new { instance = u.UniqueId, alive = !u.Descriptor.State.IsDead, inGame = u.IsInGame,
+                    view = u.View != null, enemy = u.IsPlayersEnemy }).ToArray() : null;
+            return new { id, kind = bp?.GetType().Name, name = bp?.name, state = State(), journal, local };
         }
         job.Finish("ok", new { chapter = player.Chapter, money = player.Money, alignment = player.Alignment.ToString(),
             mythic = player.MainCharacter.Value.Progression.LastMythicClass?.AssetGuid.ToString(),
-            mode = game.CurrentMode.ToString(), dialog = game.DialogController.Dialog?.AssetGuid.ToString(),
+            mode = game.CurrentMode.ToString(), encounter = game.LoadedAreaState.Encounter?.Blueprint?.AssetGuid.ToString(),
+            dialog = game.DialogController.Dialog?.AssetGuid.ToString(),
             cue = game.DialogController.CurrentCue?.AssetGuid.ToString(), facts = list.Values<string>().Select(Read).ToArray() });
     }
 }

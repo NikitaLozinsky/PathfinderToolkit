@@ -1154,6 +1154,22 @@
         "LanternWarden_Played_Recovered"
       ],
       "retired": false
+    },
+    {
+      "key": "ChapelPasses",
+      "guid": "422ef635b07a5ddbb7ce07d7b3f90d06",
+      "names": [
+        "LanternWarden_ChapelPasses"
+      ],
+      "retired": false
+    },
+    {
+      "key": "Played_WhiteStone",
+      "guid": "b2a26efd319b5ada8ad90b88377fce7c",
+      "names": [
+        "LanternWarden_Played_WhiteStone"
+      ],
+      "retired": false
     }
   ]
 }

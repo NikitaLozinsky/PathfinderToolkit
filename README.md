@@ -100,7 +100,7 @@ Open `Pathfinder Companion Studio.pyw` and choose **New project** for a new char
 
 ![Mira’s project in Companion Studio](media/en/studio.png)
 
-1. Start with [Taren](recipes/courier/RainCourier.companion.json) for a short recruitment dialogue. Give your own project a unique ID and keep it across updates.
+1. See [Taren](recipes/courier/RainCourier.companion.json) for a first meeting on the road, recruitment and a rendezvous marked on the world map. Give your own project a unique ID and keep it across updates.
 2. Follow [Mira’s story](recipes/lantern/story.json) for camp banter, travel reactions, romance and endings. Her [watch room](recipes/lantern/rooms/watch.json) connects a quest to interactive objects and custom models.
 3. Validate the project, try the dialogue routes, then build the UMM archive. Players need WotR and Unity Mod Manager. The finished companion runs without Toolkit or Bridge.
 
@@ -119,16 +119,16 @@ Open `Pathfinder Companion Studio.pyw` and choose **New project** for a new char
 
 ### Roadmap
 
-**28 stages · 202 of 213 tasks complete** · [Full roadmap](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Tasks and dependencies](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
+**28 stages · 206 of 219 tasks complete** · [Full roadmap](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Tasks and dependencies](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
 
 | Track | Progress | Outcome |
 |---|---:|---|
 | Existing tools | 60/60 | Bridge, saves, companion guide and automation |
 | **Toolkit core** | **7/7** | Blueprint search, GUID registry, party and area snapshots |
 | **3D Model Lab (Stage 16)** | **4/4** | Prefab & attachment hierarchy, sword-in-hand & motion pose captures, and automated pixel-diff HTML comparison reports (`BladeCompare.py`) |
-| Optional work | 131/142 | [WotR controls](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md), scene snapshots (`pfkit_snapshot`), **Story Atlas complete (11/11)**, **Stage 13 Mod Quality complete (10/10)**, **Class Lab (26/35)** (MCP class context & comparison, interactive class progression & archetype diff in browser, build planner, `curve`/`dip`, Markdown export), **Unity resource index** (`resources.py`), **romance diagnostics** (WotR & KM), **Dialog Editor** (`Pathfinder Dialog Editor.pyw`), [WotR combat tests](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMBAT.md) (7/7) and v2 external mod recipes. |
+| Optional work | 135/148 | [WotR controls](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md), scene snapshots (`pfkit_snapshot`), **Story Atlas complete (11/11)**, **Stage 13 Mod Quality complete (10/10)**, **Class Lab (26/35)** (MCP class context & comparison, interactive class progression & archetype diff in browser, build planner, `curve`/`dip`, Markdown export), **Unity resource index** (`resources.py`), **romance diagnostics** (WotR & KM), **Dialog Editor** (`Pathfinder Dialog Editor.pyw`), [WotR combat tests](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMBAT.md) (7/7) and v2 external mod recipes. |
 
-**WotR companions.** Stages [18](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/stages/18-companions.md) and [19](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/stages/19-narrative.md) are complete and included in optional work. The Sentry has a personal quest, dialogue and rest reactions, friendship, romance and three epilogue outcomes. The slides were tested on a chapter six copy with prepared story states.
+**WotR companions.** Stage [18](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/stages/18-companions.md) is complete. The [world map story](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/stages/19-narrative.md) lets the party meet Taren on the road, recruit him now or later, and follow a quest marker. At the ambush, help the scout or ride past. The outcome changes the journal and the reward, and the party can resume its journey from the same spot. Next up are [elevation changes in custom areas](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/stages/21-areas.md). The Sentry has a personal quest, dialogue and rest reactions, friendship, romance and three epilogue outcomes. The slides were tested on a chapter six copy with prepared story states.
 
 A WotR party [entered a custom room](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/ASSETS.md), reloaded a save inside and returned. [Scenery placement](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/17.1.1.md) passed the restart and removal checks. The [placement editor](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/ASSETS.md) previews and exports poses in one session. [Interactive chests](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/17.2.1.md) and [readable objects](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/17.2.2.md) are part of Mira’s quest.
 
@@ -545,7 +545,7 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 
 ![Проект Миры в Студии спутников](media/ru/studio.png)
 
-1. У [Тарена](recipes/courier/RainCourier.companion.json) можно посмотреть короткий диалог найма. Для своего проекта задайте уникальный ID и сохраняйте его при обновлениях.
+1. У [Тарена](recipes/courier/RainCourier.companion.json) можно посмотреть знакомство в пути, найм и новую встречу с отметкой на глобальной карте. Для своего проекта задайте уникальный ID и сохраняйте его при обновлениях.
 2. В [истории Миры](recipes/lantern/story.json) есть разговоры на привале, реакции в пути, роман и эпилоги. В [сторожке](recipes/lantern/rooms/watch.json) квест связан с интерактивными объектами и собственными моделями.
 3. Проверьте проект и пройдите варианты диалога в симуляторе. Затем соберите архив для UMM. Игроку нужны WotR и Unity Mod Manager. Готовый спутник работает без Toolkit и Bridge.
 
@@ -564,16 +564,16 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 
 ### План разработки
 
-**28 этапов · 202 из 213 задач выполнены** · [Полная дорожная карта](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Карточки и зависимости](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
+**28 этапов · 206 из 219 задач выполнены** · [Полная дорожная карта](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/ROADMAP.md) · [Карточки и зависимости](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/README.md)
 
 | Направление | Прогресс | Результат |
 |---|---:|---|
 | Готовые инструменты | 60/60 | Bridge, сохранения, справочник и автоматизация |
 | **Ядро Toolkit** | **7/7** | Поиск блюпринтов, реестр GUID, снимки группы и области |
 | **Лаборатория 3D-моделей (Этап 16)** | **4/4** | Иерархия префаба и точек крепления, съёмка меча в руках/движении/на поясе и HTML-отчёт попиксельного сравнения визуальных сборок (`BladeCompare.py`) |
-| По мере необходимости | 131/142 | [Управление WotR](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md), снимки сцены (`pfkit_snapshot`), **Сюжетный Атлас завершён (11/11)**, **Этап 13 завершён (10/10)**, **Лаборатория классов (26/35)** (контекст и сравнение через MCP, интерактивная шкала развития и архетипы в браузере, калькулятор сборок, `curve`/`dip`, выгрузка в Markdown), **индекс ресурсов Unity** (`resources.py`), **диагностика романов** (WotR и KM), **Редактор диалогов** (`Pathfinder Dialog Editor.pyw`), [боевые проверки WotR](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMBAT.md) (7/7) и рецепты v2. |
+| По мере необходимости | 135/148 | [Управление WotR](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/MCP.md), снимки сцены (`pfkit_snapshot`), **Сюжетный Атлас завершён (11/11)**, **Этап 13 завершён (10/10)**, **Лаборатория классов (26/35)** (контекст и сравнение через MCP, интерактивная шкала развития и архетипы в браузере, калькулятор сборок, `curve`/`dip`, выгрузка в Markdown), **индекс ресурсов Unity** (`resources.py`), **диагностика романов** (WotR и KM), **Редактор диалогов** (`Pathfinder Dialog Editor.pyw`), [боевые проверки WotR](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/COMBAT.md) (7/7) и рецепты v2. |
 
-**Спутники WotR.** Этапы [18](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/stages/18-companions.md) и [19](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/stages/19-narrative.md) завершены и входят в строку «По мере необходимости». У Дозорной есть личный квест, реакции на сюжет и отдых, дружба, роман и три исхода эпилога. Слайды проверены на копии шестой главы с подготовленной историей.
+**Спутники WotR.** Этап [18](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/stages/18-companions.md) завершён. В [сюжете на глобальной карте](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/stages/19-narrative.md) отряд встречает Тарена в пути. Его можно нанять сразу или позже, найдя место встречи по отметке задания. У засады можно помочь дозорной или проехать мимо. От исхода зависят запись в журнале и награда. Путь продолжается с той же точки. Дальше — [перепады высоты в собственных областях](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/stages/21-areas.md). У Дозорной есть личный квест, реакции на сюжет и отдых, дружба, роман и три исхода эпилога. Слайды проверены на копии шестой главы с подготовленной историей.
 
 В WotR группа [вошла в Караульную](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/ASSETS.md), загрузила сохранение внутри и вернулась. [Декорация](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/17.1.1.md) прошла проверку перезапуска и снятия мода. [Редактор размещения](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/docs/ASSETS.md) позволяет примерить и экспортировать позы за один запуск. [Сундук](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/17.2.1.md) и [записка](https://github.com/NikitaLozinsky/PathfinderToolkit/blob/dev/tasks/17.2.2.md) работают в квесте Миры.
 

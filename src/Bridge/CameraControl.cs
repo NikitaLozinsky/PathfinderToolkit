@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Kingmaker;
 using Kingmaker.View;
+using Kingmaker.Localization;
+using Kingmaker.Localization.Shared;
 using Kingmaker.Blueprints.Root;
 using Kingmaker.UI;
 using Kingmaker.UI.MVVM;
@@ -51,13 +54,14 @@ internal static partial class Control
     {
         readonly CameraRig rig;
         readonly Vector3 position;
-        readonly float yaw,zoom;
+        readonly float yaw,zoom,fov;
         public View(CameraRig camera)
         {
             rig=camera;
             position=rig.transform.position;
             yaw=rig.transform.eulerAngles.y;
             zoom=rig.CameraZoom.CurrentNormalizePosition;
+            fov=rig.Camera.fieldOfView;
         }
         public void Restore()
         {
@@ -66,6 +70,7 @@ internal static partial class Control
             rig.ScrollToImmediately(position);
             rig.RotateToImmediately(yaw);
             rig.CameraZoom.ZoomToImmediate(zoom);
+            if (Game.Instance.CurrentlyLoadedArea.IsGlobalMap) rig.Camera.fieldOfView=fov;
         }
     }
 
@@ -75,7 +80,13 @@ internal static partial class Control
         var rig=Game.Instance.UI?.GetCameraRig();
         if (!rig || !rig.CameraZoom) return null;
         var p=rig.transform.position;
-        return new {x=p.x,y=p.y,z=p.z,angle=rig.transform.eulerAngles.y,distance=1-rig.CameraZoom.CurrentNormalizePosition};
+        var layout=Game.Instance.CurrentlyLoadedArea?.IsGlobalMap==true
+            ? AppDomain.CurrentDomain.GetData("PathfinderToolkit.WotR.MapPins.v1") as Tuple<int,Dictionary<string,Rect>> : null;
+        var pins=layout!=null && layout.Item1>=Time.frameCount-1 ? layout.Item2.Take(48).Select(pair=>new {
+            id=pair.Key, pair.Value.xMin, pair.Value.yMin, pair.Value.xMax, pair.Value.yMax
+        }).ToArray() : null;
+        return new {x=p.x,y=p.y,z=p.z,angle=rig.transform.eulerAngles.y,distance=1-rig.CameraZoom.CurrentNormalizePosition,
+            fov=rig.Camera.fieldOfView,width=Screen.width,height=Screen.height,pins};
     }
 
     static void InspectMap(ActionState job)
@@ -200,6 +211,31 @@ internal static partial class Control
                 var files=new string[angles?.Length ?? 1];
                 var poses=new object[files.Length];
                 int index=0, frame=0;
+                LocalizationPack original=null, preview=null;
+                float readyAt=0;
+                if (args["locale"] != null) {
+                    if (series || mode!="lab" || !Game.Instance.CurrentlyLoadedArea.IsGlobalMap)
+                        throw new InvalidOperationException("world_preview_only");
+                    var lang=(string)args["locale"] switch {
+                        "ruRU"=>Locale.ruRU, "enGB"=>Locale.enGB, _=>throw new ArgumentException("invalid_locale")
+                    };
+                    // Like TokenProbe, resolve transient localized text without changing player settings.
+                    original=LocalizationManager.CurrentPack;
+                    if (original.Locale!=lang) {
+                        preview=(LocalizationPack)HarmonyLib.AccessTools.Method(typeof(LocalizationManager),"LoadPack",
+                            new[] {typeof(Locale)}).Invoke(null,new object[] {lang});
+                        if (preview==null || preview.Locale!=lang) throw new InvalidOperationException("missing_locale");
+                        LocalizationManager.CurrentPack=preview;
+                        readyAt=Time.realtimeSinceStartup+0.8f;
+                    }
+                }
+                void Restore() {
+                    if (series) before.Restore();
+                    if (preview==null) return;
+                    LocalizationManager.CurrentPack=original;
+                    preview.Dispose();
+                    preview=null;
+                }
                 Begin(job,()=>{
                     if (frame==0) {
                         if (series) {
@@ -208,19 +244,19 @@ internal static partial class Control
                             rig.RotateToImmediately(angles[index]);
                         }
                         frame=Time.frameCount+6;
-                    } else if (Time.frameCount>=frame && files[index]==null) {
+                    } else if (Time.frameCount>=frame && Time.realtimeSinceStartup>=readyAt && files[index]==null) {
                         files[index]=Path.Combine(Folder,job.Id+"-"+index+".png");
                         poses[index]=CameraInfo();
                         ScreenCapture.CaptureScreenshot(files[index]);
                     } else if (files[index]!=null && File.Exists(files[index]) && new FileInfo(files[index]).Length>0) {
                         if (++index<files.Length) {frame=0;return false;}
-                        if (series) before.Restore();
+                        Restore();
                         cleanup=null;
-                        job.Finish("ok",new {files,poses});
+                        job.Finish("ok",new {files,poses,locale=(string)args["locale"],restored=original==null || LocalizationManager.CurrentPack==original});
                         return true;
                     }
                     return false;
-                },series ? before.Restore : null);
+                },Restore);
                 return;
             default: throw new ArgumentException("unsupported");
         }

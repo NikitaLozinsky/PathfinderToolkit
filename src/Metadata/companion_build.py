@@ -97,6 +97,10 @@ def build(path: Path, destination: Path, *, progress=lambda stage: None, generat
             for key, name in project["manifest"].get("portraits", {}).items():
                 (mod / "Portraits").mkdir(exist_ok=True)
                 shutil.copyfile(path.parent / name, mod / "Portraits" / (key + ".png"))
+            for key, event in project.get("content", {}).get("story", {}).get("events", {}).items():
+                if icon := event.get("marker", {}).get("icon"):
+                    (mod / "MapIcons").mkdir(exist_ok=True)
+                    shutil.copyfile(path.parent / icon, mod / "MapIcons" / ("pin-" + key + ".png"))
             if "assets" in project.get("content", {}) or "room" in project["manifest"]:
                 import companion_assets
                 companion_assets.cook(path, project, work, mod, progress)

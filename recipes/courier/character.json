@@ -3,7 +3,7 @@
   "game": "WOTR",
   "id": "RainCourier",
   "displayName": "Taren — Rain Courier",
-  "version": "0.1.4",
+  "version": "0.1.9",
   "prefix": "RainCourier.",
   "identity": {
     "name": {
@@ -81,6 +81,21 @@
       "ru": "Думаешь, дорога ещё открыта?",
       "en": "Do you think the road is still open?"
     },
-    "yaw": 245
+    "yaw": 245,
+    "when": {
+      "flags": {
+        "RoadDecision": {
+          "min": 0
+        }
+      },
+      "not": {
+        "flags": {
+          "RoadDecision": 1
+        },
+        "roster": {
+          "Companion": "Absent"
+        }
+      }
+    }
   }
 }
