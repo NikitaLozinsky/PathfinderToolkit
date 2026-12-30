@@ -48,6 +48,8 @@
 
 ## English
 
+> To our knowledge, Pathfinder Toolkit is the first publicly available, open-source toolkit for Pathfinder: Wrath of the Righteous that combines custom story companions, personal quests, romance, campaign integration, playable custom areas and automated in-game testing in a single authoring workflow.
+
 **Pathfinder Toolkit** is a set of tools for mod developers, players and AI agents working with Owlcat's games. It combines local game-data search, save and story-condition analysis, visual tools and repeatable checks inside the running game.
 
 The toolkit is designed for Windows and your own legally installed games. All game data is processed locally.
@@ -490,6 +492,8 @@ Local artifacts, generated game-data indices, dumps and saves are excluded from 
 ---
 
 ## Русский
+
+> Насколько нам известно, Pathfinder Toolkit — первый общедоступный инструментарий с открытым исходным кодом для Pathfinder: Wrath of the Righteous, объединяющий создание собственных сюжетных спутников, персональных квестов, романов, интеграцию в основную кампанию, разработку собственных игровых локаций и автоматизированное тестирование непосредственно в игре.
 
 **Pathfinder Toolkit** — набор инструментов для разработчиков модов, игроков и ИИ-агентов, работающих с играми Owlcat. Он объединяет локальный поиск по игровым данным, анализ сохранений и сюжетных условий, визуальные инструменты и воспроизводимые проверки в запущенной игре.
 
